@@ -104,30 +104,40 @@ Administra los jugadores asociados a los equipos: añadir, editar, quitar y guar
 
 ### Herramientas — `/torneos/:torneoId/herramientas`
 
-La portada presenta grupos con nombres orientados a tareas y un resumen breve. Las herramientas se abren en rutas hijas, mantienen temporada y torneo, y ofrecen retorno a esta portada o a la sección que originó el acceso.
+La portada presenta una grilla de tarjetas agrupadas por tarea. Cada tarjeta explica para qué sirve y abre su propia ruta, que conserva torneo y temporada e incluye el enlace «Volver a herramientas».
 
-#### Temporada
+#### Calendario
 
 - **Ver calendario** — `/torneos/:torneoId/herramientas/calendario`: fechas, partidos y resultados; abre el detalle de partido, permite registrar/editar resultados y consultar enfrentamientos directos. El acceso principal para jugar y recorrer partidos está en Partidos.
 - **Programar calendario** — `/torneos/:torneoId/herramientas/programacion`: revisar una propuesta, ajustar fechas y horarios, confirmar y volver al calendario.
 - **Pendientes de la temporada** — `/torneos/:torneoId/herramientas/pendientes`: alertas de competición; abre el partido o calendario relacionado, estadísticas o reglamentos. También admite un acceso rápido desde una tarjeta de Mis torneos.
-- **Historial de actividad** — `/torneos/:torneoId/herramientas/actividad`: cambios registrados y filtros por competición, temporada o partido; permite cerrar y volver.
 
-#### Decisiones y formato
+#### Reglas y decisiones
 
 - **Decisiones deportivas** — `/torneos/:torneoId/herramientas/decisiones`: filtrar decisiones, abrir calendario, sorteos, simulación, cierre o planificación; revisar y confirmar una resolución admitida y consultar el historial.
-- **Sorteos y cruces** — `/torneos/:torneoId/herramientas/sorteos`: elegir torneo, configurar y revisar el sorteo o cuadro, confirmar cambios y abrir calendario o simulación.
+- **Reglamentos** — `/torneos/:torneoId/herramientas/reglamentos`: editar criterios de desempate; acceso contextual también desde Tabla y Estadísticas.
 - **Incidencias de fuentes** — `/torneos/:torneoId/herramientas/incidencias`: seleccionar un partido importado, corregir datos, añadir fuente y motivo, confirmar y registrar la revisión.
 - **Asociaciones y afiliaciones** — `/torneos/:torneoId/herramientas/asociaciones`: registrar o revisar una asociación o afiliación, documentar la fuente y confirmar. Desde aquí se puede abrir el historial del club.
-- **Reglamentos** — `/torneos/:torneoId/herramientas/reglamentos`: editar criterios de desempate; acceso contextual también desde Tabla y Estadísticas.
 
-#### Gestión de temporadas
+#### Sorteos y cruces
+
+- **Sorteos y cruces** — `/torneos/:torneoId/herramientas/sorteos`: elegir torneo, configurar y revisar el sorteo o cuadro, confirmar cambios y abrir calendario o simulación.
+
+#### Historia y archivo
 
 - **Archivo histórico** — `/torneos/:torneoId/herramientas/archivo`: consultar temporadas y antecedentes, abrir temporada, calendario, cierre, planificación, clasificación o competiciones.
-- **Revisar y cerrar temporada** — `/torneos/:torneoId/herramientas/cierre`: elegir temporada, revisar resultados, ascensos/descensos, cupos, bloqueos, alertas y calendario; confirmar el cierre cuando esté habilitado y preparar la edición siguiente.
+- **Historial de actividad** — `/torneos/:torneoId/herramientas/actividad`: cambios registrados y filtros por competición, temporada o partido; permite volver a Herramientas.
+
+#### Cierre de temporada
+
+- **Cerrar temporada** — `/torneos/:torneoId/herramientas/cierre`: elegir temporada, revisar resultados, ascensos/descensos, cupos, bloqueos, alertas y calendario; confirmar el cierre cuando esté habilitado y preparar la edición siguiente.
 - **Simular temporadas** — `/torneos/:torneoId/herramientas/simulacion`: elegir alcance (una temporada o conjunto), simular, revisar temporadas y alertas, abrir calendario y cerrar.
 - **Planificación de temporadas** — `/torneos/:torneoId/herramientas/planificacion`: elegir origen, destino y tipo de preparación; revisar participantes; abrir historial de clubes o temporada y pasar a programación cuando corresponda.
 - **Clasificación internacional** — `/torneos/:torneoId/herramientas/clasificacion-internacional`: elegir orígenes y edición, revisar participantes y cupos y confirmar la preparación admitida.
+
+#### Diagnóstico de datos
+
+- **Revisar datos** — `/torneos/:torneoId/herramientas/diagnostico`: comprobar la integridad del torneo, la plantilla y los reglamentos de partido sin modificar la información.
 
 #### Clubes y divisiones
 

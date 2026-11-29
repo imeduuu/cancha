@@ -140,8 +140,18 @@
 .tournament-route-nav .topbar-nav { border-color: transparent; background: transparent; color: var(--fg-soft); }
 .tournament-route-nav [aria-current="page"] { border-color: var(--primary); background: var(--surface-3); color: var(--fg); }
 .tournament-tools-home { padding: var(--space-4) 0; }
-.tournament-tools-home h2 { margin: 0 0 var(--space-3); font: 700 var(--fs-xl) var(--font-display); }
-.tournament-tools-links { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.tournament-tools-home h2 { margin: 0 0 var(--space-4); font: 700 var(--fs-xl) var(--font-display); }
+.tournament-tools-back { flex: 0 0 auto; }
+.tournament-tools-groups { display: grid; gap: var(--space-6); }
+.tournament-tools-group { min-width: 0; }
+.tournament-tools-group h3 { margin: 0 0 var(--space-3); font: 700 var(--fs-lg) var(--font-display); }
+.tournament-tools-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: var(--space-3); }
+.tournament-tool-card { display: flex; min-width: 0; min-height: 164px; flex-direction: column; align-items: flex-start; gap: var(--space-2); padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-2); }
+.tournament-tool-card h4 { margin: 0; font: 700 var(--fs-md) var(--font-body); }
+.tournament-tool-card p { flex: 1; margin: 0; color: var(--fg-soft); font-size: var(--fs-sm); }
+.tournament-tool-card .small-action { margin-top: var(--space-2); }
+.tournament-data-diagnostics { max-width: var(--page-max); overflow-wrap: anywhere; }
+.tournament-data-diagnostics h2 { margin-top: 0; font: 700 var(--fs-xl) var(--font-display); }
 .page-shell > h1.sr-only:focus { position: static; width: auto; height: auto; margin: var(--space-3) 0; overflow: visible; clip: auto; clip-path: none; white-space: normal; }
 .active-tournament-label { color: var(--accent-fg); font-family: var(--font-label); font-size: var(--fs-2xs); font-weight: 600; letter-spacing: var(--tracking-label); }
 .hero-copy { padding: var(--space-10) 0 var(--space-8); }

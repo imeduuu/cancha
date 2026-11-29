@@ -1,4 +1,4 @@
-import {ClubAssociationsNavigation,ClubAssociationsAccess} from "./components/club-associations-access";
+import {ClubAssociationsNavigation} from "./components/club-associations-access";
 import {SportsDecisionsNavigation} from "./components/sports-decisions-access";
 import {DrawCenterNavigation} from "./components/draw-center-access";
 import { HistoricalArchiveNavigation } from "./components/historical-archive-access";
@@ -73,6 +73,7 @@ import { StandingsTable } from "./components/standings-table";
 import { SimulationScopeDialog } from "./components/simulation-scope-dialog";
 import { SetupTournamentForm } from "./components/setup-tournament-form";
 import { TournamentLibrary } from "./components/tournament-library";
+import { TournamentDataDiagnostics } from "./components/tournament-data-diagnostics";
 import { CompetitionAlertCenter } from "./components/competition-alert-center";
 import { ActivityHistory } from "./components/activity-history";
 import type {
@@ -214,6 +215,52 @@ const DrawAndBracketCenter = lazy(()=>import("./components/draw-and-bracket-cent
 const HistoricalArchive = lazy(() => import("./components/historical-archive").then(module => ({default: module.HistoricalArchive})));
 const SeasonClosureCenter = lazy(() => import("./components/season-closure-center").then(module => ({default: module.SeasonClosureCenter})));
 
+const tournamentToolGroups = [
+  {
+    name: "Calendario",
+    tools: [
+      {name: "Ver calendario", description: "Consulta fechas, partidos y resultados.", route: "calendario"},
+      {name: "Programar calendario", description: "Organiza fechas y horarios antes de confirmar.", route: "programacion"},
+      {name: "Pendientes de la temporada", description: "Revisa avisos y asuntos que necesitan atención.", route: "pendientes"},
+    ],
+  },
+  {
+    name: "Reglas y decisiones",
+    tools: [
+      {name: "Decisiones deportivas", description: "Revisa decisiones pendientes y sus efectos en la temporada.", route: "decisiones"},
+      {name: "Revisar reglamentos", description: "Consulta las reglas del partido y los criterios de desempate.", route: "reglamentos"},
+      {name: "Incidencias de fuentes", description: "Consulta correcciones documentadas para partidos importados.", route: "incidencias"},
+      {name: "Asociaciones y afiliaciones", description: "Registra y revisa asociaciones de clubes.", route: "asociaciones"},
+    ],
+  },
+  {
+    name: "Sorteos y cruces",
+    tools: [
+      {name: "Sorteos y cruces", description: "Revisa sorteos, grupos y cuadros de eliminación.", route: "sorteos"},
+    ],
+  },
+  {
+    name: "Historia y archivo",
+    tools: [
+      {name: "Archivo histórico", description: "Consulta temporadas anteriores y sus antecedentes.", route: "archivo"},
+      {name: "Historial de actividad", description: "Revisa los cambios registrados en esta temporada.", route: "actividad"},
+    ],
+  },
+  {
+    name: "Cierre de temporada",
+    tools: [
+      {name: "Cerrar temporada", description: "Revisa resultados y condiciones antes de confirmar el cierre.", route: "cierre"},
+      {name: "Simular temporadas", description: "Prepara y revisa una simulación antes de aplicarla.", route: "simulacion"},
+    ],
+  },
+  {
+    name: "Diagnóstico de datos",
+    tools: [
+      {name: "Revisar datos", description: "Comprueba la coherencia de los datos de este torneo.", route: "diagnostico"},
+    ],
+  },
+] as const;
+
 function Application({ libraryBackend }: AppProps) {
   const pathname = usePathname();
   const account = useAccount();
@@ -350,12 +397,13 @@ function Application({ libraryBackend }: AppProps) {
     closureTrigger.current = active instanceof HTMLElement && active.matches("button, a[href], input, select, textarea, [tabindex]") ? active : null;
     setClosureTargetId(target?.id);setClosureOpen(true);setSimulationCenterOpen(false);setH2HFocus(null);setActivityFocus(null);
   }
+  function returnToTools() {
+    if (tournament) navigate(tournamentPath(tournament.id, "herramientas"));
+  }
   function closeClosure() {
     setDecisionsOpen(false);setDrawOpen(false);setArchiveOpen(false);setClosureOpen(false);
-    requestAnimationFrame(() => {
-      if (closureTrigger.current?.isConnected) closureTrigger.current.focus();
-      else document.getElementById("open-season-closure")?.focus();
-    });
+    returnToTools();
+    requestAnimationFrame(() => closureTrigger.current?.isConnected && closureTrigger.current.focus());
   }
   function closurePlanning(target: Tournament) {
     setDecisionsOpen(false);setDrawOpen(false);setArchiveOpen(false);setClosureOpen(false);setScreen("library");closureRequestCounter.current += 1;
@@ -1323,13 +1371,13 @@ function Application({ libraryBackend }: AppProps) {
           : parts[0] === "torneos" && parts[1]
             ? ({ resumen: "Resumen", partidos: "Partidos", tabla: "Tabla", estadisticas: "Estadísticas", plantel: "Plantel", herramientas: "Herramientas" } as Record<string, string>)[parts[2] ?? ""] ?? "Resumen"
             : "Mis torneos";
-    const toolTitles: Record<string, string> = { calendario: "Calendario", programacion: "Programaci\u00f3n", pendientes: "Pendientes", actividad: "Actividad", decisiones: "Decisiones deportivas", sorteos: "Sorteos y cruces", incidencias: "Incidencias", asociaciones: "Asociaciones", archivo: "Archivo hist\u00f3rico", cierre: "Cierre de temporada", simulacion: "Simulaci\u00f3n", planificacion: "Planificaci\u00f3n", "clasificacion-internacional": "Clasificaci\u00f3n internacional" };
+    const toolTitles: Record<string, string> = { calendario: "Ver calendario", programacion: "Programar calendario", pendientes: "Pendientes de la temporada", actividad: "Historial de actividad", decisiones: "Decisiones deportivas", reglamentos: "Revisar reglamentos", sorteos: "Sorteos y cruces", incidencias: "Incidencias de fuentes", asociaciones: "Asociaciones y afiliaciones", archivo: "Archivo histórico", cierre: "Cerrar temporada", simulacion: "Simular temporadas", diagnostico: "Diagnóstico de datos", planificacion: "Planificación", "clasificacion-internacional": "Clasificación internacional" };
     const title = parts[2] === "herramientas" ? toolTitles[parts[3] ?? ""] ?? defaultTitle : defaultTitle;
     return { parts, title };
   }, [pathname]);
   const routeSection = route.parts[2];
   const routeTool = route.parts[3];
-  const routedTools = ["calendario", "programacion", "pendientes", "actividad", "decisiones", "sorteos", "incidencias", "asociaciones", "archivo", "cierre", "simulacion"];
+  const routedTools = ["calendario", "programacion", "pendientes", "actividad", "decisiones", "reglamentos", "sorteos", "incidencias", "asociaciones", "archivo", "cierre", "simulacion", "diagnostico"];
   const defaultBoardRoute = !routeSection || routeSection === "resumen"
     || (routeSection === "herramientas" && (!routeTool || !routedTools.includes(routeTool)));
 
@@ -1366,6 +1414,7 @@ function Application({ libraryBackend }: AppProps) {
         setProgrammingView(tool === "programacion");
         setDecisionsOpen(tool === "decisiones" || tool === "incidencias");
         setDrawOpen(tool === "sorteos" || tool === "asociaciones");
+        setAffiliationRequest(tool === "asociaciones" ? {request: ++affiliationRequestSerial.current} : undefined);
         setArchiveOpen(tool === "archivo");
         setClosureOpen(tool === "cierre");
         setSimulationCenterOpen(tool === "simulacion");
@@ -1373,6 +1422,8 @@ function Application({ libraryBackend }: AppProps) {
         if (tool === "sorteos" || tool === "asociaciones") setDrawTargetId(id);
         if (tool === "cierre") setClosureTargetId(id);
         if (tool === "actividad") setActivityFocus({ tournamentId: id });
+        else setActivityFocus(null);
+        if (tool === "reglamentos") setPendingFocusTargetId("match-regulations-editor");
       }
       account?.setPanelOpen(false);
     }
@@ -1429,6 +1480,11 @@ function Application({ libraryBackend }: AppProps) {
                 onClick={() => navigate(tournamentPath(tournament.id, section))}>{label}</button>
             ))}
           </nav>
+          {routeSection === "herramientas" && routeTool && (
+            <button className="small-action tournament-tools-back" type="button" onClick={returnToTools}>
+              Volver a herramientas
+            </button>
+          )}
         </section>
       )}
       {!tournament && <section className="hero">
@@ -1469,13 +1525,13 @@ function Application({ libraryBackend }: AppProps) {
           onChanged={updated => { if (tournament?.id === updated.id) setTournament(updated); setSavedTournaments(repository.findAll()); refreshSourceActivity(); setPersistenceStatus("saved"); }}
           onCalendar={selected => {setSimulationCenterOpen(false);openTournamentCalendar(selected);}}
           onReview={selected => {setSimulationCenterOpen(false);if (openTournament(selected)) setAlertsView(true);}}
-          onClose={() => setSimulationCenterOpen(false)} /></div>}
+          onClose={() => {setSimulationCenterOpen(false);returnToTools();}} /></div>}
         {decisionsOpen ? <DeferredPanel fallback={<p role="status">Cargando decisiones deportivas...</p>}><SportsDecisionsCenter
           key={`${universeLibrary.activeUniverseId}:${decisionsTargetId}`} repository={scopedRepository} universeId={universeLibrary.activeUniverseId}
           universeName={universeLibrary.universes.find(u=>u.id===universeLibrary.activeUniverseId)?.name ?? "Biblioteca anterior"}
           initialTournamentId={decisionsTargetId} getUniverseId={()=>repository.getSportsUniverseLibrary().activeUniverseId}
           onChanged={updated=>{if(tournament?.id===updated.id)setTournament(updated);setSavedTournaments(repository.findAll());refreshSourceActivity();setPersistenceStatus("saved");}}
-          onClose={()=>{setDecisionsOpen(false);requestAnimationFrame(()=>document.getElementById("open-sports-decisions")?.focus());}}
+          onClose={()=>{setDecisionsOpen(false);returnToTools();}}
           onCalendar={(selected,fixtureId)=>{setDecisionsOpen(false);openTournamentCalendar(selected);if(fixtureId){const day=selected.matchdays.find(d=>d.fixtures.some(f=>f.id===fixtureId));if(day)setSelectedLeg(day.leg);setPendingScrollFixtureId(fixtureId);}}}
           onRules={selected=>{setDecisionsOpen(false);if(openTournament(selected)){setAlertsView(true);setProgrammingView(false);}}}
           onDraw={openDraws} onSimulation={selected=>{setDecisionsOpen(false);setSimulationTargetId(selected.id);setSimulationCenterOpen(true);}}
@@ -1485,7 +1541,7 @@ function Application({ libraryBackend }: AppProps) {
           universeName={universeLibrary.universes.find(u=>u.id===universeLibrary.activeUniverseId)?.name ?? "Biblioteca anterior"}
           initialTournamentId={drawTargetId} getUniverseId={()=>repository.getSportsUniverseLibrary().activeUniverseId}
           onChanged={updated=>{if(tournament?.id===updated.id)setTournament(updated);setSavedTournaments(repository.findAll());refreshSourceActivity();setPersistenceStatus("saved");}}
-          onClose={()=>{setDecisionsOpen(false);setDrawOpen(false);requestAnimationFrame(()=>document.getElementById("open-draw-center")?.focus());}}
+          onClose={()=>{setDecisionsOpen(false);setDrawOpen(false);returnToTools();}}
           onCalendar={selected=>{setDecisionsOpen(false);setDrawOpen(false);openTournamentCalendar(selected);}}
           onProgram={selected=>{setDecisionsOpen(false);setDrawOpen(false);if(openTournament(selected))setProgrammingView(true);}}
           onSimulation={selected=>{setDecisionsOpen(false);setDrawOpen(false);setSimulationTargetId(selected.id);setSimulationCenterOpen(true);}}
@@ -1494,7 +1550,7 @@ function Application({ libraryBackend }: AppProps) {
         /></DeferredPanel> : archiveOpen ? <DeferredPanel fallback={<p role="status">Cargando archivo histórico…</p>}><HistoricalArchive
           key={universeLibrary.activeUniverseId ?? "unassigned"}
           read={() => ({tournaments:repository.findAll(),activity:repository.findActivity(),library:repository.getSportsUniverseLibrary()})}
-          onClose={() => {setDecisionsOpen(false);setDrawOpen(false);setArchiveOpen(false);requestAnimationFrame(()=>document.getElementById("open-historical-archive")?.focus());}}
+          onClose={() => {setDecisionsOpen(false);setDrawOpen(false);setArchiveOpen(false);returnToTools();}}
           onOpen={selected => {setDecisionsOpen(false);setDrawOpen(false);setArchiveOpen(false);if(openTournament(selected))setProgrammingView(false);}}
           onCalendar={selected => {setDecisionsOpen(false);setDrawOpen(false);setArchiveOpen(false);openTournamentCalendar(selected);}}
           onClosure={openClosure} onPlanning={selected=>archiveFlow("planning",selected)}
@@ -1608,15 +1664,38 @@ function Application({ libraryBackend }: AppProps) {
           <>
           {routeSection === "herramientas" && !routeTool && <section className="tournament-tools-home" aria-label="Herramientas del torneo">
             <h2>Herramientas</h2>
-            <div className="tournament-tools-links">
-              <button id="open-sports-decisions" className="small-action" type="button" onClick={() => openDecisions(tournament)}>Decisiones deportivas</button>
-              <ClubAssociationsAccess tournament={tournament}/>
-              <button id="open-draw-center" className="small-action" type="button" onClick={() => openDraws(tournament)}>Sorteos y cruces</button>
-              <button id="open-historical-archive" className="small-action" type="button" onClick={openArchive}>Archivo histórico</button>
-              <button id="open-season-closure" className="small-action" type="button" onClick={() => openClosure(tournament)}>Centro de cierre</button>
-              <button className="small-action" type="button" onClick={() => setSimulationCenterOpen(true)}>Simular temporadas</button>
+            <div className="tournament-tools-groups">
+              {tournamentToolGroups.map((group, groupIndex) => (
+                <section key={group.name} className="tournament-tools-group" aria-labelledby={`tournament-tools-group-${groupIndex}`}>
+                  <h3 id={`tournament-tools-group-${groupIndex}`}>{group.name}</h3>
+                  <div className="tournament-tools-grid">
+                    {group.tools.map((tool) => (
+                      <article key={tool.route} className="tournament-tool-card" aria-label={tool.name}>
+                        <h4>{tool.name}</h4>
+                        <p>{tool.description}</p>
+                        <button
+                          id={tool.route === "decisiones" ? "open-sports-decisions"
+                            : tool.route === "asociaciones" ? "open-club-associations"
+                              : tool.route === "sorteos" ? "open-draw-center"
+                                : tool.route === "archivo" ? "open-historical-archive"
+                                                  : tool.route === "cierre" ? "open-season-closure"
+                                    : undefined}
+                          className="small-action"
+                          type="button"
+                          onClick={() => navigate(tournamentPath(tournament.id, `herramientas/${tool.route}`))}
+                        >
+                          Abrir
+                        </button>
+                      </article>
+                    ))}
+                  </div>
+                </section>
+              ))}
             </div>
           </section>}
+          {routeTool === "diagnostico" ? (
+            <TournamentDataDiagnostics tournament={tournament} />
+          ) : (
           <aside className="preview-panel">
               <div className="preview-topline">
               <span className="eyebrow">TORNEO ACTIVO · CALENDARIO</span>
@@ -1670,7 +1749,7 @@ function Application({ libraryBackend }: AppProps) {
               {alertsView ? (
                 <CompetitionAlertCenter
                   tournament={tournament}
-                  onBack={() => { navigate(tournamentPath(tournament.id, "resumen")); setAlertsView(false); }}
+                  onBack={() => { navigate(tournamentPath(tournament.id, "herramientas")); setAlertsView(false); }}
                   onOpenFixture={(fixtureId) => {
                     navigate(tournamentPath(tournament.id, "partidos"));
                     const matchday = tournament.matchdays.find(({ fixtures }) =>
@@ -1708,7 +1787,7 @@ function Application({ libraryBackend }: AppProps) {
                     onConfirm={handleConfirmCalendarProgramming}
                     onOpenCalendar={openTournamentCalendar}
                     onBack={() => {
-                      navigate(tournamentPath(tournament.id, programmingReturnToCalendar ? "partidos" : "resumen"));
+                      navigate(tournamentPath(tournament.id, "herramientas"));
                       setProgrammingView(false);
                       setCalendarView(programmingReturnToCalendar);
                       setProgrammingReturnToCalendar(false);
@@ -1838,7 +1917,7 @@ function Application({ libraryBackend }: AppProps) {
                 </button>
               </section>
               </div>
-              <div className="board-extra" hidden={!defaultBoardRoute && routeSection !== "estadisticas" && routeSection !== "plantel"}>
+              <div className="board-extra" hidden={!defaultBoardRoute && routeSection !== "estadisticas" && routeSection !== "plantel" && routeTool !== "reglamentos"}>
               <DeferredPanel fallback={<p role="status">Cargando estadísticas…</p>}><TournamentStatisticsPanel
                 activity={scopedActivityEvents}
                 tournament={tournament}
@@ -1993,7 +2072,7 @@ function Application({ libraryBackend }: AppProps) {
                     players={tournament.players ?? []}
                     playerRegistrations={tournament.playerRegistrations ?? []}
                     otherTournaments={scopedTournaments.filter(({ id }) => id !== tournament.id)}
-                    onBack={() => { navigate(tournamentPath(tournament.id, "resumen")); setCalendarView(false); }}
+                    onBack={() => { navigate(tournamentPath(tournament.id, "herramientas")); setCalendarView(false); }}
                     onOpenProgramming={() => {
                       setCalendarView(false);
                       setProgrammingReturnToCalendar(true);
@@ -2005,6 +2084,7 @@ function Application({ libraryBackend }: AppProps) {
               </div>
               )}
           </aside>
+          )}
           </>
         ) : (
           <p className="error-message" role="alert">

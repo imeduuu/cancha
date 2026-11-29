@@ -9,7 +9,7 @@ La web usa la History API del navegador para gestionar rutas del lado del client
 - `/torneos/nuevo`: creación de torneo.
 - `/torneos/:id` y `/torneos/:id/resumen`: torneo activo.
 - `/torneos/:id/partidos`, `/tabla`, `/estadisticas` y `/plantel`: torneo activo en las vistas existentes.
-- `/torneos/:id/herramientas/:herramienta`: vistas actuales de herramientas; `calendario`, `programacion`, `pendientes`, `actividad`, `decisiones`, `sorteos`, `incidencias`, `asociaciones`, `archivo`, `cierre` y `simulacion` abren el panel existente que las contiene.
+- `/torneos/:id/herramientas/:herramienta`: vistas de herramientas en rutas propias. Las tarjetas de Herramientas abren `calendario`, `programacion`, `pendientes`, `decisiones`, `reglamentos`, `sorteos`, `incidencias`, `asociaciones`, `actividad`, `archivo`, `cierre`, `simulacion` o `diagnostico`; cada ruta ofrece «Volver a herramientas».
 - `/cuenta`: cuenta y acceso.
 
 Las secciones de tabla, estadísticas y plantel todavía forman parte del tablero existente; sus rutas preservan el torneo y permiten abrir directamente la vista actual. Esta conexión no cambia su composición visual.

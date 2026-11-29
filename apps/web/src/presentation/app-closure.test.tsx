@@ -10,7 +10,9 @@ import { LocalStorageTournamentRepository } from "../infrastructure/persistence/
 beforeEach(() => {localStorage.clear();installTestWebLocks();});
 afterEach(() => {cleanup();vi.restoreAllMocks();});
 async function open() {
-  fireEvent.click(screen.getByRole("button",{name:"Centro de cierre"}));
+  fireEvent.click(screen.getByRole("button",{name:"Herramientas"}));
+  const card = screen.getByRole("article",{name:"Cerrar temporada"});
+  fireEvent.click(within(card).getByRole("button",{name:"Abrir"}));
   return screen.findByRole("region",{name:"Centro de cierre de temporadas"});
 }
 it("reviews without writing, confirms only explicitly and navigates to the existing planning flow", async () => {
@@ -29,7 +31,7 @@ it("reviews without writing, confirms only explicitly and navigates to the exist
   expect(JSON.stringify(repo.findAll())).toBe(tournaments);
   fireEvent.click(screen.getByRole("button",{name:"Planificación de temporadas"}));
   fireEvent.click(screen.getByRole("button",{name:"Crear torneo"}));
-  fireEvent.click(screen.getByRole("button",{name:"Biblioteca"}));
+  fireEvent.click(screen.getByRole("button",{name:"Mis torneos"}));
   await screen.findByRole("heading",{name:"Biblioteca de torneos"});
   expect(screen.queryByRole("region",{name:"Centro de planificación de temporadas"})).not.toBeInTheDocument();
 });

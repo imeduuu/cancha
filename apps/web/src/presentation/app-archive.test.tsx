@@ -10,6 +10,10 @@ import {libraryStorageSnapshot} from "../infrastructure/persistence/library-writ
 beforeEach(()=>{localStorage.clear();installTestWebLocks();});
 afterEach(()=>{cleanup();vi.restoreAllMocks();});
 async function open(){
+  const back=screen.queryByRole("button",{name:"Volver a herramientas"});
+  if(back) fireEvent.click(back);
+  else fireEvent.click(screen.getByRole("button",{name:"Herramientas"}));
+  await screen.findByRole("region",{name:"Herramientas del torneo"});
   await act(async()=>{fireEvent.click(document.getElementById("open-historical-archive")!);await import("./components/historical-archive");});
   return screen.findByRole("region",{name:"Archivo histórico del universo"});
 }

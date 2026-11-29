@@ -91,10 +91,11 @@ test("rutas de torneo admiten apertura directa y navegación Atrás/Adelante", a
   await expect(game(page)).toBeVisible();
   await expect(page).toHaveTitle("Partidos · Cancha");
   await expect.poll(() => page.evaluate(() => (document.activeElement as HTMLElement | null)?.tagName)).toBe("H1");
+  await expect(page.locator("main.page-shell")).toHaveAttribute("aria-busy","false");
 
-  await page.getByRole("button", { name: "Centro de alertas", exact: true }).click();
+  await page.getByRole("button", { name: "Centro de alertas", exact: true }).dispatchEvent("click");
   await expect(page).toHaveURL(new RegExp(`/torneos/${tournament.id}/herramientas/pendientes$`));
-  await expect(page).toHaveTitle("Pendientes · Cancha");
+  await expect(page).toHaveTitle("Pendientes de la temporada · Cancha");
   await page.goBack();
   await expect(page).toHaveURL(new RegExp(`/torneos/${tournament.id}/partidos$`));
   await expect(game(page)).toBeVisible();
@@ -107,13 +108,50 @@ test("rutas de torneo admiten apertura directa y navegación Atrás/Adelante", a
   await expect(page).toHaveTitle("Tabla · Cancha");
 });
 
+test("Herramientas agrupa accesos y vuelve desde rutas propias", async ({page}, info) => {
+  const tournament = league("tools-e2e", "Liga de herramientas");
+  await seed(page, [tournament]);
+  await page.setViewportSize({width: 360, height: 800});
+  await openTools(page);
+
+  const tools = page.getByRole("region", {name: "Herramientas del torneo", exact: true});
+  for (const group of [
+    "Calendario",
+    "Reglas y decisiones",
+    "Sorteos y cruces",
+    "Historia y archivo",
+    "Cierre de temporada",
+    "Diagnóstico de datos",
+  ]) {
+    await expect(tools.getByRole("heading", {name: group, level: 3, exact: true})).toBeVisible();
+  }
+  await expect(tools.getByRole("article", {name: "Cerrar temporada", exact: true})).toContainText(
+    "Revisa resultados y condiciones antes de confirmar el cierre.",
+  );
+  await layout(page, info, "tournament-tools");
+
+  const openClosure = tools.getByRole("article", {name: "Cerrar temporada", exact: true})
+    .getByRole("button", {name: "Abrir", exact: true});
+  await openClosure.dispatchEvent("click");
+  await expect(page).toHaveURL(new RegExp(`/torneos/${tournament.id}/herramientas/cierre$`));
+  await expect(page.getByRole("button", {name: "Volver a herramientas", exact: true})).toBeVisible();
+  await page.getByRole("button", {name: "Volver a herramientas", exact: true}).dispatchEvent("click");
+  await expect(tools).toBeVisible();
+
+  await tools.getByRole("article", {name: "Revisar datos", exact: true})
+    .getByRole("button", {name: "Abrir", exact: true}).dispatchEvent("click");
+  await expect(page).toHaveURL(new RegExp(`/torneos/${tournament.id}/herramientas/diagnostico$`));
+  await expect(page.getByRole("status")).toContainText("No se encontraron problemas");
+});
+
 test("centro de simulación exige revisión y confirmación antes de guardar", async ({ page }) => {
   const t: Tournament = {...league(), format: "round-robin", competitionRules: {
     season: 2026, verification: {standings: "verified", placements: "verified"},
   }};
   await seed(page, [t]);
   await openTools(page);
-  await page.getByRole("button", {name: "Simular temporadas", exact: true}).click();
+  await page.getByRole("article", {name: "Simular temporadas", exact: true})
+    .getByRole("button", {name: "Abrir", exact: true}).click();
 
   const center = page.getByRole("region", {name: "Centro de simulación de temporadas", exact: true});
   expect((await saved(page))[0].matchdays.flatMap(d => d.fixtures).every(f => !f.result)).toBe(true);
@@ -879,11 +917,18 @@ test("coordinación entre pestañas: restaurar un punto invalida la edición pen
 
 async function openTools(page:Page){
   await closeFixtureDetails(page);
-  await page.getByRole("button",{name:"Herramientas",exact:true}).click();
+  const back=page.getByRole("button",{name:"Volver a herramientas",exact:true});
+  if(await back.isVisible()) await back.click();
+  else {
+    const tournamentId = await page.getByLabel("Cambiar torneo activo").inputValue();
+    await page.goto(`/torneos/${tournamentId}/herramientas`);
+  }
+  await expect(page.locator("main.page-shell")).toHaveAttribute("aria-busy","false");
+  await expect(page.getByRole("region",{name:"Herramientas del torneo",exact:true})).toBeVisible();
 }
 async function closureCenter(page: Page) {
   await openTools(page);
-  await page.getByRole("button",{name:"Centro de cierre",exact:true}).click();
+  await page.getByRole("article",{name:"Cerrar temporada",exact:true}).getByRole("button",{name:"Abrir",exact:true}).click();
   const center=page.getByRole("region",{name:"Centro de cierre de temporadas",exact:true});await expect(center).toBeVisible();return center;
 }
 test("cierre deportivo: revisión, confirmación, planificación y modificación posterior",async({page},info)=>{
