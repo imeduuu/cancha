@@ -37,7 +37,9 @@ Estilos de `apps/web`. Todo valor visual sale de tokens; las pantallas sólo com
 
 ## Layout del torneo
 
-`app.tsx` agrupa el panel del torneo en `.tournament-board` (`.board-controls`, `.board-extra`, `.board-standings` y `.board-fixtures`, sólo `div` con clase). Desde 1200 px, si hay tabla de posiciones, la tabla ocupa la columna izquierda; controles y partidos, la derecha; y estadísticas y paneles extra, el ancho completo debajo. En una columna se mantiene ese orden visual con `order`.
+La ruta inicial del torneo es «Resumen»: muestra el título, datos básicos, el próximo paso, avance, una tabla compacta y los últimos resultados y próximos partidos. La tabla completa vive en «Tabla». Los controles de simulación y los editores de partidos viven en «Partidos»; «Herramientas → Ver calendario» mantiene la vista de calendario.
+
+`app.tsx` agrupa las secciones de tabla, partidos y herramientas en `.tournament-board` (`.board-controls`, `.board-extra`, `.board-standings` y `.board-fixtures`, sólo `div` con clase). Cada sección ocupa el ancho disponible; la vista inicial de resumen usa `.tournament-summary` y su grilla adaptable.
 
 ## Agregar una zona de clasificación
 

@@ -70,6 +70,7 @@ import { LocalStorageTournamentRepository } from "../infrastructure/persistence/
 import type { LibraryBackend } from "../infrastructure/persistence/library-backend";
 import type { CheckpointService } from "../infrastructure/persistence/checkpoint-service";
 import { StandingsTable } from "./components/standings-table";
+import { TournamentSummary } from "./components/tournament-summary";
 import { SimulationScopeDialog } from "./components/simulation-scope-dialog";
 import { SetupTournamentForm } from "./components/setup-tournament-form";
 import { TournamentLibrary } from "./components/tournament-library";
@@ -1062,7 +1063,7 @@ function Application({ libraryBackend }: AppProps) {
   }
 
   function openTournamentCalendar(selectedTournament: Tournament) {
-    if (openTournament(selectedTournament, "partidos")) {
+    if (openTournament(selectedTournament, "herramientas/calendario")) {
       setCalendarInitialized(true);
       setCalendarView(true);
       setProgrammingView(false);
@@ -1094,10 +1095,14 @@ function Application({ libraryBackend }: AppProps) {
   }
 
   function toggleCalendarView() {
-    if (tournament) navigate(tournamentPath(tournament.id, calendarView ? "resumen" : "partidos"));
-    setCalendarInitialized(true);
+    if (!tournament) return;
+    if (calendarView) {
+      navigate(tournamentPath(tournament.id, "resumen"));
+      setCalendarView(false);
+    } else {
+      openTournamentCalendar(tournament);
+    }
     setProgrammingView(false);
-    setCalendarView((current) => !current);
   }
 
   function handleDuplicate(
@@ -1377,9 +1382,8 @@ function Application({ libraryBackend }: AppProps) {
   }, [pathname]);
   const routeSection = route.parts[2];
   const routeTool = route.parts[3];
-  const routedTools = ["calendario", "programacion", "pendientes", "actividad", "decisiones", "reglamentos", "sorteos", "incidencias", "asociaciones", "archivo", "cierre", "simulacion", "diagnostico"];
-  const defaultBoardRoute = !routeSection || routeSection === "resumen"
-    || (routeSection === "herramientas" && (!routeTool || !routedTools.includes(routeTool)));
+  const isTournamentSummary = screen === "tournament"
+    && (!routeSection || routeSection === "resumen");
 
   useEffect(() => {
     document.title = `${route.title} · Cancha`;
@@ -1407,7 +1411,7 @@ function Application({ libraryBackend }: AppProps) {
         if (!(tool === "actividad" && activityReturnToLibrary.current)) {
           openTournamentRef.current(selected, routeSection);
         }
-        const isCalendar = section === "partidos" || (section === "herramientas" && subSection === "calendario");
+        const isCalendar = section === "herramientas" && subSection === "calendario";
         setCalendarInitialized(isCalendar);
         setCalendarView(isCalendar);
         setAlertsView(tool === "pendientes");
@@ -1442,7 +1446,9 @@ function Application({ libraryBackend }: AppProps) {
     <ClubAssociationsNavigation.Provider value={{universeId:universeLibrary.activeUniverseId,open:(target,teamId)=>{openDraws(target);setAffiliationRequest({teamId,request:++affiliationRequestSerial.current});}}}><SportsDecisionsNavigation.Provider value={openDecisions}><DrawCenterNavigation.Provider value={openDraws}><HistoricalArchiveNavigation.Provider value={openArchive}><SeasonClosureNavigation.Provider value={openClosure}><LibraryWriteContext.Provider value={runWrite}><SaveRecoveryNavigation.Provider value={{service: checkpointService, open: openSaveRecovery, request: saveRecoveryRequest,
       acknowledge: () => setSaveRecoveryRequest(null), returnToOrigin: saveOrigin ? returnFromSaveRecovery : undefined}}>
     <SeasonSimulationNavigation.Provider value={target => {setSimulationTargetId(target?.id);setSimulationCenterOpen(true);}}><main className="page-shell" aria-busy={libraryLoading}>
-      <h1 className="sr-only" tabIndex={-1}>{tournament && route.parts[0] === "torneos" ? `${tournament.name} · ${route.title}` : route.title}</h1>
+      {!isTournamentSummary && (
+        <h1 className="sr-only" tabIndex={-1}>{tournament && route.parts[0] === "torneos" ? `${tournament.name} · ${route.title}` : route.title}</h1>
+      )}
       {feedback && screen !== "tournament" && <p role="status">{feedback}</p>}
       {externalChange && <aside role="alert" aria-label="Cambios externos en la biblioteca" className="preview-panel"><p>La biblioteca cambió en {repository.origin === "server" ? "otra pestaña o dispositivo" : "otra pestaña"}. Tus borradores se conservan; las confirmaciones antiguas no se guardarán.</p><button type="button" onClick={refreshExternalLibrary}>Actualizar biblioteca conservando borradores</button><button type="button" onClick={reopenExternalLibrary}>Abrir biblioteca actual y cerrar formularios</button></aside>}
       <header className="topbar">
@@ -1745,13 +1751,13 @@ function Application({ libraryBackend }: AppProps) {
                   </button>
                 </div>
               </div>
-              <h2>{tournament.name}</h2>
+              {!isTournamentSummary && <h2>{tournament.name}</h2>}
               {alertsView ? (
                 <CompetitionAlertCenter
                   tournament={tournament}
                   onBack={() => { navigate(tournamentPath(tournament.id, "herramientas")); setAlertsView(false); }}
                   onOpenFixture={(fixtureId) => {
-                    navigate(tournamentPath(tournament.id, "partidos"));
+                    navigate(tournamentPath(tournament.id, "herramientas/calendario"));
                     const matchday = tournament.matchdays.find(({ fixtures }) =>
                       fixtures.some(({ id }) => id === fixtureId));
                     if (matchday) setSelectedLeg(matchday.leg);
@@ -1761,7 +1767,7 @@ function Application({ libraryBackend }: AppProps) {
                     setAlertsView(false);
                   }}
                   onOpenCalendar={() => {
-                    navigate(tournamentPath(tournament.id, "partidos"));
+                    navigate(tournamentPath(tournament.id, "herramientas/calendario"));
                     setCalendarInitialized(true);
                     setCalendarView(true);
                     setAlertsView(false);
@@ -1796,8 +1802,26 @@ function Application({ libraryBackend }: AppProps) {
                 </DeferredPanel>
               ) : (
               <div className="tournament-board-content">
-              <div className="tournament-board" hidden={calendarView}>
-              <div className="board-controls" hidden={!defaultBoardRoute}>
+              {isTournamentSummary && <TournamentSummary
+                tournament={tournament}
+                standings={standings}
+                showStandings={!isCupKnockoutPhase && !isContinentalGroupPhase && !isChileanAscensoPlayoffPhase && !isSecondDivisionPlayoffPhase && secondKind !== "argentina"}
+                nextMatchday={nextPendingMatchday}
+                nextFixture={nextPendingFixture ?? undefined}
+                onOpenNextFixture={(matchday, fixture) => {
+                  navigate(tournamentPath(tournament.id, "partidos"));
+                  setCalendarView(false);
+                  setSelectedLeg(matchday.leg);
+                  setPendingScrollFixtureId(fixture.id);
+                }}
+                onOpenMatches={() => {
+                  navigate(tournamentPath(tournament.id, "partidos"));
+                  setCalendarView(false);
+                }}
+                onOpenStandings={() => navigate(tournamentPath(tournament.id, "tabla"))}
+              />}
+              {!isTournamentSummary && <div className="tournament-board" hidden={calendarView}>
+              <div className="board-controls" hidden={routeSection !== "partidos"}>
               <p className="preview-summary">
                 {tournament.teams.length} equipos <span>·</span>{" "}
                 {tournament.competitionType === "cup"
@@ -1917,7 +1941,7 @@ function Application({ libraryBackend }: AppProps) {
                 </button>
               </section>
               </div>
-              <div className="board-extra" hidden={!defaultBoardRoute && routeSection !== "estadisticas" && routeSection !== "plantel" && routeTool !== "reglamentos"}>
+              <div className="board-extra" hidden={routeSection !== "estadisticas" && routeSection !== "plantel" && routeTool !== "reglamentos"}>
               <DeferredPanel fallback={<p role="status">Cargando estadísticas…</p>}><TournamentStatisticsPanel
                 activity={scopedActivityEvents}
                 tournament={tournament}
@@ -1937,7 +1961,7 @@ function Application({ libraryBackend }: AppProps) {
                 onChange={(updated) => { setTournament(updated); setSavedTournaments(repository.findAll()); setPersistenceStatus("saved"); }}
                 onCreated={(created) => { assignNewTournaments(created.map(({id})=>id)); setSavedTournaments(repository.findAll()); setFeedback("Se crearon ambas temporadas con participantes actualizados. Calendarios y reglamentos pendientes."); setPersistenceStatus("saved"); }} /></DeferredPanel>}
               </div>
-              <div className="board-standings" hidden={!defaultBoardRoute && routeSection !== "tabla"}>
+              <div className="board-standings" hidden={routeSection !== "tabla"}>
               <DeferredPanel fallback={null}><ChampionCards tournament={tournament} activity={scopedActivityEvents} /></DeferredPanel>
               {isArgentinaTournament && (
                 <label className="table-view-select">
@@ -2019,7 +2043,7 @@ function Application({ libraryBackend }: AppProps) {
                   </p>
                 )}
               </div>
-              <div className="board-fixtures" hidden={!defaultBoardRoute && routeSection !== "partidos"}>
+              <div className="board-fixtures" hidden={routeSection !== "partidos"}>
               {feedback && <p className="simulation-feedback" role="status">{feedback}</p>}
               <DeferredPanel fallback={<p role="status">Cargando partidos…</p>}><FixtureList
                 matchdays={visibleMatchdays}
@@ -2046,7 +2070,7 @@ function Application({ libraryBackend }: AppProps) {
                 otherTournaments={scopedTournaments.filter(({ id }) => id !== tournament.id)}
               /></DeferredPanel>
               </div>
-              </div>
+              </div>}
               {calendarInitialized && (
                 <div hidden={!calendarView}>
                   <DeferredPanel fallback={<p role="status">Cargando calendario…</p>}><MatchCalendar
@@ -2072,7 +2096,7 @@ function Application({ libraryBackend }: AppProps) {
                     players={tournament.players ?? []}
                     playerRegistrations={tournament.playerRegistrations ?? []}
                     otherTournaments={scopedTournaments.filter(({ id }) => id !== tournament.id)}
-                    onBack={() => { navigate(tournamentPath(tournament.id, "herramientas")); setCalendarView(false); }}
+                    onBack={() => { navigate(tournamentPath(tournament.id, "resumen")); setCalendarView(false); }}
                     onOpenProgramming={() => {
                       setCalendarView(false);
                       setProgrammingReturnToCalendar(true);

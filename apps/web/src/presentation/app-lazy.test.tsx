@@ -27,9 +27,11 @@ describe("application deferred screens",()=>{
    expect(await screen.findByRole("heading",{name:"Importación de prueba 2026"})).toBeInTheDocument();
    expect(loadOfficialLeagueSource).toHaveBeenCalledWith("argentina-nacional");
    expect(fetchSeason).toHaveBeenCalledWith("argentina-nacional",undefined);
+   await user.click(screen.getByRole("button",{name:"Partidos"}));
    expect(await screen.findByRole("group",{name:"Club A contra Club B"})).toBeInTheDocument();
+   await user.click(screen.getByRole("button",{name:"Estadísticas"}));
    expect(await screen.findByRole("region",{name:"Estadísticas del campeonato"})).toBeInTheDocument();
-   await user.click(screen.getByRole("button",{name:"Biblioteca"}));
+   await user.click(screen.getByRole("button",{name:"Mis torneos"}));
    expect(await screen.findByRole("heading",{name:"Biblioteca de torneos"})).toBeInTheDocument();
  });
 });

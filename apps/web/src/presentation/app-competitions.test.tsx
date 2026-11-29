@@ -37,15 +37,31 @@ function seed(tournaments: Tournament[], active = tournaments[0].id) {
   const repository = new LocalStorageTournamentRepository(false);
   tournaments.forEach(t => repository.save(t)); repository.setActiveTournamentId(active); return repository;
 }
-function click(name: string | RegExp) { fireEvent.click(screen.getByRole("button", { name })); }
-async function simulate() { fireEvent.click(await screen.findByRole("button", { name: "Simular campeonato" })); }
+function click(name: string | RegExp) {
+  fireEvent.click(screen.getByRole("button", { name: name === "Biblioteca" ? "Mis torneos" : name }));
+}
+async function openSection(name: string) {
+  const button = screen.getByRole("button", { name });
+  if (button.getAttribute("aria-current") !== "page") {
+    fireEvent.click(button);
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name })).toHaveAttribute("aria-current", "page"),
+    );
+  }
+}
+async function simulate() {
+  await openSection("Partidos");
+  fireEvent.click(await screen.findByRole("button", { name: "Simular campeonato" }));
+}
 
 describe("competition journeys through the actual App and persistence", () => {
   it.each(["argentina", "brasil"] as const)("simulates %s second division playoffs and keeps regular standings intact", async kind => {
     const original = divisionFixture(kind); const repository = seed([original]);
     const view = await renderApplication(<App />);
+    await openSection("Estadísticas");
     await screen.findByRole("region", { name: "Ascensos y descensos" }, { timeout: 10000 });
     await simulate();
+    await openSection("Estadísticas");
     await waitFor(() => expect(getDivisionOutcome(repository.findAll()[0]).complete).toBe(true));
     const final = repository.findAll()[0];
     expect(getDivisionOutcome(final).promoted).toHaveLength(kind === "argentina" ? 2 : 4);
@@ -55,6 +71,7 @@ describe("competition journeys through the actual App and persistence", () => {
     const outcome = screen.getByRole("region", { name: "Ascensos y descensos" });
     expect(within(outcome).getByText(/Ascendidos confirmados:/)).not.toHaveTextContent("Pendiente");
     view.unmount(); await renderApplication(<App />);
+    await openSection("Estadísticas");
     await screen.findByRole("region", { name: "Ascensos y descensos" }, { timeout: 10000 });
     expect(getDivisionOutcome(repository.findAll()[0]).complete).toBe(true);
   }, 20000);
@@ -84,11 +101,13 @@ describe("competition journeys through the actual App and persistence", () => {
       matchdays: upper.matchdays.filter(d => d.phaseName?.endsWith("Fase regular")) }));
     const documentaryUrl = kind === "brasil" ? "https://www.cbf.com.br/" : "https://www.afa.com.ar/";
     const repository = seed([upper, ...history, lower], lower.id); await renderApplication(<App />); await simulate();
+    await openSection("Estadísticas");
     const before = repository.findAll();
     fireEvent.click(await screen.findByText("Conectar divisiones y planificar la próxima temporada"));
     fireEvent.change(screen.getByLabelText("Ascendidos desde categorías inferiores (un club por línea)"), { target: { value: "Nuevo 1\nNuevo 2\nNuevo 3\nNuevo 4" } });
     fireEvent.change(screen.getByLabelText("Fuente de esos ascensos"), { target: { value: documentaryUrl } });
     click("Biblioteca"); click(/Volver al torneo activo/);
+    await openSection("Estadísticas");
     fireEvent.click(await screen.findByText("Conectar divisiones y planificar la próxima temporada"));
     expect(screen.getByLabelText("Fuente de esos ascensos")).toHaveValue(documentaryUrl);
     expect(screen.getByLabelText("Ascendidos desde categorías inferiores (un club por línea)")).toHaveValue("Nuevo 1\nNuevo 2\nNuevo 3\nNuevo 4");
@@ -117,6 +136,7 @@ describe("competition journeys through the actual App and persistence", () => {
     expect(completed.matchdays.filter(d => d.phaseName?.includes("Clausura")).flatMap(d => d.fixtures)).toEqual([]);
     expect(repository.findAll().every(t => t.season === 2026)).toBe(true);
     expect(validateTournamentIntegrity(completed)).toEqual([]);
+    await openSection("Estadísticas");
     expect(await screen.findByRole("region", { name: "Estadísticas del campeonato" }, { timeout: 10000 })).toBeInTheDocument();
   }, 20000);
   it("simulates a pending Série A match, shows its table and retains the score after reload", async () => {
@@ -129,6 +149,7 @@ describe("competition journeys through the actual App and persistence", () => {
     expect(stored.matchdays.flatMap(d => d.fixtures).find(f => f.id === last)?.result).toBeDefined();
     expect(stored.matchdays.flatMap(d => d.fixtures)).toHaveLength(10);
     expect(stored.importCoverage).toBe("partial");
+    await openSection("Tabla");
     expect(screen.getByRole("region", { name: "Tabla de posiciones" })).toBeInTheDocument();
     view.unmount(); await renderApplication(<App />);
     await screen.findByRole("heading", { name: stored.name });
@@ -138,8 +159,10 @@ describe("competition journeys through the actual App and persistence", () => {
     const lower = divisionFixture("brasil");
     const tied = { ...lower, matchdays: lower.matchdays.map(d => ({ ...d, fixtures: d.fixtures.map(f => ({ ...f, result: { homeGoals: 0, awayGoals: 0 } })) })) };
     const repository = seed([brazilUpper(), tied], tied.id);
-    await renderApplication(<App />); await screen.findByRole("region", { name: "Ascensos y descensos" }, { timeout: 10000 });
-    await simulate(); const current = repository.findAll().find(t => t.id === tied.id)!;
+    await renderApplication(<App />); await openSection("Estadísticas");
+    await screen.findByRole("region", { name: "Ascensos y descensos" }, { timeout: 10000 });
+    await simulate(); await openSection("Estadísticas");
+    const current = repository.findAll().find(t => t.id === tied.id)!;
     expect(getDivisionOutcome(current).complete).toBe(false);
     expect(getDivisionOutcome(current).promoted).toEqual([]);
     expect(current.officialResolutions ?? []).toEqual([]);
@@ -149,10 +172,12 @@ describe("competition journeys through the actual App and persistence", () => {
   }, 20000);
   it("keeps an Argentine official draw blocked and retains its unfinished documentary reference", async () => {
     const source = seedTie(); const repository = seed([source]); await renderApplication(<App />);
+    await openSection("Estadísticas");
     await screen.findByRole("region", { name: "Resoluciones oficiales" }, { timeout: 10000 });
     fireEvent.click(screen.getByText(/Sorteo de ordenamiento · Reducido · Primera fase · Quintos · Pendiente/));
     fireEvent.change(screen.getByLabelText("URL oficial de la publicación"), { target: { value: "https://www.afa.com.ar/boletines" } });
     click("Biblioteca"); click(/Volver al torneo activo/);
+    await openSection("Estadísticas");
     fireEvent.click(await screen.findByText(/Sorteo de ordenamiento · Reducido · Primera fase · Quintos · Pendiente/));
     expect(screen.getByLabelText("URL oficial de la publicación")).toHaveValue("https://www.afa.com.ar/boletines");
     expect(getDivisionOutcome(repository.findAll()[0]).complete).toBe(false);
@@ -164,10 +189,12 @@ describe("competition journeys through the actual App and persistence", () => {
       competitionRules: { season: 2027, verification: { standings: "pending", placements: "pending" } },
       tieBreakers: [], seasonPreparation: { schemaVersion: 1, sourceTournamentIds: [original.id], plannedParticipants: original.teams.map(t => t.name), calendarReviews: [] } };
     const repository = seed([future]); await renderApplication(<App />);
+    await openSection("Estadísticas");
     await screen.findByRole("region", { name: "Preparación de temporada" }, { timeout: 10000 });
     fireEvent.click(screen.getByText("Registrar reglamento anual documentado"));
     fireEvent.change(screen.getByLabelText("Disposiciones de tabla y referencia documental"), { target: { value: "Documento por revisar" } });
     click("Biblioteca"); click(/Volver al torneo activo/);
+    await openSection("Estadísticas");
     expect(await screen.findByLabelText("Disposiciones de tabla y referencia documental")).toHaveValue("Documento por revisar");
     expect(repository.findAll()[0].competitionRules?.verification.standings).toBe("pending");
     expect(repository.findAll()[0].matchdays).toEqual([]);

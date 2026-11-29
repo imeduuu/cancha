@@ -296,7 +296,7 @@
 .preview-summary span { padding: 0 var(--space-1); color: var(--muted); }
 .fixture-list { display: grid; gap: var(--space-3); max-height: 560px; overflow: auto; padding-right: var(--space-1); }
 
-/* Tablero del torneo: en pantallas anchas, tabla a la izquierda; controles y partidos a la derecha. */
+/* Tablero del torneo: tabla, partidos y herramientas ocupan su propia sección. */
 .tournament-board { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
 .tournament-board[hidden] { display: none; }
 .tournament-board > div { min-width: 0; }
@@ -305,20 +305,44 @@
 .tournament-board > .board-extra { order: 3; }
 .board-extra:empty, .board-standings:empty { display: none; }
 .board-standings { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); align-content: start; }
+.board-standings[hidden] { display: none; }
 .board-standings > * { min-width: 0; }
 .board-standings > .standings-section { margin-bottom: 0; }
-@media (min-width: 1200px) {
-  .tournament-board:has(.board-standings .standings-section) {
-    grid-template-columns: minmax(0, 1.45fr) minmax(360px, 1fr);
-    grid-template-areas: "standings controls" "standings fixtures" "extra extra";
-    grid-template-rows: auto 1fr auto;
-    align-items: start;
-  }
-  .tournament-board:has(.board-standings .standings-section) > .board-controls { grid-area: controls; }
-  .tournament-board:has(.board-standings .standings-section) > .board-standings { grid-area: standings; }
-  .tournament-board:has(.board-standings .standings-section) > .board-fixtures { grid-area: fixtures; }
-  .tournament-board:has(.board-standings .standings-section) > .board-extra { grid-area: extra; }
-  .tournament-board:has(.board-standings .standings-section) .board-fixtures .fixture-list { max-height: min(76vh, 960px); }
+.tournament-summary { display: grid; min-width: 0; gap: var(--space-4); }
+.tournament-summary-heading { padding: var(--space-2) 0; }
+.tournament-summary-heading h1 { margin: var(--space-1) 0 var(--space-4); color: var(--fg); font-family: var(--font-display); font-size: var(--fs-4xl); font-weight: 800; line-height: 1.05; overflow-wrap: anywhere; }
+.tournament-summary-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); margin: 0; }
+.tournament-summary-facts > div { min-width: 0; padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-2); }
+.tournament-summary-facts dt { color: var(--fg-soft); font-size: var(--fs-xs); }
+.tournament-summary-facts dd { margin: var(--space-1) 0 0; color: var(--fg); font-size: var(--fs-sm); font-weight: 700; overflow-wrap: anywhere; }
+.tournament-next-step, .tournament-season-progress, .tournament-summary-card { min-width: 0; padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface-2); box-shadow: var(--shadow-sm); }
+.tournament-next-step { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4); border-left: 4px solid var(--highlight); }
+.tournament-next-step > div { min-width: 0; }
+.tournament-next-step h2, .tournament-summary-section-heading h2 { margin: var(--space-1) 0 var(--space-2); color: var(--fg); font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1.1; }
+.tournament-next-step p, .tournament-next-step time { display: block; margin: 0; color: var(--fg-soft); font-size: var(--fs-sm); line-height: 1.5; overflow-wrap: anywhere; }
+.tournament-next-step .primary-button { width: auto; }
+.tournament-season-progress { display: grid; gap: var(--space-2); }
+.tournament-summary-section-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.tournament-summary-section-heading h2 { margin: 0; }
+.tournament-summary-section-heading > strong { color: var(--accent-fg); font-family: var(--font-num); font-size: var(--fs-lg); }
+.tournament-season-progress progress { width: 100%; height: var(--space-3); accent-color: var(--primary); }
+.tournament-season-progress > p, .tournament-summary-empty, .tournament-summary-zone { margin: 0; color: var(--fg-soft); font-size: var(--fs-xs); }
+.tournament-summary-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); align-items: start; }
+.tournament-summary-card { display: grid; gap: var(--space-3); }
+.tournament-summary-table { font-size: var(--fs-xs); }
+.tournament-summary-table th, .tournament-summary-table td { height: var(--control-height); padding-inline: var(--space-2); }
+.tournament-summary-table .standing-points { min-width: var(--space-10); font-size: var(--fs-md); }
+.tournament-summary-fixtures { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.tournament-summary-fixtures li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-1) var(--space-2); padding: var(--space-2) 0; border-bottom: 1px solid var(--line); }
+.tournament-summary-fixtures li:last-child { border-bottom: 0; }
+.tournament-summary-fixtures li > span { grid-column: 1 / -1; color: var(--muted); font-size: var(--fs-2xs); }
+.tournament-summary-fixtures strong { min-width: 0; color: var(--fg); font-size: var(--fs-xs); overflow-wrap: anywhere; }
+.tournament-summary-fixtures b, .tournament-summary-fixtures time { color: var(--fg-soft); font-size: var(--fs-xs); white-space: nowrap; }
+.tournament-summary-section-heading a { color: var(--accent-fg); font-size: var(--fs-xs); font-weight: 700; }
+@media (max-width: 760px) {
+  .tournament-summary-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tournament-summary-grid { grid-template-columns: minmax(0, 1fr); }
+  .tournament-next-step .primary-button { width: 100%; }
 }
 .matchday { padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); box-shadow: var(--shadow-sm); }
 .matchday-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-3); padding-bottom: var(--space-3); border-bottom: 1px solid var(--line); }

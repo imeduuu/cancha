@@ -19,7 +19,19 @@ const saved: Tournament = { id: "journey-2026", name: "Liga recorrido", season: 
   tieBreakers: ["goalDifference", "goalsFor"], pointsSystem: { win: 3, draw: 1, loss: 0 },
   createdAt: "2026-01-01T00:00:00.000Z", matchdays: [{ number: 1, leg: 1,
     fixtures: [{ id: "game", homeTeamId: "a", awayTeamId: "b" }] }] };
-function click(name: string | RegExp) { fireEvent.click(screen.getByRole("button", { name })); }
+function click(name: string | RegExp) {
+  fireEvent.click(screen.getByRole("button", { name: name === "Biblioteca" ? "Mis torneos" : name }));
+}
+async function findMatch(name: string | RegExp) {
+  const section = await screen.findByRole("button", { name: "Partidos" });
+  if (section.getAttribute("aria-current") !== "page") fireEvent.click(section);
+  return screen.findByRole("group", { name });
+}
+async function findMatches(name: string | RegExp) {
+  const section = await screen.findByRole("button", { name: "Partidos" });
+  if (section.getAttribute("aria-current") !== "page") fireEvent.click(section);
+  return screen.findAllByRole("group", { name });
+}
 function openLibraryTools() { fireEvent.click(screen.getByText("Más herramientas de biblioteca")); }
 function openSaveRecoveryCenter() {
   const button = screen.getByRole("button", { name: /^Centro de guardado y recuperación$/ });
@@ -135,10 +147,10 @@ describe("complete application journeys with isolated browser storage", () => {
   it("retains an unsaved result across library navigation without persisting it", async () => {
     localStorage.setItem("cancha.tournaments", JSON.stringify([saved]));
     await renderApplication(<App />);
-    const fixture = await screen.findByRole("group", { name: "Club A contra Club B" });
+    const fixture = await findMatch("Club A contra Club B");
     fireEvent.change(within(fixture).getAllByRole("spinbutton")[0], { target: { value: "7" } });
     click("Biblioteca"); click(/Volver al torneo activo/);
-    const returned = await screen.findByRole("group", { name: "Club A contra Club B" });
+    const returned = await findMatch("Club A contra Club B");
     expect(within(returned).getAllByRole("spinbutton")[0]).toHaveValue(7);
     expect(JSON.parse(localStorage.getItem("cancha.tournaments")!)[0].matchdays[0].fixtures[0].result).toBeUndefined();
   });
@@ -146,7 +158,7 @@ describe("complete application journeys with isolated browser storage", () => {
     const fetchSeason = vi.fn(async () => providerSeason());
     vi.mocked(loadOfficialLeagueSource).mockResolvedValue({ fetchSeason });
     const view = await renderApplication(<App />); await setup(); await importChile();
-    const fixture = (await screen.findAllByRole("group", { name: "Club A contra Club B" }))[0];
+    const fixture = (await findMatches("Club A contra Club B"))[0];
     const inputs = within(fixture).getAllByRole("spinbutton");
     fireEvent.change(inputs[0], { target: { value: "4" } });
     fireEvent.change(inputs[1], { target: { value: "2" } });
@@ -160,7 +172,7 @@ describe("complete application journeys with isolated browser storage", () => {
     fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Actualizar y conservar marcadores" }));
     await screen.findByRole("heading", { name: "Proveedor de prueba 2026" });
     view.unmount(); await renderApplication(<App />);
-    const restored = await screen.findByRole("group", { name: "Club A contra Club B" });
+    const restored = await findMatch("Club A contra Club B");
     expect(within(restored).getByText("4 — 2")).toBeInTheDocument();
     expect(fetchSeason).toHaveBeenCalledTimes(3);
   }, 15000);
@@ -206,7 +218,7 @@ describe("complete application journeys with isolated browser storage", () => {
   it("exports real UI changes, rejects a corrupt restore, confirms a valid restore and preserves it after reload", async () => {
     localStorage.setItem("cancha.tournaments", JSON.stringify([saved]));
     let view = await renderApplication(<App />);
-    const fixture = await screen.findByRole("group", { name: "Club A contra Club B" });
+    const fixture = await findMatch("Club A contra Club B");
     fireEvent.change(within(fixture).getAllByRole("spinbutton")[0], { target: { value: "3" } });
     fireEvent.change(within(fixture).getAllByRole("spinbutton")[1], { target: { value: "1" } });
     fireEvent.click(within(fixture).getByRole("button", { name: "Guardar" }));
@@ -223,30 +235,35 @@ describe("complete application journeys with isolated browser storage", () => {
     fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Reemplazar biblioteca" }));
     await waitFor(() => expect(new LocalStorageTournamentRepository(false).findAll()).toEqual(backup.tournaments));
     view.unmount(); await renderApplication(<App />);
-    expect(await screen.findByRole("group", { name: "Club A contra Club B" })).toHaveTextContent("3 — 1");
+    expect(await findMatch("Club A contra Club B")).toHaveTextContent("3 — 1");
   });
   it("rejects a result write when storage is full and reloads the previous saved state", async () => {
     const previous = { ...saved, matchdays: [{ ...saved.matchdays[0], fixtures: [{ ...saved.matchdays[0].fixtures[0], result: { homeGoals: 1, awayGoals: 0 } }] }] };
     localStorage.setItem("cancha.tournaments", JSON.stringify([previous]));
     const view = await renderApplication(<App />);
-    const fixture = await screen.findByRole("group", { name: "Club A contra Club B" });
+    const fixture = await findMatch("Club A contra Club B");
     const write = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new DOMException("Full", "QuotaExceededError"); });
     fireEvent.change(within(fixture).getAllByRole("spinbutton")[0], { target: { value: "8" } });
     fireEvent.click(within(fixture).getByRole("button", { name: "Guardar" }));
     expect(await screen.findByText(/No se confirmó el último cambio/)).toBeInTheDocument();
     expect(new LocalStorageTournamentRepository(false).findAll()).toEqual([previous]);
     view.unmount(); write.mockRestore(); await renderApplication(<App />);
-    expect(await screen.findByRole("group", { name: "Club A contra Club B" })).toHaveTextContent("1 — 0");
+    expect(await findMatch("Club A contra Club B")).toHaveTextContent("1 — 0");
   });
 
   it("preserves an unfinished venue while navigating away, and discards it on a true reload", async () => {
     localStorage.setItem("cancha.tournaments", JSON.stringify([saved]));
     const view = await renderApplication(<App />);
-    await screen.findByRole("group", { name: "Club A contra Club B" });
-    fireEvent.change(screen.getByLabelText("Estadio del partido Club A contra Club B"), { target: { value: "Recinto sin guardar" } });
+    const fixture = await findMatch("Club A contra Club B");
+    fireEvent.click(within(fixture).getByText("Detalle"));
+    fireEvent.change(await screen.findByLabelText("Estadio del partido Club A contra Club B"), { target: { value: "Recinto sin guardar" } });
     click("Biblioteca"); click(/Volver al torneo activo/);
+    const returned = await findMatch("Club A contra Club B");
+    fireEvent.click(within(returned).getByText("Detalle"));
     expect(await screen.findByLabelText("Estadio del partido Club A contra Club B")).toHaveValue("Recinto sin guardar");
     view.unmount(); await renderApplication(<App />);
+    const reloaded = await findMatch("Club A contra Club B");
+    fireEvent.click(within(reloaded).getByText("Detalle"));
     expect(await screen.findByLabelText("Estadio del partido Club A contra Club B")).toHaveValue("");
     expect(new LocalStorageTournamentRepository(false).findAll()[0].matchdays[0].fixtures[0].schedule).toBeUndefined();
   });
@@ -260,16 +277,22 @@ describe("complete application journeys with isolated browser storage", () => {
     fireEvent.change(screen.getByLabelText("Puntos por victoria"), { target: { value: "5" } });
     fireEvent.change(screen.getByLabelText("Puntos por empate"), { target: { value: "2" } });
     click(/Crear campeonato/);
-    const fixture = (await screen.findAllByRole("group", { name: /Equipo (Alfa|Beta) contra Equipo/ }))[0];
+    const fixture = (await findMatches(/Equipo (Alfa|Beta) contra Equipo/))[0];
     const goals = within(fixture).getAllByRole("spinbutton");
     fireEvent.change(goals[0], { target: { value: "2" } }); fireEvent.change(goals[1], { target: { value: "0" } });
     fireEvent.click(within(fixture).getByRole("button", { name: "Guardar" }));
     const home = fixture.getAttribute("aria-label")!.split(" contra ")[0];
+    fireEvent.click(screen.getByRole("button", { name: "Tabla" }));
     const table = screen.getByRole("region", { name: "Tabla de posiciones" });
     await waitFor(() => expect(within(within(table).getByRole("row", { name: new RegExp(home) })).getAllByRole("cell").slice(-1)[0]).toHaveTextContent("5"));
-    fireEvent.change(goals[0], { target: { value: "1" } }); fireEvent.change(goals[1], { target: { value: "1" } });
-    fireEvent.click(within(fixture).getByRole("button", { name: "Guardar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Partidos" }));
+    const updatedFixture = await findMatch(new RegExp(`^${home} contra `));
+    const updatedGoals = within(updatedFixture).getAllByRole("spinbutton");
+    fireEvent.change(updatedGoals[0], { target: { value: "1" } }); fireEvent.change(updatedGoals[1], { target: { value: "1" } });
+    fireEvent.click(within(updatedFixture).getByRole("button", { name: "Guardar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tabla" }));
     await waitFor(() => expect(within(within(table).getByRole("row", { name: new RegExp(home) })).getAllByRole("cell").slice(-1)[0]).toHaveTextContent("2"));
+    fireEvent.click(screen.getByRole("button", { name: "Partidos" }));
     fireEvent.change(screen.getByLabelText("Rueda"), { target: { value: "2" } });
     fireEvent.click(screen.getAllByRole("button", { name: "Simular fecha" })[1]);
     await waitFor(() => expect(new LocalStorageTournamentRepository(false).findAll()[0].matchdays.every(d => d.fixtures[0].result)).toBe(true));
@@ -277,6 +300,7 @@ describe("complete application journeys with isolated browser storage", () => {
     expect(stored.teams.map(t => t.name)).toEqual(["Equipo Alfa", "Equipo Beta"]);
     expect(stored.pointsSystem).toEqual({ win: 5, draw: 2, loss: 0 });
     expect(stored.matchdays).toHaveLength(2); expect(stored.matchdays.every(d => d.fixtures[0].result)).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Estadísticas" }));
     expect(await screen.findByRole("region", { name: "Estadísticas del campeonato" })).toBeInTheDocument();
   }, 15000);
 
@@ -285,7 +309,7 @@ describe("complete application journeys with isolated browser storage", () => {
       { number: 2, leg: 2, fixtures: [{ id: "return", homeTeamId: "b", awayTeamId: "a" }] }] };
     localStorage.setItem("cancha.tournaments", JSON.stringify([twoLegs]));
     await renderApplication(<App />);
-    await screen.findByRole("group", { name: "Club A contra Club B" });
+    await findMatch("Club A contra Club B");
     fireEvent.change(screen.getByLabelText("Rueda"), { target: { value: "2" } });
     click("Simular rueda");
     await waitFor(() => expect(new LocalStorageTournamentRepository(false).findAll()[0].matchdays[1].fixtures[0].result).toBeDefined());
@@ -300,26 +324,26 @@ describe("complete application journeys with isolated browser storage", () => {
       matchdays: saved.matchdays.map(d => ({ ...d, fixtures: d.fixtures.map(f => ({ ...f, id: withSeparators ? "part:game" : f.id })) })) };
     localStorage.setItem("cancha.tournaments", JSON.stringify([firstSource, other]));
     await renderApplication(<App />);
-    const first = await screen.findByRole("group", { name: "Club A contra Club B" });
+    const first = await findMatch("Club A contra Club B");
     fireEvent.change(within(first).getAllByRole("spinbutton")[0], { target: { value: "6" } });
     click("Biblioteca");
     fireEvent.click(within(await screen.findByRole("listitem", { name: "Otra liga" })).getByRole("button", { name: "Abrir torneo" }));
-    const second = await screen.findByRole("group", { name: "Club A contra Club B" });
+    const second = await findMatch("Club A contra Club B");
     expect(within(second).getAllByRole("spinbutton")[0]).toHaveValue(null);
     click("Biblioteca");
     fireEvent.click(within(await screen.findByRole("listitem", { name: "Liga recorrido" })).getByRole("button", { name: "Abrir torneo" }));
-    const returned = await screen.findByRole("group", { name: "Club A contra Club B" });
+    const returned = await findMatch("Club A contra Club B");
     expect(within(returned).getAllByRole("spinbutton")[0]).toHaveValue(6);
   });
   it("discards an obsolete score draft when the stored match changes while the user is in the library", async () => {
     localStorage.setItem("cancha.tournaments", JSON.stringify([saved])); await renderApplication(<App />);
-    const first = await screen.findByRole("group", { name: "Club A contra Club B" });
+    const first = await findMatch("Club A contra Club B");
     fireEvent.change(within(first).getAllByRole("spinbutton")[0], { target: { value: "9" } });
     click("Biblioteca");
     new LocalStorageTournamentRepository(false).save({ ...saved, matchdays: [{ ...saved.matchdays[0],
       fixtures: [{ ...saved.matchdays[0].fixtures[0], result: { homeGoals: 2, awayGoals: 1 } }] }] });
     click(/Volver al torneo activo/);
-    const returned = await screen.findByRole("group", { name: "Club A contra Club B" });
+    const returned = await findMatch("Club A contra Club B");
     expect(within(returned).getAllByRole("spinbutton")[0]).toHaveValue(2);
     expect(within(returned).getAllByRole("spinbutton")[1]).toHaveValue(1);
   });

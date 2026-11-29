@@ -24,6 +24,7 @@ it("generates the round-robin calendar of a planned 2027 season and lets it be s
   const repository = new LocalStorageTournamentRepository(false);
   repository.save(planned2027());repository.setActiveTournamentId("primera-2027-sin-calendario");
   await renderApplication(<App />);
+  fireEvent.click(await screen.findByRole("button", { name: "Estadísticas" }));
   fireEvent.click(await screen.findByRole("button", {name: "Generar calendario"}));
   await waitFor(() => expect(repository.findAll()[0].matchdays).toHaveLength(6));
   const stored = repository.findAll()[0];
@@ -32,6 +33,7 @@ it("generates the round-robin calendar of a planned 2027 season and lets it be s
   expect(repository.findActivity().at(-1)?.action).toBe("calendar-programmed");
   expect(await screen.findByText(/Se generó un calendario local: 6 jornadas/)).toBeInTheDocument();
   expect(screen.queryByRole("button", {name: "Generar calendario"})).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Partidos" }));
   fireEvent.click((await screen.findAllByRole("button", {name: "Simular fecha"}))[0]);
   await waitFor(() => expect(repository.findAll()[0].matchdays[0].fixtures.every(f => f.result)).toBe(true));
   expect(repository.findAll()[0].matchdays.slice(1).flatMap(day => day.fixtures).every(fixture => !fixture.result)).toBe(true);
@@ -43,6 +45,7 @@ it("shows the calendar action for planned Argentine zones and keeps matches insi
     teams: planned2027().teams.map((team, i) => ({...team, groupName: i < 2 ? "Zona A" : "Zona B"}))};
   repository.save(tournament);repository.setActiveTournamentId(tournament.id);
   await renderApplication(<App />);
+  fireEvent.click(await screen.findByRole("button", { name: "Estadísticas" }));
   fireEvent.click(await screen.findByRole("button", {name: "Generar calendario"}));
   await waitFor(() => expect(repository.findAll()[0].matchdays).toHaveLength(4));
   const stored = repository.findAll()[0];

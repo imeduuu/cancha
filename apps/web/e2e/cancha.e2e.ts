@@ -79,6 +79,28 @@ async function seed(page: Page, tournaments: Tournament[], activity: unknown[] =
   }, { tournaments, activity, universes });
   await page.goto("/");
   await expect(page.getByRole("link", { name: "Cancha, inicio" })).toBeVisible();
+  await expect(page.locator("main.page-shell")).toHaveAttribute("aria-busy", "false");
+  const matches = page.getByRole("button", { name: "Partidos", exact: true });
+  if (await matches.isVisible()) {
+    await matches.click();
+    await expect(matches).toHaveAttribute("aria-current", "page");
+  }
+}
+async function openSection(page: Page, name: string) {
+  const sectionPath: Record<string, string> = {
+    Resumen: "resumen",
+    Partidos: "partidos",
+    Tabla: "tabla",
+    Estadísticas: "estadisticas",
+    Plantel: "plantel",
+    Herramientas: "herramientas",
+  };
+  const section = page.getByRole("button", { name, exact: true });
+  if (await section.getAttribute("aria-current") !== "page") {
+    await section.click();
+    await expect(page).toHaveURL(new RegExp(`/torneos/[^/]+/${sectionPath[name]}$`));
+  }
+  await expect(section).toHaveAttribute("aria-current", "page");
 }
 async function saved(page: Page): Promise<Tournament[]> {
   return page.evaluate(() => JSON.parse(localStorage.getItem("cancha.tournaments") ?? "[]"));
@@ -106,6 +128,41 @@ test("rutas de torneo admiten apertura directa y navegación Atrás/Adelante", a
   await page.goto(`/torneos/${tournament.id}/tabla`);
   await expect(page.getByRole("region", { name: "Tabla de posiciones" }).first()).toBeVisible();
   await expect(page).toHaveTitle("Tabla · Cancha");
+});
+
+test("Resumen es la vista inicial y reúne el estado de la temporada", async ({ page }, info) => {
+  const original = league("summary-e2e", "Liga resumen");
+  const tournament: Tournament = {
+    ...original,
+    placementRules: { relegationPlaces: 1 },
+    matchdays: original.matchdays.map((matchday, index) => index === 0
+      ? {
+        ...matchday,
+        fixtures: matchday.fixtures.map((fixture, fixtureIndex) => fixtureIndex === 0
+          ? { ...fixture, result: { homeGoals: 2, awayGoals: 1 } }
+          : fixture),
+      }
+      : matchday),
+  };
+  await seed(page, [tournament]);
+  await page.goto("/");
+
+  const summary = page.getByRole("region", { name: "Resumen del torneo", exact: true });
+  await expect(summary).toBeVisible();
+  await expect(summary.getByRole("heading", { name: tournament.name, level: 1 })).toBeVisible();
+  await expect(summary.getByRole("heading", { name: "Próximo paso", exact: true })).toBeVisible();
+  await expect(summary.getByRole("button", { name: /Ingresar resultado/ })).toBeVisible();
+  await expect(summary.getByRole("progressbar", { name: "Avance de la temporada" })).toHaveAttribute("value", "1");
+  await expect(summary.getByText("Tabla resumida", { exact: true })).toBeVisible();
+  await expect(summary.getByText("Zona de descenso", { exact: true })).toBeVisible();
+  await expect(summary.getByText("Últimos resultados", { exact: true })).toBeVisible();
+  await expect(summary.getByText("Próximos partidos", { exact: true })).toBeVisible();
+  await expect(summary.locator(".primary-button")).toHaveCount(1);
+  await layout(page, info, "tournament-summary");
+
+  await summary.getByRole("link", { name: "Ver tabla completa", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Tabla de posiciones", exact: true })).toBeVisible();
+  await expect(page.locator(".simulation-controls")).toBeHidden();
 });
 
 test("Herramientas agrupa accesos y vuelve desde rutas propias", async ({page}, info) => {
@@ -205,7 +262,8 @@ function game(page: Page) { return page.getByRole("group", { name: / contra / })
 async function openFixtureDetails(fixture:Locator){
   const details = fixture.locator(".fixture-detail-disclosure").first();
   if (!(await details.evaluate(element => (element as HTMLDetailsElement).open)))
-    await details.locator("summary").first().click();
+    await details.locator("summary").first().press("Enter");
+  await expect(details).toHaveJSProperty("open", true);
   await expect(details.locator(".fixture-detail-panel")).toBeVisible();
 }
 async function closeFixtureDetails(page:Page){
@@ -214,7 +272,7 @@ async function closeFixtureDetails(page:Page){
     const count = await panels.count();
     if (count === 0) return;
     const panel = panels.nth(count - 1);
-    await panel.locator("xpath=..").locator("summary").first().click();
+    await panel.locator("xpath=..").locator("summary").first().press("Enter");
     await expect(panel).toBeHidden();
   }
 }
@@ -233,6 +291,7 @@ test("creación, participantes, resultados, tabla y simulaciones desde la interf
   await expect(page.getByLabel("Nombre del campeonato")).toHaveValue("Liga visual");
   await layout(page, info, "setup");
   await page.getByRole("button", { name: /Crear campeonato/ }).click();
+  await openSection(page, "Partidos");
   await expect(game(page)).toBeVisible();
   await openFixtureDetails(game(page));
   let inputs = game(page).getByRole("spinbutton");
@@ -241,19 +300,23 @@ test("creación, participantes, resultados, tabla y simulaciones desde la interf
   await expect(page.getByText("Resultado guardado.", { exact: true })).toBeVisible();
   const home = (await saved(page))[0].matchdays[0].fixtures[0].homeTeamId;
   const homeName = (await saved(page))[0].teams.find(t => t.id === home)!.name;
+  await openSection(page, "Tabla");
   const row = page.getByRole("region", { name: "Tabla de posiciones", exact: true }).getByRole("row").filter({ hasText: homeName });
   await expect(row.locator(".standing-points")).toHaveText("5");
+  await openSection(page, "Partidos");
   await inputs.nth(0).fill("0"); await inputs.nth(1).fill("2");
   await game(page).getByRole("button", { name: "Guardar", exact: true }).click();
   await expect(row.locator(".standing-points")).toHaveText("0");
   await game(page).getByRole("button", { name: /^Simular (partido|de nuevo)$/ }).click();
   await game(page).getByText("Detalle",{exact:true}).click();
   await page.getByRole("button", { name: "Simular fecha", exact: true }).first().click();
+  await openSection(page, "Estadísticas");
   await expect(page.getByRole("region", { name: "Estadísticas del campeonato" })).toBeVisible();
   const stored = (await saved(page))[0];
   expect(stored.matchdays).toHaveLength(6); expect(stored.matchdays[0].fixtures.every(f => f.result)).toBe(true);
   await layout(page, info, "championship");
   await page.reload(); expect((await saved(page))[0].matchdays).toEqual(stored.matchdays);
+  await openSection(page, "Partidos");
   await expect(game(page)).toBeVisible();
 });
 
@@ -276,12 +339,15 @@ test("borradores entre resumen, calendario y biblioteca; separación y recarga r
   await expect(calendar).toBeVisible();
   await layout(page, info, "calendar");
   await page.getByRole("button",{name:"Volver al resumen",exact:true}).click();
+  await openSection(page, "Partidos");
   await openFixtureDetails(game(page)); await expect(game(page).getByRole("spinbutton").nth(0)).toHaveValue("7");
   await library(page); await page.getByRole("listitem", { name: b.name, exact: true }).getByRole("button", { name: "Abrir torneo", exact: true }).click();
+  await openSection(page, "Partidos");
   await openFixtureDetails(game(page));
   await expect(game(page).getByRole("spinbutton").nth(0)).toHaveValue("");
   await expect(game(page)).toHaveAccessibleName(/Otro /);
   await library(page); await page.getByRole("listitem", { name: a.name, exact: true }).getByRole("button", { name: "Abrir torneo", exact: true }).click();
+  await openSection(page, "Partidos");
   await openFixtureDetails(game(page));
   await expect(game(page).getByRole("spinbutton").nth(0)).toHaveValue("7");
   expect((await saved(page))[0].matchdays[0].fixtures[0].result).toBeUndefined();
@@ -322,8 +388,10 @@ test("descarga y restauración JSON v7, confirmación nativa y teclado", async (
 test("grupos y eliminatorias reales en componentes diferidos", async ({ page }, info) => {
   const cup = continentalCup("libertadores"); await seed(page, [cup]);
   await page.getByRole("combobox", { name: "Etapa", exact: true }).selectOption({ label: "Copa Libertadores · Fase de grupos" });
+  await openSection(page, "Tabla");
   await expect(page.getByRole("region", { name: "Tabla de posiciones", exact: true })).toHaveCount(8);
   await layout(page, info, "groups");
+  await openSection(page, "Partidos");
   await page.getByRole("combobox", { name: "Etapa", exact: true }).selectOption({ label: "Copa Libertadores · Octavos de final · Ida" });
   await expect(game(page)).toBeVisible(); await openFixtureDetails(game(page));
   await game(page).getByRole("button", { name: /^Simular (partido|de nuevo)$/ }).click();
@@ -348,6 +416,7 @@ test("Segunda División, sorteos y transición bloqueada con cobertura incomplet
     const lower: Tournament = { ...original, matchdays: original.matchdays.slice(0, 1)
       .map(d => ({ ...d, fixtures: d.fixtures.map(({ result: _result, ...f }) => f) })) };
     await seed(page, [lower]);
+    await openSection(page, "Estadísticas");
     const panel = page.getByRole("region", { name: "Ascensos y descensos", exact: true });
     await expect(panel).toBeVisible();
     await expect(page.getByRole("region", { name: "Resoluciones oficiales" })).toBeVisible();
@@ -361,11 +430,13 @@ test("temporada futura pendiente conserva el borrador de reglamento sin verifica
   const future: Tournament = { ...league("brasileirao-serie-a-2027", "Série A 2027"), competitionId: "brasileirao-serie-a", season: 2027,
     matchdays: [], competitionRules: { season: 2027, points: { win: 3, draw: 1, loss: 0 }, tieBreakers: [],
       verification: { standings: "pending", placements: "pending" }, standingsNote: "Reglamento pendiente", placementsNote: "Movimientos pendientes" } };
-  await seed(page, [future]); const panel = page.getByRole("region", { name: "Preparación de temporada", exact: true });
+  await seed(page, [future]); await openSection(page, "Estadísticas");
+  const panel = page.getByRole("region", { name: "Preparación de temporada", exact: true });
   await expect(panel).toBeVisible(); await panel.getByText("Registrar reglamento anual documentado", { exact: true }).click();
   await panel.getByLabel("Disposiciones de tabla y referencia documental").fill("Borrador sin fuente");
   await layout(page, info, "future-rules");
   await library(page); await page.getByRole("button", { name: "Volver al torneo activo", exact: true }).click();
+  await openSection(page, "Estadísticas");
   await panel.getByText("Registrar reglamento anual documentado", { exact: true }).click();
   await expect(panel.getByLabel("Disposiciones de tabla y referencia documental")).toHaveValue("Borrador sin fuente");
   expect((await saved(page))[0].competitionRules!.verification.standings).toBe("pending");
@@ -407,8 +478,11 @@ test("fallo HTTP de un chunk aísla el panel y permite recuperar con las accione
   info.annotations.push({ type: "expected-chunk-failure", description: "Se devuelve HTTP 503 exclusivamente para el chunk de estadísticas" });
   await page.route("**/tournament-statistics-panel-*.js", route => route.fulfill({ status: 503, contentType: "text/javascript", headers: { "cache-control": "no-store" }, body: "Temporary E2E failure" }));
   await seed(page, [league()]);
+  await openSection(page, "Estadísticas");
   await expect(page.getByRole("alert").filter({ hasText: "No se pudo abrir este panel" })).toBeVisible();
+  await openSection(page, "Tabla");
   await expect(page.getByRole("region", { name: "Tabla de posiciones", exact: true })).toBeVisible();
+  await openSection(page, "Partidos");
   await openFixtureDetails(game(page));
   await game(page).getByRole("spinbutton").nth(0).fill("4");
   await game(page).getByRole("spinbutton").nth(1).fill("1");
