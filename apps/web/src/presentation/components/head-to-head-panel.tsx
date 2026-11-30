@@ -4,7 +4,7 @@ import type {ActivityEvent} from "@cancha/core/domain/entities/activity-event";
 import {buildClubProfiles} from "@cancha/core/application/services/club-history";
 import {headToHeadMatches,summarizeHeadToHead,type H2HFilters,type H2HMatch} from "@cancha/core/application/services/head-to-head";
 import {competitionIdentity,groupCompetitions} from "@cancha/core/application/services/competition-center";
-import {provenanceLabels} from "@cancha/core/application/services/club-honours";
+import { provenanceLabels } from "../copy";
 import {useSessionDraft} from "../session-drafts";
 export interface HeadToHeadProps {tournaments:readonly Tournament[];activity:readonly ActivityEvent[];onOpen:(t:Tournament)=>void;contextKey:string;label:string;initialA?:string;initialB?:string}
 export function HeadToHeadPanel({tournaments,activity,onOpen,contextKey,label,initialA="",initialB=""}:HeadToHeadProps){
@@ -53,7 +53,7 @@ export function HeadToHeadPanel({tournaments,activity,onOpen,contextKey,label,in
    <div className="club-history-timeline">{result.rows.map(r=><article className="club-history-season" key={r.key} aria-label={`Encuentro ${r.fixture.id} · ${r.tournament.id}`}>
     <p>{matchText(r)}</p><p>{r.status} · {provenanceLabels[r.scenario]} · {r.resultOrigin}</p>
     <p>{r.day.phaseName ?? "Fase no registrada"} · Rueda {r.day.leg} · Jornada {r.day.number} · Competición ID {competitionIdentity(r.tournament)}</p>
-    <p>Fuente: {r.tournament.sourceName ?? "no registrada"} · {r.tournament.sourceUrl ?? "sin referencia de proveedor"} · Cobertura: {r.tournament.importCoverage ?? "no acreditada"}</p>
+    <p>Fuente: {r.tournament.sourceName ?? "no registrada"} · {r.tournament.sourceUrl ?? "sin enlace de la fuente"} · Cobertura: {r.tournament.importCoverage ?? "no acreditada"}</p>
     {r.fixture.result && <p>{r.played?"Resultado válido":"Marcador conservado, excluido del acumulado"}: 90′ {r.fixture.result.homeGoals}–{r.fixture.result.awayGoals}{r.fixture.result.extraTime?` · Prórroga (goles adicionales) ${r.fixture.result.extraTime.homeGoals}–${r.fixture.result.extraTime.awayGoals}`:""}{r.fixture.result.penalties?` · Tanda ${r.fixture.result.penalties.homeGoals}–${r.fixture.result.penalties.awayGoals}`:""}.</p>}
     <p>No se infiere el clasificado de una eliminatoria a partir de este marcador aislado.</p>
     <button className="small-action" type="button" onClick={()=>onOpen(r.tournament)}>Abrir torneo del encuentro</button>

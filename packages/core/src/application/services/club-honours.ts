@@ -16,7 +16,7 @@ import { isArgentinaAnnualLeague } from "../../domain/services/argentina-league-
 import { getChileanAscensoPlayoffWinner, isChileanAscenso } from "../../domain/services/chilean-ascenso-playoff-progression";
 import { unverifiedTier, type ChampionTier } from "./champion-tier";
 
-export const provenanceLabels = {local:"Escenario local, editado o simulado",provider:"Proveedor sin certificación oficial",unknown:"Procedencia no acreditada"};
+export const provenanceLabels = {local:"Datos creados o modificados aquí",provider:"Datos externos sin verificar",unknown:"Origen sin confirmar"};
 export { championTierLabels, championTierTitles, unverifiedTier, type ChampionTier } from "./champion-tier";
 /** `title`: the regulation's own name for the award when it differs from `label` (e.g. «Campeón de Liga», LPF art. 24.2). */
 export interface Honour { teamId:string; label:string; tier?:ChampionTier; title?:string }

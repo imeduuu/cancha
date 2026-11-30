@@ -9,6 +9,7 @@ import { continentalProjection, continentalPlanState, continentalRosterDifferenc
 import { competitionIdentity } from "@cancha/core/application/services/competition-center";
 import { useSessionDraft } from "../session-drafts";
 import { ConfirmationDialog } from "./confirmation-dialog";
+import { provenanceLabels } from "../copy";
 export interface ContinentalPanelProps {
   tournament: Tournament;
   tournaments: readonly Tournament[];
@@ -18,7 +19,7 @@ export interface ContinentalPanelProps {
   onConfirm?: (review: ContinentalReview) => Tournament;
 }
 const statusLabel = { confirmed: "Confirmado por reglas verificadas", provisional: "Provisional", pending: "Cupo pendiente" };
-const scenarioLabel = { local: "Escenario simulado o editado localmente", provider: "Proveedor · sin certificación oficial", unknown: "Procedencia no acreditada" };
+const scenarioLabel = provenanceLabels;
 export function ContinentalQualificationPanel({ tournament:t, tournaments, activity, onOpen, onReview, onConfirm }: ContinentalPanelProps) {
   const runWrite = useLibraryWrite();
 
@@ -50,7 +51,7 @@ export function ContinentalQualificationPanel({ tournament:t, tournaments, activ
     } catch (e) { setError(e instanceof Error ? e.message : "No se pudo revisar la proyección."); }
   }
   return <section className="continental-qualification" aria-label={`Clasificación internacional de ${t.name}`}>
-    <p>Los estados describen el cálculo deportivo; no certifican cupos oficiales. Elegir una edición es una decisión documental expresa, no una regla anual automática.</p>
+    <p>Los estados describen el cálculo deportivo; no confirman cupos oficiales. Elegir una edición es una decisión documental expresa, no una regla anual automática.</p>
     {!continental && referringLeagues.map(source => <p key={source.id}>Cupo registrado en el reglamento de: <button className="small-action" type="button" onClick={() => onOpen(source)}>{source.name}</button></p>)}
     {!continental && tournaments.flatMap(cup => (cup.continentalPlans ?? []).filter(p => p.sourceTournamentIds.includes(t.id)).map(plan =>
       <p key={`${cup.id}-${plan.id}`}>Edición vinculada: <button className="small-action" type="button" onClick={() => onOpen(cup)}>{cup.name}</button> · {continentalPlanState(plan,tournaments,activity)}</p>))}

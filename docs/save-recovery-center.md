@@ -1,4 +1,4 @@
-# Centro de guardado y recuperación
+# Copias y recuperación
 
 ## Arquitectura
 

@@ -297,7 +297,7 @@ describe("simulator UI integration", () => {
     await renderApplication(<App />);
 
     await user.click(await screen.findByRole("button", { name: "Mis torneos" }));
-    await user.click(screen.getByRole("button", { name: /^Centro de guardado y recuperación$/ }));
+    await user.click(screen.getByRole("button", { name: /^Copias y recuperación$/ }));
     await user.click(await screen.findByRole("button", { name: "Recuperar estado anterior" }));
     await user.click(await screen.findByRole("button", { name: "Restaurar copia local" }));
 
@@ -362,7 +362,7 @@ describe("simulator UI integration", () => {
     });
     await user.clear(legsInput);
     await user.type(legsInput, "1");
-    expect(screen.queryByRole("option", { name: "Enfrentamiento directo · minitabla completa (legado)" }))
+    expect(screen.queryByRole("option", { name: "Enfrentamientos directos entre los equipos empatados" }))
       .not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /Crear campeonato/ }));
 
@@ -854,7 +854,7 @@ describe("simulator UI integration", () => {
     await renderApplication(<App />);
 
     await screen.findByRole("heading", { name: "Liga Uno" });
-    await user.click(screen.getByRole("button", { name: "Centro de calendario" }));
+    await user.click(screen.getByRole("button", { name: "Ver calendario" }));
     expect(await screen.findByRole("region", { name: "Calendario de Liga Uno" })).toBeInTheDocument();
     const calendar = screen.getByRole("region", { name: "Calendario de Liga Uno" });
     const fixture = within(calendar).getByRole("group", { name: "Club A contra Club B" });
@@ -872,7 +872,7 @@ describe("simulator UI integration", () => {
     await user.click(screen.getByRole("button", { name: "Volver al torneo" }));
     expect(screen.getByRole("region", { name: "Resumen del torneo" })).toBeInTheDocument();
     expect(repository.getActiveTournamentId()).toBe(tournament.id);
-    await user.click(screen.getByRole("button", { name: "Centro de calendario" }));
+    await user.click(screen.getByRole("button", { name: "Ver calendario" }));
     const reopened = await screen.findByRole("region", { name: "Calendario de Liga Uno" });
     expect(within(reopened).getByRole("spinbutton", { name: "Goles de Club A" })).toHaveValue(9);
     expect(repository.findAll()[0].matchdays[0].fixtures[0].result?.homeGoals).toBe(3);
@@ -919,7 +919,7 @@ describe("simulator UI integration", () => {
     expect(within(card).getByLabelText("Alertas de Liga Uno")).toHaveTextContent("Informativas 2");
     await user.click(within(card).getByRole("button", { name: "Ver resumen" }));
     const summary = screen.getByRole("region", { name: "Resumen de Liga Uno" });
-    await user.click(within(summary).getByRole("button", { name: "Centro de alertas" }));
+    await user.click(within(summary).getByRole("button", { name: "Pendientes de la temporada" }));
 
     const alertCenter = await screen.findByRole("region", { name: "Alertas de Liga Uno" });
     expect(alertCenter).toHaveTextContent("Próximo partido pendiente");
@@ -941,7 +941,7 @@ describe("simulator UI integration", () => {
     await renderApplication(<App />);
 
     await screen.findByRole("heading", { name: "Liga Uno" });
-    await user.click(screen.getByRole("button", { name: "Centro de alertas" }));
+    await user.click(screen.getByRole("button", { name: "Pendientes de la temporada" }));
     const alertCenter = await screen.findByRole("region", { name: "Alertas de Liga Uno" });
     await user.click(within(alertCenter).getByRole("button", { name: "Revisar reglamento" }));
 
@@ -978,7 +978,7 @@ describe("simulator UI integration", () => {
     const fixture = getMatch("Club A contra Club B");
     openMatchDetails(fixture);
     await user.selectOptions(
-      within(fixture).getByRole("combobox", { name: "Estado operativo de Club A contra Club B" }),
+      within(fixture).getByRole("combobox", { name: "Estado del partido de Club A contra Club B" }),
       "suspended",
     );
     await user.click(within(fixture).getByRole("button", { name: "Confirmar estado" }));
@@ -1003,7 +1003,7 @@ describe("simulator UI integration", () => {
     await renderApplication(<App />);
 
     await screen.findByRole("heading", { name: "Liga Uno" });
-    await user.click(screen.getByRole("button", { name: "Centro de calendario" }));
+    await user.click(screen.getByRole("button", { name: "Ver calendario" }));
     const calendar = await screen.findByRole("region", { name: "Calendario de Liga Uno" });
     const fixture = within(calendar).getByRole("group", { name: "Club A contra Club B" });
     openMatchDetails(fixture);
@@ -1189,7 +1189,7 @@ describe("simulator UI integration", () => {
     ];
     const backupText = JSON.stringify(createTournamentBackup(backupTournaments));
 
-    await user.click(screen.getByRole("button", { name: /^Centro de guardado y recuperación$/ }));
+    await user.click(screen.getByRole("button", { name: /^Copias y recuperación$/ }));
     await user.click(screen.getByRole("button", { name: "Restaurar respaldo" }));
     await user.upload(
       screen.getByLabelText("Archivo JSON de respaldo"),
@@ -1203,7 +1203,7 @@ describe("simulator UI integration", () => {
       createJsonFile("backup.json", backupText),
     );
     const confirmation = await screen.findByRole("dialog", { name: "Restaurar respaldo" });
-    expect(confirmation).toHaveTextContent("JSON v7");
+    expect(confirmation).toHaveTextContent("copia de seguridad de Cancha (versión 7)");
     expect(confirmation).toHaveTextContent("Torneos que se incorporarían");
     await user.click(within(confirmation).getByRole("button", { name: "Cancelar" }));
     expect(screen.getAllByRole("listitem")).toHaveLength(1);
@@ -1238,7 +1238,7 @@ describe("simulator UI integration", () => {
     const backupText = JSON.stringify(createTournamentBackup([conflicting]));
     await renderApplication(<App />);
     await user.click(await screen.findByRole("button", { name: "Mis torneos" }));
-    await user.click(screen.getByRole("button", { name: /^Centro de guardado y recuperación$/ }));
+    await user.click(screen.getByRole("button", { name: /^Copias y recuperación$/ }));
     await user.click(screen.getByRole("button", { name: "Restaurar respaldo" }));
     await user.upload(
       screen.getByLabelText("Archivo JSON de respaldo"),
@@ -1282,7 +1282,7 @@ describe("simulator UI integration", () => {
     ));
     await renderApplication(<App />);
     await user.click(await screen.findByRole("button", { name: "Mis torneos" }));
-    await user.click(screen.getByRole("button", { name: /^Centro de guardado y recuperación$/ }));
+    await user.click(screen.getByRole("button", { name: /^Copias y recuperación$/ }));
     await user.click(screen.getByRole("button", { name: "Restaurar respaldo" }));
     await user.upload(
       screen.getByLabelText("Archivo JSON de respaldo"),
@@ -1322,7 +1322,7 @@ describe("simulator UI integration", () => {
     expect(screen.queryByRole("heading", { name: "Aún no tienes torneos guardados" }))
       .not.toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent("identificador duplicado");
-    await user.click(screen.getByRole("button", { name: /^Centro de guardado y recuperación$/ }));
+    await user.click(screen.getByRole("button", { name: /^Copias y recuperación$/ }));
     await user.click(screen.getByRole("button", { name: "Exportar datos originales para recuperación" }));
     expect(exportedFileName).toBe("cancha-recuperacion-original.json");
     expect(await readBlob(exportedBlob!)).toBe(original);
@@ -1351,7 +1351,7 @@ describe("simulator UI integration", () => {
     await renderApplication(<App />);
 
     await user.click(await screen.findByRole("button", { name: "Mis torneos" }));
-    await user.click(screen.getByRole("button", { name: /^Centro de guardado y recuperación$/ }));
+    await user.click(screen.getByRole("button", { name: /^Copias y recuperación$/ }));
     expect(await screen.findByRole("button", { name: "Exportar datos originales para recuperación" }))
       .toBeEnabled();
     await user.click(screen.getByRole("button", { name: "Exportar datos originales para recuperación" }));
@@ -1368,7 +1368,7 @@ describe("simulator UI integration", () => {
     const user = userEvent.setup();
     await renderApplication(<App />);
 
-    await user.click(await screen.findByRole("button", { name: /^Centro de guardado y recuperación$/ }));
+    await user.click(await screen.findByRole("button", { name: /^Copias y recuperación$/ }));
     await user.click(await screen.findByRole("button", { name: "Exportar datos originales para recuperación" }));
 
     expect(screen.getAllByRole("alert").some((alert) =>
@@ -1390,7 +1390,7 @@ describe("simulator UI integration", () => {
     await renderApplication(<App />);
 
     await user.click(await screen.findByRole("button", { name: "Mis torneos" }));
-    await user.click(screen.getByRole("button", { name: /^Centro de guardado y recuperación$/ }));
+    await user.click(screen.getByRole("button", { name: /^Copias y recuperación$/ }));
     await user.click(screen.getByRole("button", { name: "Exportar datos originales para recuperación" }));
 
     expect(screen.getByText("No se pudo iniciar la descarga.")).toBeInTheDocument();

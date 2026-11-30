@@ -9,6 +9,7 @@ import { projectSportsUniverseDashboard, type UniverseDashboardAction } from "@c
 import type { SportsUniverseLibrary } from "@cancha/core/domain/entities/sports-universe";
 import type { ActivityEvent } from "@cancha/core/domain/entities/activity-event";
 import type { Tournament } from "@cancha/core/domain/entities/tournament";
+import { toolNames } from "../copy";
 
 interface Props {
   tournaments: readonly Tournament[];
@@ -68,10 +69,10 @@ export function SportsUniverseDashboard({
           <h3>{dashboard.universeName}</h3><SeasonSimulationAccess /><DrawCenterAccess /><SportsDecisionsAccess /><SeasonClosureAccess /><HistoricalArchiveAccess />
           {dashboard.description && <p>{dashboard.description}</p>}
         </div>
-        <p>Consulta de solo lectura · los datos se calculan desde este universo y no certifican resultados oficiales.</p>
+        <p>Consulta de solo lectura · los datos se calculan desde este universo y no confirman resultados oficiales.</p>
         {onOpenSaveRecovery && (
           <button className="small-action" type="button" onClick={onOpenSaveRecovery}>
-            Centro de guardado y recuperación
+            {toolNames.saveRecovery}
           </button>
         )}
         {!onOpenSaveRecovery && <SaveRecoveryAccess />}
@@ -90,7 +91,7 @@ export function SportsUniverseDashboard({
         <p className="muted" role="status">Este universo todavía no contiene competiciones.</p>
       ) : (
         <section aria-label="Competiciones del universo">
-          <h4>Competiciones y temporadas</h4>
+          <h4>{toolNames.competitions}</h4>
           <div className="universe-dashboard-competitions">
             {dashboard.competitions.map((item) => (
               <article
@@ -149,7 +150,7 @@ export function SportsUniverseDashboard({
                     Revisar alertas
                   </button>
                   {onProgramCalendar && <button className="small-action" type="button" onClick={() => onProgramCalendar(item.tournament)}>
-                    Programar calendario
+                    {toolNames.programCalendar}
                   </button>}
                 </div>
               </article>

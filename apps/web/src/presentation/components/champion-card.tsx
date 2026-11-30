@@ -10,9 +10,9 @@ import {
 } from "@cancha/core/application/services/club-honours";
 
 const tierNotes: Readonly<Record<ChampionTier, string>> = {
-  verified: "Calculado con el reglamento anual verificado. No sustituye la certificación de la organización.",
+  verified: "Calculado con el reglamento anual verificado. No reemplaza la confirmación oficial de la organización.",
   calculated: "Resultado deportivo de los datos importados; el reglamento de la temporada sigue pendiente de verificar.",
-  simulated: "Escenario local, simulado o editado. No es un resultado oficial.",
+  simulated: "Datos creados o modificados aquí. No es un resultado oficial.",
 };
 
 function initials(name: string): string {

@@ -61,7 +61,7 @@ async function start(pending = false) {
 }
 async function openCenter() {
   fireEvent.click(screen.getByRole("button", {name: "Mis torneos"}));
-  fireEvent.click(await screen.findByRole("button", {name: "Centro de guardado y recuperación"}));
+  fireEvent.click(await screen.findByRole("button", {name: "Copias y recuperación"}));
   return screen.findByRole("region", {name: "Puntos de control manuales"});
 }
 async function createPoint(panel: HTMLElement, name = "Antes de avanzar") {
@@ -81,7 +81,7 @@ it("Biblioteca → crear, descargar, editar y eliminar conserva toda la partida 
   const record = [...storage.records.values()][0] as SaveCheckpoint;
   expect(JSON.parse(record.content).extensions.sportsUniverses.assignments).toEqual({one: "u-one", two: "u-two"});
   fireEvent.click(within(row).getByRole("button", {name: "Descargar JSON del punto"}));
-  await within(panel).findByText(/Se descargó el respaldo JSON v7/);expect(URL.createObjectURL).toHaveBeenCalledOnce();
+  await within(panel).findByText(/Se descargó la copia de seguridad/);expect(URL.createObjectURL).toHaveBeenCalledOnce();
   fireEvent.click(within(row).getByRole("button", {name: "Editar nombre y descripción"}));
   fireEvent.change(within(panel).getByLabelText("Nuevo nombre"), {target: {value: "Después de las ligas"}});
   fireEvent.click(within(panel).getByRole("button", {name: "Guardar metadatos"}));
@@ -99,7 +99,7 @@ it("Simulación → crear punto → volver conserva alcance y revisión sin simu
   const repo = await start(true);const before = rawLibrary();
   fireEvent.click(screen.getByRole("button", {name: "Herramientas"}));
   fireEvent.click(await screen.findByRole("button", {name: "Simular temporadas"}));
-  let simulation = screen.getByRole("region", {name: "Centro de simulación de temporadas"});
+  let simulation = screen.getByRole("region", {name: "Simular temporadas"});
   fireEvent.change(within(simulation).getByRole("combobox", {name: "Alcance"}), {target: {value: "0"}});
   fireEvent.click(within(simulation).getByRole("button", {name: "Revisar simulación"}));
   expect(within(simulation).getByRole("button", {name: "Confirmar simulación local"})).toBeEnabled();
@@ -108,7 +108,7 @@ it("Simulación → crear punto → volver conserva alcance y revisión sin simu
   expect(within(panel).getByLabelText("Nombre del punto")).toHaveValue("Antes de simular — Liga one 2026");
   await createPoint(panel);expect(rawLibrary()).toBe(before);
   fireEvent.click(within(panel).getByRole("button", {name: "Volver al contexto de origen"}));
-  simulation = screen.getByRole("region", {name: "Centro de simulación de temporadas"});
+  simulation = screen.getByRole("region", {name: "Simular temporadas"});
   expect(within(simulation).getByRole("combobox", {name: "Alcance"})).toHaveValue("0");
   fireEvent.click(within(simulation).getByRole("button", {name: "Confirmar simulación local"}));
   await within(simulation).findByText(/Se simularon localmente 1 partidos/);
@@ -139,7 +139,7 @@ it("restaurar compara, cancela sin cambios y después reemplaza por el flujo exi
   const resetSimulationDialog = await screen.findByRole("dialog", {name: "Prepara la simulación"});
   expect(within(resetSimulationDialog).getByLabelText("Conservarlos")).toBeChecked();
   fireEvent.click(within(resetSimulationDialog).getByRole("button", {name: "Cancelar"}));
-  expect(screen.queryByRole("region", {name: "Centro de simulación de temporadas"})).not.toBeInTheDocument();
+  expect(screen.queryByRole("region", {name: "Simular temporadas"})).not.toBeInTheDocument();
 });
 
 it("rechaza una revisión de creación si la biblioteca cambió y nunca informa éxito falso", async () => {
@@ -175,11 +175,11 @@ it("el dashboard abre el Centro y cambiar de universo mantiene visibles los punt
   fireEvent.click(screen.getByText("Más herramientas de biblioteca"));
   fireEvent.click(screen.getByRole("button", {name: "Panel principal del universo"}));
   const dashboard = await screen.findByRole("region", {name: "Panel del universo deportivo"});
-  fireEvent.click(within(dashboard).getByRole("button", {name: "Centro de guardado y recuperación"}));
+  fireEvent.click(within(dashboard).getByRole("button", {name: "Copias y recuperación"}));
   let panel = await screen.findByRole("region", {name: "Puntos de control manuales"});await createPoint(panel);
   fireEvent.change(screen.getByRole("combobox", {name: "Universo activo"}), {target: {value: "u-two"}});
   await waitFor(() => expect(repo.getSportsUniverseLibrary().activeUniverseId).toBe("u-two"));
-  fireEvent.click(screen.getByRole("button", {name: "Centro de guardado y recuperación"}));
+  fireEvent.click(screen.getByRole("button", {name: "Copias y recuperación"}));
   panel = await screen.findByRole("region", {name: "Puntos de control manuales"});
   const row = await within(panel).findByRole("article", {name: "Punto: Antes de avanzar"});expect(within(row).getByText(/3 torneos · 2 universos/)).toBeInTheDocument();
 });

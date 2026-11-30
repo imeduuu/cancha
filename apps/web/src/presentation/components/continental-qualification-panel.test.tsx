@@ -13,7 +13,7 @@ it("shows provenance and keeps a documentary draft while the panel is closed",()
  rerender(<SessionDraftProvider><p>Otra vista</p></SessionDraftProvider>);
  rerender(<SessionDraftProvider><ContinentalQualificationPanel {...props}/></SessionDraftProvider>);
  expect(screen.getByLabelText("Referencia documental HTTPS")).toHaveValue("https://www.conmebol.com/prueba");
- expect(screen.getByText(/no certifican cupos oficiales/)).toBeVisible();
+ expect(screen.getByText(/no confirman cupos oficiales/)).toBeVisible();
 });
 
 it("finds a national cup qualification through its exact configured league reference",()=>{

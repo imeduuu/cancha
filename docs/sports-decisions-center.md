@@ -1,4 +1,4 @@
-# Centro de decisiones deportivas
+# Decisiones deportivas
 
 ## Auditoría y alcance
 
@@ -38,7 +38,7 @@ El guardado utiliza exclusivamente `saveWithActivity`, `OfficialResolution` y `o
 
 ## Interfaz e integración
 
-Hay acceso desde la navegación general, Centro de competiciones, alertas, sorteos, simulación, cierre, progresión y dashboard del universo. El Centro permite elegir competición y temporada, filtrar estados, consultar tablas y fundamentos, revisar historial y seguir encuentros o flujos deportivos. La navegación no confirma operaciones.
+Hay acceso desde la navegación general, Competiciones y temporadas, alertas, sorteos, simulación, cierre, progresión y dashboard del universo. El Centro permite elegir competición y temporada, filtrar estados, consultar tablas y fundamentos, revisar historial y seguir encuentros o flujos deportivos. La navegación no confirma operaciones.
 
 Los borradores documentales del Centro incluyen el universo en su clave de sesión. Cambiar de ámbito invalida la revisión. Abrir, filtrar y revisar no escribe. La confirmación actualiza temporadas y actividad desde el repositorio y conserva el torneo abierto correspondiente. La vista previa recibe foco; las tablas disponen de desplazamiento local. La navegación superior permite distribuir sus botones en varias filas en móvil.
 

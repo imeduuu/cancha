@@ -7,7 +7,7 @@ automáticamente.
 ## Auditoría y modelo existente
 
 La biblioteca ya conserva torneos y permite duplicar un torneo individual. El
-Centro de competiciones, la planificación y la progresión son proyecciones de
+Competiciones y temporadas, la planificación y la progresión son proyecciones de
 consulta sobre colecciones de torneos; usan relaciones explícitas de temporada,
 clasificación continental y planes documentales. El historial de clubes vincula
 ocurrencias mediante IDs locales, tokens históricos y referencias continentales,
@@ -22,7 +22,7 @@ eventos del historial.
 
 ## Alcance e integridad
 
-Los controles para elegir y administrar universos, y el panel principal del universo, están agrupados en «Más herramientas de biblioteca». El selector también está disponible en el Centro de competiciones.
+Los controles para elegir y administrar universos, y el panel principal del universo, están agrupados en «Más herramientas de biblioteca». El selector también está disponible en «Competiciones y temporadas».
 La opción «Biblioteca anterior · sin asignar» mantiene visibles las bibliotecas
 antiguas y los torneos nuevos que aún no se organizaron. Crear un universo lo
 activa; luego se pueden incorporar varios torneos sin asignar, retirarlos o

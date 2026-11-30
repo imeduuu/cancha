@@ -2,6 +2,7 @@ import { validateTournamentIntegrity } from "@cancha/core/domain/services/tourna
 import { validateTournamentMatchRegulations } from "@cancha/core/domain/services/match-regulations";
 import { validateTournamentPlayerData } from "@cancha/core/domain/services/player-roster";
 import type { Tournament } from "@cancha/core/domain/entities/tournament";
+import { toolNames } from "../copy";
 
 export function TournamentDataDiagnostics({ tournament }: { tournament: Tournament }) {
   const issues = [
@@ -11,7 +12,7 @@ export function TournamentDataDiagnostics({ tournament }: { tournament: Tourname
   ].filter((issue): issue is string => issue !== undefined);
 
   return (
-    <section className="preview-panel tournament-data-diagnostics" aria-label="Diagnóstico de datos">
+    <section className="preview-panel tournament-data-diagnostics" aria-label={toolNames.diagnostics}>
       <h2>Revisar datos del torneo</h2>
       <p>Esta revisión no cambia el torneo.</p>
       {issues.length === 0 ? (

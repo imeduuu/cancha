@@ -39,7 +39,7 @@ export function LocalGroupGenerator(props:Props){
     <p>{props.tournament.name} · {props.tournament.season} · {props.universeName} · Grupos registrados.</p>
     <p>Utiliza exclusivamente los bombos y restricciones registrados. No es un sorteo oficial y no garantiza probabilidades uniformes.</p>
     <p>Participantes: {configuration?.participantIds.length ?? 0} · bombos: {configuration?.pots.length ?? 0} · restricciones: {configuration?.restrictions.length ?? 0} · cabezas de serie explícitas: {configuration?.seeding?.teamIds.length ?? 0} · revisión: {configuration?.revision ?? "sin registrar"}.</p>
-    <p>Estado documental: {configuration?.mode==="documented"?({verified:"Verificada por el usuario",pending:"Pendiente",provisional:"Provisional"})[configuration.verification]:"Escenario local"}.</p>
+    <p>Estado documental: {configuration?.mode==="documented"?({verified:"Verificada por el usuario",pending:"Pendiente",provisional:"Provisional"})[configuration.verification]:"Creada aquí"}.</p>
     {view.reasons.length>0 && <ul>{view.reasons.map(reason=><li key={reason}>{reason}</li>)}</ul>}
     {view.resourceLimit && <p>{view.resourceLimit} La viabilidad queda sin determinar.</p>}
     <label>Semilla de generación local<input value={seed} maxLength={128} disabled={busy || props.disabled} onChange={e=>setSeed(e.target.value)}/></label>

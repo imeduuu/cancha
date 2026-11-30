@@ -22,7 +22,7 @@ Los formatos particulares que antes exigían sus servicios específicos mantiene
 
 - `constraint-group-generator.ts`: búsqueda acotada y reproducible sobre referencias de la configuración existente.
 - `generate-local-groups.ts`: inspección de compatibilidad, instantánea, ejecución asíncrona, propuesta transitoria vinculada mediante token privado y acceso a la revisión deportiva existente.
-- `local-group-generator.tsx`: acciones explícitas y vista previa dentro de la etapa de grupos del Centro de sorteos.
+- `local-group-generator.tsx`: acciones explícitas y vista previa dentro de la etapa de grupos de «Sorteos y cruces».
 - `prepare-stage-draw.ts`: valida la modalidad generada y conserva su procedencia; la confirmación existente no importa ni llama al solucionador.
 
 No se busca al abrir el Centro ni al consultar información. La inspección de compatibilidad y las validaciones estructurales no son búsquedas de distribuciones. Los límites de tamaño se comprueban antes de la validación adicional potencialmente costosa de la configuración. Si exceden los recursos admitidos, la validación completa y la búsqueda quedan sin determinar y no se produce una propuesta.

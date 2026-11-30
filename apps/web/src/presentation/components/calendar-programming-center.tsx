@@ -9,6 +9,7 @@ import {
 } from "@cancha/core/application/use-cases/program-season-calendar";
 import { validateTournamentIntegrity } from "@cancha/core/domain/services/tournament-integrity";
 import { userFacingLabels } from "@cancha/core/application/services/user-facing-labels";
+import { toolNames } from "../copy";
 
 interface Props {
   readonly tournaments: readonly Tournament[];
@@ -147,11 +148,11 @@ export function CalendarProgrammingCenter({
       : undefined;
 
   return (
-    <section className="calendar-programming-center" aria-label="Centro de programación de calendarios">
+    <section className="calendar-programming-center" aria-label={toolNames.programCalendars}>
       <header className="match-calendar-heading">
         <div>
           <span className="eyebrow">PROGRAMACIÓN LOCAL · UNIVERSO ACTIVO</span>
-          <h3>Centro de programación de calendarios</h3>
+          <h3>{toolNames.programCalendars}</h3>
           <p>Consultar y generar vistas previas no modifica temporadas. La simulación de partidos permanece exclusivamente manual.</p>
         </div>
         {onBack && <button className="small-action" type="button" onClick={onBack}>Volver</button>}

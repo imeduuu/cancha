@@ -3,7 +3,7 @@
 ## Alcance
 
 El panel es una vista de consulta del universo activo. Tiene accesos desde la
-Biblioteca y el Centro de competiciones, y también funciona con un universo
+Biblioteca y «Competiciones y temporadas», y también funciona con un universo
 vacío y con la biblioteca anterior «sin asignar». Los datos que recibe se
 vuelven a limitar al universo seleccionado antes de proyectarse; competiciones,
 actividad y dependencias de clasificación de otros universos no se agregan.

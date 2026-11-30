@@ -12,5 +12,5 @@ export function matchResultOrigin(t: Tournament, fixtureId: string, activity: re
       if (Object.prototype.hasOwnProperty.call(results, fixtureId)) return "Resultado simulado localmente";
     }
   }
-  return t.sourceUrl ? "Resultado importado de fuente · sin certificación oficial" : "Procedencia del resultado no acreditada";
+  return t.sourceUrl ? "Resultado importado · sin verificar" : "Origen del resultado sin confirmar";
 }

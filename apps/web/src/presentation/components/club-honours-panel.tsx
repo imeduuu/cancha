@@ -1,12 +1,13 @@
 import {useMemo} from "react";
 import type {Tournament} from "@cancha/core/domain/entities/tournament";
 import type {ActivityEvent} from "@cancha/core/domain/entities/activity-event";
-import {championTierLabels,seasonHonours,seasonRecordRows,seasonHighlights,historicalRecords,recordMetrics,provenanceLabels,type RecordMetric} from "@cancha/core/application/services/club-honours";
+import {championTierLabels,seasonHonours,seasonRecordRows,seasonHighlights,historicalRecords,recordMetrics,type RecordMetric} from "@cancha/core/application/services/club-honours";
 import type {ClubProfile} from "@cancha/core/application/services/club-history";
 import {sourceScenario} from "@cancha/core/application/services/continental-projection";
 import {groupCompetitions} from "@cancha/core/application/services/competition-center";
 import {useSessionDraft} from "../session-drafts";
 import {CompactDisclosure} from "./compact-disclosure";
+import { provenanceLabels } from "../copy";
 
 export function SeasonHonours({tournament,activity=[],teamId,showProvenance=true}:{tournament:Tournament;activity?:readonly ActivityEvent[];teamId?:string;showProvenance?:boolean}){
  const honours=useMemo(()=>seasonHonours(tournament,activity),[tournament,activity]);
@@ -30,9 +31,9 @@ export function SeasonHonours({tournament,activity=[],teamId,showProvenance=true
   </CompactDisclosure>
  </section>;
 }
-/** Aviso de procedencia de los datos de una temporada (no certifica títulos oficiales). */
+/** Aviso de procedencia de los datos de una temporada (no confirma títulos oficiales). */
 export function seasonProvenanceNotice(tournament:Tournament,activity:readonly ActivityEvent[]=[]):string{
- return `${provenanceLabels[sourceScenario(tournament,activity)]}. Cálculo sobre datos guardados; no certifica un título oficial.`;
+ return `${provenanceLabels[sourceScenario(tournament,activity)]}. Cálculo sobre datos guardados; no confirma un título oficial.`;
 }
 export function ClubHonours({profile,activity,onOpen}:{profile:ClubProfile;activity:readonly ActivityEvent[];onOpen:(t:Tournament)=>void}){
  return <section aria-label="Palmarés y récords del club"><h4>Palmarés y récords del club</h4>

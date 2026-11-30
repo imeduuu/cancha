@@ -37,7 +37,7 @@ it("reuses confirmed creation, shows linked local seasons and keeps both intact 
  fireEvent.click(screen.getByRole("button",{name:`${next.name} · 2027`}));expect(open).toHaveBeenCalledWith(next);
  fireEvent.click(screen.getByRole("button",{name:"Consultar actividad de las temporadas seleccionadas"}));
  expect(within(screen.getByRole("region",{name:"Historial de actividad"})).getByText(/Se creó la temporada/)).toBeTruthy();
- expect(screen.getByText(/Planificación · escenario local/)).toBeTruthy();
+ expect(screen.getByText(/Planificación · datos creados aquí/)).toBeTruthy();
  expect(()=>confirmSeasonPlanning(reviewSeasonPlanning(input,repo),repo,true)).toThrow();
 });
 
@@ -49,6 +49,6 @@ it("simulates only through an explicit existing use case and preserves scenario 
  const first=t.matchdays[0].fixtures[0];
  simulateFixtures(t,[first.id],"pendingOnly",repo,()=>0.25);
  const row=projectSeasonProgression([t.id],repo.findAll(),repo.findActivity()).rows[0];
- expect(row.overview.played).toBe(1);expect(row.overview.provenance).toContain("Escenario local");
+ expect(row.overview.played).toBe(1);expect(row.overview.provenance).toContain("Datos creados o modificados aquí");
  expect(repo.findActivity().map(e=>e.action)).toContain("matches-simulated");
 });

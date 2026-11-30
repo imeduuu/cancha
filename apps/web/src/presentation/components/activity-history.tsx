@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import type { ActivityEvent } from "@cancha/core/domain/entities/activity-event";
 import type { Tournament } from "@cancha/core/domain/entities/tournament";
+import { terms, toolNames } from "../copy";
 interface ActivityHistoryProps {
   events: readonly ActivityEvent[];
   tournaments: readonly Tournament[];
@@ -19,7 +20,7 @@ const actionLabels: Record<ActivityEvent["action"], string> = {
   "source-incident-reviewed": "Incidencia de fuente externa",
   "match-result-updated": "Resultado",
   "match-schedule-updated": "Programación",
-  "match-operational-state-updated": "Estado operativo",
+  "match-operational-state-updated": terms.matchStatus,
   "match-details-updated": "Detalles del partido",
   "match-goal-scorers-updated": "Autores de goles",
   "regulations-updated": "Reglamento",
@@ -77,11 +78,11 @@ export function ActivityHistory({
   ]);
   const tournamentsById = new Map(tournaments.map((tournament) => [tournament.id, tournament]));
   return (
-    <section className="activity-history" aria-label="Historial de actividad">
+    <section className="activity-history" aria-label={toolNames.activity}>
       <div className="activity-history-heading">
         <div>
           <span className="eyebrow">REGISTRO LOCAL · SIN USUARIOS ATRIBUIDOS</span>
-          <h2>{focusFixtureId ? "Actividad del partido" : "Historial de actividad"}</h2>
+          <h2>{focusFixtureId ? "Actividad del partido" : toolNames.activity}</h2>
           <p>Solo se muestran cambios observados desde que se incorporó el historial. Los eventos importados se identifican como tales.</p>
         </div>
         <button className="small-action" type="button" onClick={onClose}>Cerrar historial</button>

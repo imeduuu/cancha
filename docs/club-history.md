@@ -8,7 +8,7 @@ La proyección reutiliza `calculateStandings`, sus empates irresueltos, `getFina
 
 ## Identidad y perfil
 
-En **Biblioteca → Centro de competiciones y temporadas → Historial deportivo de clubes**, busca y selecciona un registro. Se muestran sus nombres registrados, IDs conocidos, identidades históricas expresas, competiciones y temporadas, incluidas las archivadas.
+En **Biblioteca → Competiciones y temporadas → Historial deportivo de clubes**, busca y selecciona un registro. Se muestran sus nombres registrados, IDs conocidos, identidades históricas expresas, competiciones y temporadas, incluidas las archivadas.
 
 Solo se enlazan registros mediante:
 

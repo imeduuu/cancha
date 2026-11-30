@@ -13,7 +13,7 @@ async function open() {
   fireEvent.click(screen.getByRole("button",{name:"Herramientas"}));
   const card = screen.getByRole("article",{name:"Cerrar temporada"});
   fireEvent.click(within(card).getByRole("button",{name:"Abrir"}));
-  return screen.findByRole("region",{name:"Centro de cierre de temporadas"});
+  return screen.findByRole("region",{name:"Revisar y cerrar temporada"});
 }
 it("reviews without writing, confirms only explicitly and navigates to the existing planning flow", async () => {
   const repo = new LocalStorageTournamentRepository(false);repo.save(closureLeague());
@@ -27,13 +27,13 @@ it("reviews without writing, confirms only explicitly and navigates to the exist
   expect(JSON.stringify(repo.findAll())).toBe(tournaments);
   expect(repo.findActivity().filter(e=>e.action==="season-closure-confirmed")).toHaveLength(1);
   fireEvent.click(within(center).getByRole("button",{name:"Preparar siguiente edición en planificación"}));
-  await screen.findByRole("region",{name:"Centro de planificación de temporadas"});
+  await screen.findByRole("region",{name:"Planificar temporadas"});
   expect(JSON.stringify(repo.findAll())).toBe(tournaments);
   fireEvent.click(screen.getByRole("button",{name:"Planificación de temporadas"}));
   fireEvent.click(screen.getByRole("button",{name:"Crear torneo"}));
   fireEvent.click(screen.getByRole("button",{name:"Mis torneos"}));
   await screen.findByRole("heading",{name:"Biblioteca de torneos"});
-  expect(screen.queryByRole("region",{name:"Centro de planificación de temporadas"})).not.toBeInTheDocument();
+  expect(screen.queryByRole("region",{name:"Planificar temporadas"})).not.toBeInTheDocument();
 });
 it("a result edited later marks the closure stale, retains history and permits the existing editor", async () => {
   const repo = new LocalStorageTournamentRepository(false);repo.save(closureLeague());
@@ -46,7 +46,7 @@ it("a result edited later marks the closure stale, retains history and permits t
   expect(repo.findActivity().filter(e=>e.action==="season-closure-confirmed")).toHaveLength(1);
   fireEvent.click(within(center).getByRole("button",{name:"Abrir edición de temporada"}));
   await screen.findByRole("heading",{name:"Liga nacional de prueba"});
-  expect(screen.queryByRole("region",{name:"Centro de cierre de temporadas"})).not.toBeInTheDocument();
+  expect(screen.queryByRole("region",{name:"Revisar y cerrar temporada"})).not.toBeInTheDocument();
 });
 it("scopes the selector and confirmation to the active universe", async () => {
   const one=closureLeague("one"),two={...closureLeague("two"),name:"Other universe"};

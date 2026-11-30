@@ -7,8 +7,9 @@ import type { Tournament } from "@cancha/core/domain/entities/tournament";
 import type { ActivityEvent } from "@cancha/core/domain/entities/activity-event";
 import { accumulateClubScopes, buildClubProfiles, projectClubHistory, similarlyNamedProfiles } from "@cancha/core/application/services/club-history";
 import { useSessionDraft } from "../session-drafts";
+import { provenanceLabels } from "../copy";
 interface Props { tournaments:readonly Tournament[]; activity:readonly ActivityEvent[]; onOpen:(t:Tournament)=>void;initialClub?:string;contextKey?:string }
-const scenarioLabels={local:"Escenario local, editado o simulado",provider:"Datos de proveedor sin certificación oficial",unknown:"Procedencia no acreditada"};
+const scenarioLabels=provenanceLabels;
 const qualificationLabels={confirmed:"Confirmado por cálculo verificado",provisional:"Provisional",pending:"Pendiente"};
 const kindLabels={league:"Tabla de liga",group:"Tabla de grupo",knockout:"Eliminatoria",unclassified:"Fase sin tipo acreditado"};
 export function ClubHistoryPanel({tournaments,activity,onOpen,initialClub="",contextKey}:Props){

@@ -1,6 +1,6 @@
-# Centro de competiciones y temporadas
+# Competiciones y temporadas
 
-En **Biblioteca → Centro de competiciones y temporadas**, selecciona el país/confederación y una competición para consultar todas sus temporadas guardadas, incluidas las archivadas. Abrir una temporada, su calendario o sus pendientes utiliza la navegación existente. La selección del centro se conserva durante la sesión, igual que los borradores; no se persiste en el respaldo.
+En **Biblioteca → Competiciones y temporadas**, selecciona el país/confederación y una competición para consultar todas sus temporadas guardadas, incluidas las archivadas. Abrir una temporada, su calendario o sus pendientes utiliza la navegación existente. La selección del centro se conserva durante la sesión, igual que los borradores; no se persiste en el respaldo.
 
 ## Identidad y procedencia
 
@@ -68,4 +68,4 @@ Consulta el [panel de rendimiento y evolución de clubes](club-performance.md), 
 
 ## Planificación de temporadas
 
-El [Centro de planificación de temporadas futuras](season-planning-center.md) reúne las vistas previas de nóminas locales, transiciones entre divisiones y ediciones continentales. Reutiliza los casos existentes, distingue dependencias y exige revisión y confirmación antes de escribir.
+El [Planificar temporadas futuras](season-planning-center.md) reúne las vistas previas de nóminas locales, transiciones entre divisiones y ediciones continentales. Reutiliza los casos existentes, distingue dependencias y exige revisión y confirmación antes de escribir.

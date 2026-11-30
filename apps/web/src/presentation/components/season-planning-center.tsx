@@ -13,10 +13,11 @@ import {projectSeasonPlanning,planningLibrarySnapshot,type SeasonPlanningInput} 
 import type {SeasonPlanningActions,SeasonPlanningReview} from "@cancha/core/application/use-cases/plan-season";
 import {entryKey,continentalPlanState} from "@cancha/core/application/services/continental-projection";
 import {seasonCompetition} from "@cancha/core/domain/services/season-preparation";
-import {provenanceLabels} from "@cancha/core/application/services/club-honours";
+import { provenanceLabels } from "../copy";
 import {useSessionDraft} from "../session-drafts";
 import {DeferredPanel} from "./deferred-panel";
 import {ConfirmationDialog} from "./confirmation-dialog";
+import { toolNames } from "../copy";
 const History=lazy(()=>import("./club-history-panel").then(m=>({default:m.ClubHistoryPanel})));
 export interface PlanningCenterProps extends SeasonPlanningActions {onReviewContinental?:ContinentalPanelProps["onReview"];onConfirmContinental?:ContinentalPanelProps["onConfirm"];onProgramCalendar?:(t?:Tournament)=>void;tournaments:readonly Tournament[];activity:readonly ActivityEvent[];onOpen:(t:Tournament)=>void;onCalendar:(t:Tournament)=>void;onAlerts:(t:Tournament)=>void;contextKey?:string;
  /** Active sports universe: simulated closures are confirmed per universe. */
@@ -36,9 +37,9 @@ export function SeasonPlanningCenter({tournaments,activity,onOpen,onCalendar,onA
  const visibleGroups=groups.filter(g=>(!form.territory || g.territory===form.territory) && (!form.type || g.seasons.some(t=>(t.competitionType ?? "league")===form.type)));
  const origins=tournaments.filter(t=>competitionIdentity(t)===form.competition && (!form.type || (t.competitionType ?? "league")===form.type));
  const selected=preview.participants.filter(p=>p.selected);
- return <section className="club-history season-planning" aria-label="Centro de planificación de temporadas">
+ return <section className="club-history season-planning" aria-label={toolNames.planning}>
   <h3>Planificación de temporadas</h3><p>Vista previa de la biblioteca. Preparada para revisión no significa oficialmente confirmada. La programación deportiva se realiza por separado y de forma explícita.</p>
-  {onProgramCalendar && <button type="button" className="small-action" onClick={()=>onProgramCalendar()}>Abrir Centro de programación de calendarios</button>}
+  {onProgramCalendar && <button type="button" className="small-action" onClick={()=>onProgramCalendar()}>{toolNames.programCalendars}</button>}
   <div className="competition-controls">
    <label>País o confederación de planificación<select value={form.territory} onChange={e=>change({territory:e.target.value,competition:"",sourceId:"",sourceIds:[],selectedKeys:[]})}><option value="">Todos</option>{[...new Set(groups.map(g=>g.territory))].map(value=><option key={value}>{value}</option>)}</select></label>
    <label>Tipo de competición<select value={form.type} onChange={e=>change({type:e.target.value,competition:"",sourceId:"",sourceIds:[],selectedKeys:[]})}><option value="">Todos los tipos</option><option value="league">Liga</option><option value="cup">Copa</option></select></label>

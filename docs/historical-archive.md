@@ -6,8 +6,8 @@ El Archivo es una proyección de consulta de temporadas y actividad existentes. 
 
 | Área | Servicio reutilizado |
 | --- | --- |
-| Centro de competiciones | `groupCompetitions`, `competitionIdentity` y su catálogo suministran identidades, país y categoría. No se relacionan competiciones por nombre. |
-| Centro de cierre | `evaluateSeasonClosure` reúne finalización, integridad, reglas, tablas, campeón, subcampeón, movimientos, dependencias y vigencia del cierre. Las confirmaciones anteriores permanecen intactas. |
+| Competiciones y temporadas | `groupCompetitions`, `competitionIdentity` y su catálogo suministran identidades, país y categoría. No se relacionan competiciones por nombre. |
+| Revisar y cerrar temporada | `evaluateSeasonClosure` reúne finalización, integridad, reglas, tablas, campeón, subcampeón, movimientos, dependencias y vigencia del cierre. Las confirmaciones anteriores permanecen intactas. |
 | Historial de clubes | `buildClubProfiles` y `clubOccurrenceKey` resuelven identidades por IDs estables, vínculos expresos e identidades históricas. Los componentes existentes permiten abrir un participante concreto sin duplicar su historial. |
 | Palmarés | Los premios de `seasonHonours`, consumidos por cierre, acreditan los ganadores. Se integra `HistoricalRecordsAccess` para consultar el palmarés y los récords existentes. |
 | Rendimiento | `ClubPerformanceAccess` conserva sus métricas, compatibilidad, gráficos y limitaciones. El Archivo no implementa estadísticas deportivas nuevas. |
@@ -17,7 +17,7 @@ El Archivo es una proyección de consulta de temporadas y actividad existentes. 
 | Dashboard y universos | `tournamentsInUniverse` y `activityInUniverse` filtran antes de calcular premios, dependencias, perfiles o estadísticas. Se mantiene la biblioteca anterior sin asignar. |
 | Actividad y JSON | Se conservan IDs, fechas, acciones, procedencia y payloads originales. El respaldo continúa en JSON v7 y los respaldos sin actividad no adquieren hechos reconstruidos. |
 
-`application/services/historical-archive.ts` construye filas, anuarios, movimientos, acontecimientos, opciones y comparaciones. `HistoricalArchive` presenta una única pantalla con carga diferida. `HistoricalArchiveNavigation` solo abre esa consulta desde navegación principal, biblioteca, Centro de competiciones y dashboard. No existe un repositorio histórico adicional.
+`application/services/historical-archive.ts` construye filas, anuarios, movimientos, acontecimientos, opciones y comparaciones. `HistoricalArchive` presenta una única pantalla con carga diferida. `HistoricalArchiveNavigation` solo abre esa consulta desde navegación principal, biblioteca, Competiciones y temporadas y dashboard. No existe un repositorio histórico adicional.
 
 ## Cronología y anuarios
 
@@ -75,7 +75,7 @@ Durante el desarrollo se corrigieron campos de admisión continental y expectati
 
 El primer recorrido de navegador tuvo un selector ambiguo entre los dos controles de universo existentes. La siguiente matriz se interrumpió tras detectar que el recorrido intentaba cambiar de universo sin aceptar la biblioteca modificada externamente; se corrigió el recorrido para abrir primero la temporada guardada, conservando la protección global. Se conservan registros y trazas de esas invocaciones por separado. No se añaden reintentos ni se cambian workers, timeouts o aislamiento para ocultar fallos.
 
-La matriz específica posterior informó **24 casos aprobados en 2,9 minutos**, pero la sesión envolvente de PowerShell terminó con código 1 y registros `NativeCommandError` al redirigir advertencias nativas. Por tanto no se declara esa invocación aprobada. La validación general usa redirección nativa mediante `cmd.exe`, registra por separado el código real de cada comando y exige cierre normal para declarar éxito. La suite focalizada final registró **37 pruebas aprobadas en cuatro archivos** (incluye tres pruebas existentes del Centro de cierre), en 19,26 s.
+La matriz específica posterior informó **24 casos aprobados en 2,9 minutos**, pero la sesión envolvente de PowerShell terminó con código 1 y registros `NativeCommandError` al redirigir advertencias nativas. Por tanto no se declara esa invocación aprobada. La validación general usa redirección nativa mediante `cmd.exe`, registra por separado el código real de cada comando y exige cierre normal para declarar éxito. La suite focalizada final registró **37 pruebas aprobadas en cuatro archivos** (incluye tres pruebas existentes de «Revisar y cerrar temporada»), en 19,26 s.
 
 La primera ejecución general predeterminada de `npm test` aprobó **98 archivos y 1.023 pruebas** en **93,53 s**, con código 0. La misma versión con cuatro workers aprobó **98 archivos y 1.023 pruebas** en **111,07 s**, con código 0. No hubo navegadores de pruebas activos durante estas suites de Vitest. Los resultados no demuestran que las intermitencias históricas de interfaz diferida estén resueltas.
 

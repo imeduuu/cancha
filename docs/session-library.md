@@ -74,7 +74,7 @@ npm run dev                               # web en http://127.0.0.1:5173; /graph
 
 ## Enlaces públicos de torneos
 
-Desde el panel de cuenta se puede crear un enlace de solo lectura ingresando el ID del torneo y revocarlo mientras su token siga disponible en el panel. El enlace usa `/share/<token>` y muestra tabla, partidos y líder actual sin cargar la biblioteca en el navegador. El campeón se presenta como provisional porque la primera posición no certifica por sí sola un cierre oficial.
+Desde el panel de cuenta se puede crear un enlace de solo lectura ingresando el código del torneo y revocarlo mientras su token siga disponible en el panel. El enlace usa `/share/<token>` y muestra tabla, partidos y líder actual sin cargar la biblioteca en el navegador. El campeón se presenta como provisional porque la primera posición no certifica por sí sola un cierre oficial.
 
 La API genera 256 bits aleatorios y guarda únicamente el SHA-256 del token en `tournament_shares`. La lectura pública consulta solamente el dueño y torneo asociados a ese hash; no entrega actividad, universos, sesiones ni otros torneos. La consulta pública tiene un límite de 30 solicitudes por IP y minuto, independiente del límite de autenticación. La revocación está acotada al usuario autenticado y devuelve el mismo resultado genérico que un token ya revocado.
 

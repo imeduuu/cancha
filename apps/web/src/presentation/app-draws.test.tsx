@@ -8,7 +8,7 @@ import {drawCup,drawGroups} from "@cancha/core/test-utils/stage-draw-fixtures";
 import {LocalStorageTournamentRepository} from "../infrastructure/persistence/local-storage-tournament-repository";
 import {libraryStorageSnapshot} from "../infrastructure/persistence/library-write-lock";
 beforeEach(()=>{localStorage.clear();installTestWebLocks();});afterEach(()=>{cleanup();vi.restoreAllMocks();});
-async function open(){const back=screen.queryByRole("button",{name:"Volver a herramientas"});if(back)fireEvent.click(back);else fireEvent.click(screen.getByRole("button",{name:"Herramientas"}));await screen.findByRole("region",{name:"Herramientas del torneo"});await act(async()=>{fireEvent.click(document.getElementById("open-draw-center")!);await import("./components/draw-and-bracket-center");});return screen.findByRole("region",{name:"Centro de sorteos y cruces"});}
+async function open(){const back=screen.queryByRole("button",{name:"Volver a herramientas"});if(back)fireEvent.click(back);else fireEvent.click(screen.getByRole("button",{name:"Herramientas"}));await screen.findByRole("region",{name:"Herramientas del torneo"});await act(async()=>{fireEvent.click(document.getElementById("open-draw-center")!);await import("./components/draw-and-bracket-center");});return screen.findByRole("region",{name:"Sorteos y cruces"});}
 it("requires separate explicit draw and calendar confirmations, preserving reviewed pairs",async()=>{
   const t=drawCup(),repo=new LocalStorageTournamentRepository(false);repo.save(t);await renderApplication(<App/>);const before=libraryStorageSnapshot(),center=await open();
   expect(libraryStorageSnapshot()).toEqual(before);fireEvent.click(within(center).getByRole("button",{name:"Revisar Semifinal"}));

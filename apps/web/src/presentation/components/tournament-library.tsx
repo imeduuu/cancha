@@ -40,6 +40,7 @@ import {
   getCompetitionAlerts,
 } from "@cancha/core/domain/services/competition-alerts";
 import { getOperationalMatchStatus } from "@cancha/core/domain/services/match-operational-status";
+import { terms, toolNames } from "../copy";
 
 export type TournamentImportMode = "add" | "copy" | "update";
 export type BackupRestoreMode = "merge" | "replace";
@@ -630,14 +631,14 @@ export function TournamentLibrary({
         aria-controls="save-recovery-center"
         onClick={() => setSaveRecoveryOpen((open) => !open)}
       >
-        Centro de guardado y recuperación
+        {toolNames.saveRecovery}
       </button>
       {saveRecoveryOpen && (
-        <section className="save-recovery-center" id="save-recovery-center" aria-label="Centro de guardado y recuperación">
+        <section className="save-recovery-center" id="save-recovery-center" aria-label={toolNames.saveRecovery}>
           <header>
             <div>
               <span className="eyebrow">PROTECCIÓN DE LA BIBLIOTECA</span>
-              <h3>Centro de guardado y recuperación</h3>
+              <h3>{toolNames.saveRecovery}</h3>
               <p>Usa el respaldo completo para conservar juntos torneos, actividad y universos.</p>
             </div>
           </header>
@@ -648,7 +649,7 @@ export function TournamentLibrary({
               <div><dt>Universos</dt><dd>{universeLibrary.universes.length}</dd></div>
               <div><dt>Actividad</dt><dd>{allActivityEvents.length} eventos</dd></div>
               <div><dt>Generación prevista</dt><dd><time dateTime={backupExportAt}>{formatBackupDate(backupExportAt)}</time></dd></div>
-              <div><dt>Formato</dt><dd>JSON v7 · cancha-backup</dd></div>
+              <div><dt>Formato</dt><dd>Copia de seguridad de Cancha (.json)</dd></div>
               <div><dt>Alcance</dt><dd>Biblioteca completa, historial y extensión de universos</dd></div>
             </dl>
             <button
@@ -710,7 +711,7 @@ export function TournamentLibrary({
             </div>
             {backupUnavailableReason && (
               <p className="library-message" role="note">
-                El contenido original exportado para recuperación no es un respaldo validado ni debe usarse como sustituto de JSON v7.
+                El contenido original exportado para recuperación no es un respaldo validado ni reemplaza una copia de seguridad.
               </p>
             )}
           </section>
@@ -772,7 +773,7 @@ export function TournamentLibrary({
       {!loading && tournaments.length > 0 && (
         <>
           <button className="small-action" type="button" aria-expanded={centerOpen} onClick={() => setCenterOpen(!centerOpen)}>
-            Centro de competiciones y temporadas
+            {toolNames.competitions}
           </button>
           {centerOpen && <CompetitionCenter centerRequest={centerRequest} onConfirmCalendarProgramming={onConfirmCalendarProgramming} onImportCalendar={() => onCreate()} onRegisterCupRegulation={onRegisterCupRegulation} onReviewPlanning={onReviewPlanning} onConfirmPlanning={onConfirmPlanning} onReviewContinental={onReviewContinental} onConfirmContinental={onConfirmContinental} tournaments={tournaments} allTournaments={allTournaments} allActivity={allActivityEvents} universeLibrary={universeLibrary} onSelectUniverse={onSelectUniverse} activity={activityEvents ?? []} onOpen={onOpen} onCalendar={onOpenCalendar} onAlerts={onOpenAlerts} />}
           <div className="history-tabs" role="group" aria-label="Vista de biblioteca">
@@ -1221,7 +1222,7 @@ export function TournamentLibrary({
         open={pendingBackup !== null}
         title="Restaurar respaldo"
         description={pendingBackup
-          ? `El archivo "${backupFileName}" es JSON v${pendingBackup.version}${pendingBackup.exportedAt ? `, generado ${formatBackupDate(pendingBackup.exportedAt)}` : " antiguo sin fecha de exportación disponible"}. Revisa el alcance y los conflictos antes de confirmar.`
+          ? `El archivo "${backupFileName}" es una copia de seguridad de Cancha (versión ${pendingBackup.version})${pendingBackup.exportedAt ? `, generado ${formatBackupDate(pendingBackup.exportedAt)}` : " antiguo sin fecha de exportación disponible"}. Revisa el alcance y los conflictos antes de confirmar.`
           : ""}
         details={pendingBackup ? (
           <div className="save-recovery-preview">
@@ -1365,7 +1366,7 @@ function CompetitionSummary({
         <div><dt>Partidos</dt><dd>{statistics.played} disputados · {statistics.pending} pendientes</dd></div>
         <div><dt>Avance</dt><dd>{getProgressText(tournament)}</dd></div>
         <div><dt>Campeón</dt><dd>{championText(tournament, statistics, activity, "No confirmado")}</dd></div>
-        <div><dt>Estados operativos pendientes</dt><dd>{operationalSummary}</dd></div>
+        <div><dt>{terms.pendingMatches}</dt><dd>{operationalSummary}</dd></div>
       </dl>
       {statistics.progressPercent > 0 && (tournament.format === "staged"
         || tournament.competitionType === "cup") && (
@@ -1463,7 +1464,7 @@ function CompetitionSummary({
       </details>
       <div className="competition-summary-actions">
         <button className="small-action" onClick={onOpenAlerts} type="button">
-          Centro de alertas
+          {toolNames.pending}
         </button>
         <button className="small-action" onClick={onOpenCalendar} type="button">
           Abrir calendario de partidos
@@ -1525,7 +1526,7 @@ function ComparisonTable({
               <tr key={`${row.current?.teamId ?? row.currentTeamName}-${index}`}>
                 <th scope="row">{row.currentTeamName}</th>
                 <td>{row.identity === "stable-id"
-                  ? "ID estable"
+                  ? "Mismo código de equipo"
                   : row.identity === "average-identity"
                     ? "Identidad estable"
                     : row.identity === "possible-name-match"

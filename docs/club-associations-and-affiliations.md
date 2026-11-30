@@ -21,7 +21,7 @@ La representación mínima segura será una afiliación de aparición y temporad
 `domain/entities/club-affiliation.ts` contiene dos contratos versión interna 1, transportados por la actividad existente:
 
 - `AssociationRecord`: universo declarado, torneo de anclaje del evento, revisión positiva y `SportingAssociation`.
-- `ClubAffiliationRecord`: universo, ID del torneo, competición persistida, año, ID del participante, `clubOccurrenceKey`, alcance fijo `occurrence-season`, token de identidad explícito opcional, revisión, relación conocida/desconocida/ambigua, ID y revisión de asociación cuando es conocida, procedencia y fuente.
+- `ClubAffiliationRecord`: universo, Código del torneo, competición persistida, año, ID del participante, `clubOccurrenceKey`, alcance fijo `occurrence-season`, token de identidad explícito opcional, revisión, relación conocida/desconocida/ambigua, ID y revisión de asociación cuando es conocida, procedencia y fuente.
 
 La asociación tiene ID independiente de su nombre, abreviatura opcional, tipo `national-association`, `sporting-organization` o `unspecified`, procedencia local/documental y revisión documental. El país o territorio es opcional y tiene nombre, **fuente HTTPS propia y estado documental independiente**. No se generan códigos de país, federaciones ni membresías a partir del catálogo de competiciones. Una asociación puede verificarse sin registrar país; una restricción por organización no exige inventarlo.
 
@@ -56,7 +56,7 @@ Los registros importados que comparten ID y revisión con contenidos distintos n
 
 ## Administración y navegación
 
-Hay una sola administración compartida dentro del Centro de sorteos, con accesos desde la navegación general/Biblioteca, Centro de competiciones, cada aparición del Historial de clubes, Archivo histórico y decisiones que requieren completar afiliaciones. El acceso puede preseleccionar competición y participante.
+Hay una sola administración compartida dentro de «Sorteos y cruces», con accesos desde la navegación general/Biblioteca, Competiciones y temporadas, cada aparición del Historial de clubes, Archivo histórico y decisiones que requieren completar afiliaciones. El acceso puede preseleccionar competición y participante.
 
 Permite registrar asociaciones, revisar metadatos conservando ID, consultar fuentes y apariciones vinculadas, registrar o corregir una afiliación y consultar ambos historiales. Los participantes, años y asociaciones se seleccionan por IDs persistidos; los nombres son etiquetas. El alcance temporal está limitado expresamente a esa aparición. La interfaz usa campos etiquetados, selectores nativos, foco de revisión, confirmación separada y controles de teclado, con diseño adaptable y sin nuevas dependencias.
 

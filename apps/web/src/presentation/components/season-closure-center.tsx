@@ -13,6 +13,7 @@ import { isChileanAscenso } from "@cancha/core/domain/services/chilean-ascenso-p
 import { isArgentinaAnnualLeague } from "@cancha/core/domain/services/argentina-league-champion";
 import { userFacingLabels } from "@cancha/core/application/services/user-facing-labels";
 import { CompactDisclosure } from "./compact-disclosure";
+import { terms, toolNames } from "../copy";
 
 export function SeasonClosureCenter({tournaments, repository, universeId, universeName, initialTournamentId, getUniverseId, onChanged, onCalendar, onAlerts, onEdit, onPlanning, onClose}: {
   tournaments: readonly Tournament[]; repository: TournamentRepository; universeId: string | null; universeName: string;
@@ -50,10 +51,10 @@ export function SeasonClosureCenter({tournaments, repository, universeId, univer
     } catch (error) { setReview(null);setMessage(error instanceof Error ? error.message : "No se pudo confirmar el cierre."); }
     finally { pending.current = false;setBusy(false); }
   }
-  return <section className="preview-panel season-closure-center" aria-label="Centro de cierre de temporadas">
-    <h2 tabIndex={-1} ref={heading}>Centro de cierre y revisión deportiva</h2>
+  return <section className="preview-panel season-closure-center" aria-label={toolNames.closure}>
+    <h2 tabIndex={-1} ref={heading}>{toolNames.closure}</h2>
     <button type="button" className="small-action" onClick={onClose} disabled={busy}>Volver al contexto anterior</button>
-    <p>Universo: {universeName}. La confirmación registra una revisión local, sin certificar documentos externos ni resultados oficiales. No archiva ni impide editar.</p>
+    <p>Universo: {universeName}. La confirmación registra una revisión local, sin confirmar documentos externos ni resultados oficiales. No archiva ni impide editar.</p>
     {scopeChanged && <p role="alert">El universo activo cambió. Actualiza la biblioteca antes de confirmar un cierre.</p>}
     <label>Competición y temporada para cierre<select value={id} disabled={busy} onChange={event => {setId(event.target.value);setReview(null);setMessage("");}}>
       <option value="">Selecciona una temporada</option>{liveTournaments.map(item => <option key={item.id} value={item.id}>{item.name} · {item.season ?? "Sin año"}</option>)}
@@ -62,7 +63,7 @@ export function SeasonClosureCenter({tournaments, repository, universeId, univer
     {t && evaluation && <>
       <p role="status">Estado: {evaluation.state}</p>
       <p>{t.name} · Edición {t.season ?? "Sin año"} · Formato: {userFacingLabels.competitionType(t.competitionType)} · {userFacingLabels.competitionFormat(t.format)}</p>
-      <CompactDisclosure className="closure-provenance-note"><p>{evaluation.overview.provenance}. {evaluation.closureTier ? championTierLabels[evaluation.closureTier] : "Sin resultado deportivo determinado"}; no constituye certificación externa.</p></CompactDisclosure>
+      <CompactDisclosure className="closure-provenance-note"><p>{evaluation.overview.provenance}. {evaluation.closureTier ? championTierLabels[evaluation.closureTier] : "Sin resultado deportivo determinado"}; no es una confirmación oficial.</p></CompactDisclosure>
       <p>{t.teams.length} participantes · {evaluation.overview.played} partidos disputados · {evaluation.overview.total - evaluation.overview.played} pendientes · {evaluation.matchdays.filter(p => p.complete).length}/{evaluation.matchdays.length} jornadas completas · {evaluation.phases.filter(p => p.complete).length}/{evaluation.phases.length} fases o ruedas completas.</p>
       <details><summary>Participantes y calendario</summary><ul>{t.teams.map(team => <li key={team.id}>{team.name}</li>)}</ul>
         <ul>{evaluation.phases.map(phase => <li key={phase.index}>{phase.label}: {phase.complete ? "Completa" : "Pendiente"}</li>)}</ul>
@@ -88,7 +89,7 @@ export function SeasonClosureCenter({tournaments, repository, universeId, univer
       {evaluation.international ? <ul>{evaluation.international.entries.map((entry, index) => <li key={index}>{entry.teamName} → {userFacingLabels.destination(entry.destination)} · {entry.status === "confirmed" ? "Definitiva según cálculo registrado" : userFacingLabels.verificationStatus(entry.status)} · {entry.sourceTournamentName} / {entry.originTournamentName} · Vía: {evaluation.international?.qualificationRoutes.find(route => route.teamId === entry.sourceTeamId && route.destination === entry.destination && (route.originTournamentId ?? t.id) === entry.originTournamentId)?.source ?? "Origen registrado"}</li>)}</ul> : <p>Sin regla internacional registrada para mostrar cupos. No se infieren plazas.</p>}
       <p>Estas dependencias no bloquean por sí solas el cierre de una competición independiente.</p>
       <ul>{evaluation.nextSeasonPending.map(reason => <li key={reason}>{reason}</li>)}</ul>
-      <ul aria-label="Dependencias del cierre y preparación">{evaluation.dependencies.map(dependency=><li key={dependency.id}>{dependency.name} · {dependency.kind} · {dependency.available?"Disponible":"No disponible en este universo"}
+      <ul aria-label="Dependencias del cierre y preparación">{evaluation.dependencies.map(dependency=><li key={dependency.id}>{dependency.name} · {dependency.kind} · {dependency.available?"Disponible":terms.notInUniverse}
         {dependency.available && <button type="button" className="small-action" disabled={busy} onClick={()=>{const source=liveTournaments.find(item=>item.id===dependency.id);if(source)onEdit(source);}}>Revisar temporada vinculada: {dependency.name}</button>}</li>)}</ul>
       <SportsDecisionsAccess tournament={t} />
       <h3>Bloqueos de la propia competición</h3>

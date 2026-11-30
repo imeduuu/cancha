@@ -24,8 +24,8 @@ describe("competition center read model", () => {
  });
  it("separates imported provenance from local simulation without certifying results", () => {
   const imported={...t,sourceUrl:"https://www.espn.com/"};
-  expect(seasonOverview(imported,[]).provenance).toContain("sin certificación");
-  expect(seasonOverview(imported,[event("matches-simulated")]).provenance).toContain("Escenario local");
+  expect(seasonOverview(imported,[]).provenance).toContain("sin verificar");
+  expect(seasonOverview(imported,[event("matches-simulated")]).provenance).toContain("Datos creados o modificados aquí");
  });
  it("shows verified regulations for the matching year without certifying results", () => {
   const overview=seasonOverview({...t,competitionRules:{season:2026,verification:{standings:"verified",placements:"verified"}}},[]);

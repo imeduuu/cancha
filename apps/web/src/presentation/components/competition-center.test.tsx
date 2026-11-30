@@ -20,7 +20,7 @@ it("navigates saved seasons and explicit division origins, including missing rec
 
 it("opens the existing planning flow when requested by the universe dashboard", async () => {
  render(<CompetitionCenter centerRequest={{kind:"planning",request:1}} tournaments={[base]} activity={[]} onOpen={vi.fn()} onCalendar={vi.fn()} onAlerts={vi.fn()}/>);
- expect(await screen.findByRole("region",{name:"Centro de planificación de temporadas"})).toBeTruthy();
+ expect(await screen.findByRole("region",{name:"Planificar temporadas"})).toBeTruthy();
 });
 
 it("opens the existing international-qualification panel from a dashboard recommendation", async () => {
@@ -40,12 +40,12 @@ it("opens calendar programming from the universe dashboard", async () => {
  render(<CompetitionCenter tournaments={[base]} activity={[]} onOpen={vi.fn()} onCalendar={vi.fn()} onAlerts={vi.fn()} onConfirmCalendarProgramming={onConfirmCalendarProgramming}/>);
  fireEvent.click(screen.getByRole("button",{name:"Panel principal del universo"}));
  fireEvent.click(screen.getByRole("button",{name:"Programar calendario"}));
- expect(await screen.findByRole("region",{name:"Centro de programación de calendarios"})).toBeTruthy();
+ expect(await screen.findByRole("region",{name:"Programar calendarios"})).toBeTruthy();
  expect((screen.getByLabelText("Temporada del universo activo") as HTMLSelectElement).value).toBe(base.id);
 });
 
 it("opens programming directly from a competition center request", async () => {
  render(<CompetitionCenter centerRequest={{kind:"programming",tournamentId:base.id,request:1}} tournaments={[base]} activity={[]} onOpen={vi.fn()} onCalendar={vi.fn()} onAlerts={vi.fn()} onConfirmCalendarProgramming={vi.fn()}/>);
- expect(await screen.findByRole("region",{name:"Centro de programación de calendarios"})).toBeTruthy();
+ expect(await screen.findByRole("region",{name:"Programar calendarios"})).toBeTruthy();
  expect((screen.getByLabelText("Temporada del universo activo") as HTMLSelectElement).value).toBe(base.id);
 });

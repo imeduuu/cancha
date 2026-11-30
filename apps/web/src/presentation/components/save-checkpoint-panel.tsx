@@ -99,7 +99,7 @@ export function SaveCheckpointPanel({service, suggestedName = "", onReturn}: {
   }
   async function download(id: string) {
     const file = await service.download(id);downloadText(file.name, file.content, "application/json");
-    setMessage("Se descargó el respaldo JSON v7 del punto de control.");
+    setMessage("Se descargó la copia de seguridad del punto de control.");
   }
   const rows = useMemo(() => records.map(raw => {
     const id = rowId(raw);let metadata: SaveCheckpoint | undefined;let status: CheckpointStatus = "Validación pendiente";let issue = "";
@@ -136,7 +136,7 @@ export function SaveCheckpointPanel({service, suggestedName = "", onReturn}: {
     {creation && <section className="checkpoint-preview" aria-label="Vista previa del punto de control">
       <h5>{creation.checkpoint.name}</h5>
       <p>Biblioteca completa · {creation.checkpoint.tournamentCount} torneos · {creation.checkpoint.universeCount} universos · {creation.checkpoint.activityCount} eventos · {size(creation.checkpoint.sizeBytes)}</p>
-      <p>Fecha: {date(creation.checkpoint.createdAt)} · JSON v7 · SHA-256</p>
+      <p>Fecha: {date(creation.checkpoint.createdAt)}</p>
       <button type="button" className="small-action" disabled={busy} onClick={() => void act(async () => {
         try {
           const record = await service.confirmCreation(creation, true);setCreation(null);await changed(record);
@@ -155,7 +155,7 @@ export function SaveCheckpointPanel({service, suggestedName = "", onReturn}: {
       <p>Integridad: <strong>{row.status}</strong>{row.issue && ` · ${row.issue}`}</p>
       <details><summary>Detalles del punto</summary><p>ID: {row.id ?? "No disponible"}</p>
         {row.metadata && <><p>JSON v{row.metadata.backupVersion} · revisión de metadatos {row.metadata.revision}</p>
-          <p>Huella SHA-256: <code>{row.metadata.integrity.digest}</code></p><p>Comprueba integridad del contenido; no acredita autenticidad ni certificación oficial.</p></>}
+          <p>Huella SHA-256: <code>{row.metadata.integrity.digest}</code></p><p>Comprueba integridad del contenido; no confirma su autenticidad ni que sea oficial.</p></>}
       </details>
       <div className="library-file-actions">
         <button type="button" className="small-action" disabled={busy || !row.id} onClick={() => void act(async () => {

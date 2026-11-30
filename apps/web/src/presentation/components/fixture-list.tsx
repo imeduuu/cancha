@@ -29,6 +29,7 @@ import {
 } from "@cancha/core/domain/services/match-operational-status";
 import { secondDivisionKind } from "@cancha/core/domain/services/second-division-rules";
 import { MatchDetailsPanel } from "./match-details-panel";
+import { terms } from "../copy";
 
 export interface FixtureListProps {
   idPrefix?: string;
@@ -770,9 +771,9 @@ function FixtureRow({
       )}
       <div className="operational-state-editor">
         <label>
-          <span>Estado operativo</span>
+          <span>{terms.matchStatus}</span>
           <select
-            aria-label={`Estado operativo de ${homeTeam} contra ${awayTeam}`}
+            aria-label={`Estado del partido de ${homeTeam} contra ${awayTeam}`}
             value={nextOperationalStatus}
             onChange={(event) =>
               setNextOperationalStatus(event.target.value as OperationalMatchStatus)}
@@ -786,9 +787,9 @@ function FixtureRow({
           </select>
         </label>
         <label>
-          <span>Observación operativa (opcional)</span>
+          <span>Nota del partido (opcional)</span>
           <input
-            aria-label={`Observación operativa de ${homeTeam} contra ${awayTeam}`}
+            aria-label={`Nota del partido de ${homeTeam} contra ${awayTeam}`}
             maxLength={500}
             value={operationalNote}
             onChange={(event) => setOperationalNote(event.target.value)}

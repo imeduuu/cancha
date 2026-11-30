@@ -482,17 +482,17 @@ Ver [docs/deployment.md](docs/deployment.md) para el flujo completo.
 
 Firefox, WebKit y las demás resoluciones (`npm run test:e2e`) y `test:e2e:session` se siguen ejecutando en local. Para validar el workflow sin instalar nada: `docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.7` (en Git Bash de Windows, con `MSYS_NO_PATHCONV=1` y `$(pwd -W)`).
 
-## Centro de competiciones y temporadas
+## Competiciones y temporadas
 
-Desde **Biblioteca → Centro de competiciones y temporadas** puedes consultar los torneos activos y archivados por país/confederación, competición y año, con su cobertura, reglamento, procedencia y pendientes. Las relaciones y discrepancias utilizan los antecedentes registrados; los escenarios locales se distinguen de las importaciones. No se duplica almacenamiento ni cambia JSON v7. Consulta [el alcance y la verificación](docs/competition-center.md).
+Desde **Biblioteca → Competiciones y temporadas** puedes consultar los torneos activos y archivados por país/confederación, competición y año, con su cobertura, reglamento, procedencia y pendientes. Las relaciones y discrepancias utilizan los antecedentes registrados; los escenarios locales se distinguen de las importaciones. No se duplica almacenamiento ni cambia JSON v7. Consulta [el alcance y la verificación](docs/competition-center.md).
 
 ## Vinculación de clasificación internacional
 
-El Centro de competiciones permite consultar cupos de Libertadores y Sudamericana, elegir expresamente la edición de destino y conservar la competición y temporada de origen. La preparación requiere documentación y confirmación: crea una planificación local sin fixture ni reglas futuras; si la copa existe, conserva su nómina y registra únicamente una revisión. Los cambios nacionales marcan las dependencias guardadas como desactualizadas. Se mantiene JSON v7 mediante la extensión opcional `continentalPlans`. Consulta [el alcance, las reglas reutilizadas y la validación](docs/continental-qualification.md).
+«Competiciones y temporadas» permite consultar cupos de Libertadores y Sudamericana, elegir expresamente la edición de destino y conservar la competición y temporada de origen. La preparación requiere documentación y confirmación: crea una planificación local sin fixture ni reglas futuras; si la copa existe, conserva su nómina y registra únicamente una revisión. Los cambios nacionales marcan las dependencias guardadas como desactualizadas. Se mantiene JSON v7 mediante la extensión opcional `continentalPlans`. Consulta [el alcance, las reglas reutilizadas y la validación](docs/continental-qualification.md).
 
 ## Historial deportivo de clubes
 
-Desde **Centro de competiciones → Historial deportivo de clubes** puedes consultar la trayectoria cronológica por identidades registradas, fases, movimientos y cupos, y abrir los torneos originales. Los homónimos sin vínculo se mantienen separados. Los acumulados requieren una selección expresa de fuentes compatibles, sin duplicar temporadas ni mezclar escenarios. Es una proyección de consulta: no añade almacenamiento ni cambia JSON v7. Consulta [el alcance de las métricas y la validación](docs/club-history.md).
+Desde **Competiciones y temporadas → Historial deportivo de clubes** puedes consultar la trayectoria cronológica por identidades registradas, fases, movimientos y cupos, y abrir los torneos originales. Los homónimos sin vínculo se mantienen separados. Los acumulados requieren una selección expresa de fuentes compatibles, sin duplicar temporadas ni mezclar escenarios. Es una proyección de consulta: no añade almacenamiento ni cambia JSON v7. Consulta [el alcance de las métricas y la validación](docs/club-history.md).
 
 ## Palmarés y récords
 

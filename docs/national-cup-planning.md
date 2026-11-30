@@ -17,7 +17,7 @@ No se añaden dependencias, servicios remotos ni bases de datos. Ningún reglame
 
 ## Acceso y registro
 
-**Biblioteca → Centro de competiciones y temporadas → Planificación de temporadas**.
+**Biblioteca → Competiciones y temporadas → Planificación de temporadas**.
 
 1. Selecciona una copa nacional guardada como referencia y el año/edición de destino.
 2. Elige **Copa nacional con admisión documentada**.

@@ -58,8 +58,8 @@ export function hasLocalSeasonActivity(tournamentId: string, activity: readonly 
 export function seasonOverview(t: Tournament, activity: readonly ActivityEvent[]) {
   const local = hasLocalSeasonActivity(t.id,activity);
   const planning = Boolean(t.seasonPreparation || t.continentalPlans?.some(p => p.mode === "incorporated"));
-  const provenance = planning ? "Planificación · escenario local" : local ? "Escenario local · resultados editados o simulados"
-    : t.sourceUrl ? "Importada · resultados sin certificación oficial" : "Personalizada o procedencia no registrada";
+  const provenance = planning ? "Planificación · datos creados aquí" : local ? "Datos creados o modificados aquí"
+    : t.sourceUrl ? "Importada · resultados sin verificar" : "Personalizada o procedencia no registrada";
   const fixtures = t.matchdays.flatMap(d => d.fixtures.map(f => ({ d, f })));
   const played = fixtures.filter(({ d,f }) => isValidPlayedFixture(t,d,f)).length;
   const rules = t.competitionRules;

@@ -38,7 +38,7 @@ function openMatchDetails(fixture: HTMLElement) {
 }
 function openLibraryTools() { fireEvent.click(screen.getByText("Más herramientas de biblioteca")); }
 function openSaveRecoveryCenter() {
-  const button = screen.getByRole("button", { name: /^Centro de guardado y recuperación$/ });
+  const button = screen.getByRole("button", { name: /^Copias y recuperación$/ });
   if (button.getAttribute("aria-expanded") !== "true") fireEvent.click(button);
 }
 let exported: Blob | undefined;
@@ -115,12 +115,12 @@ describe("complete application journeys with isolated browser storage", () => {
     click("Panel principal del universo");
     const dashboard = screen.getByRole("region", { name: "Panel del universo deportivo" });
     fireEvent.click(within(dashboard).getByRole("button", {
-      name: "Centro de guardado y recuperación",
+      name: "Copias y recuperación",
     }));
 
-    const center = screen.getByRole("region", { name: "Centro de guardado y recuperación" });
+    const center = screen.getByRole("region", { name: "Copias y recuperación" });
     expect(within(center).getByText("Torneos").parentElement).toHaveTextContent("1");
-    expect(within(center).getByText("JSON v7 · cancha-backup")).toBeInTheDocument();
+    expect(within(center).getByText("Copia de seguridad de Cancha (.json)")).toBeInTheDocument();
     expect(within(center).getByText(/Respaldo por universo/)).toBeInTheDocument();
     expect(within(center).getByText(/No disponible: separar torneos/)).toBeInTheDocument();
 
@@ -410,7 +410,7 @@ describe("complete application journeys with isolated browser storage", () => {
 
     expect(await screen.findByRole("listitem", { name: "Liga recorrido" })).toBeInTheDocument();
     expect(screen.queryByRole("listitem", { name: "Otra liga" })).not.toBeInTheDocument();
-    click("Centro de competiciones y temporadas");
+    click("Competiciones y temporadas");
     expect(screen.getAllByRole("combobox", { name: "Universo activo" })).toHaveLength(2);
     fireEvent.change(screen.getAllByRole("combobox", { name: "Universo activo" })[1], {
       target: { value: "" },
@@ -436,7 +436,7 @@ describe("complete application journeys with isolated browser storage", () => {
     });
     click("Crear campeonato");
 
-    await screen.findByRole("button", { name: "Centro de calendario" });
+    await screen.findByRole("button", { name: "Ver calendario" });
     const tournaments = JSON.parse(localStorage.getItem("cancha.tournaments")!) as Tournament[];
     const savedUniverses = JSON.parse(localStorage.getItem("cancha.sportsUniverses")!);
     expect(tournaments).toHaveLength(1);

@@ -9,7 +9,7 @@ export const tieBreakerOptions = [
   { value: "headToHeadPoints", label: "Enfrentamiento directo · puntos" },
   { value: "headToHeadGoalDifference", label: "Enfrentamiento directo · diferencia de goles" },
   { value: "headToHeadGoalsFor", label: "Enfrentamiento directo · goles a favor" },
-  { value: "headToHead", label: "Enfrentamiento directo · minitabla completa (legado)" },
+  { value: "headToHead", label: "Enfrentamientos directos entre los equipos empatados" },
 ] as const;
 
 export const configurableTieBreakerOptions = tieBreakerOptions.filter(

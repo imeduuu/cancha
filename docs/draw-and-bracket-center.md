@@ -1,4 +1,4 @@
-# Centro de sorteos, grupos y cruces
+# Sorteos y cruces, grupos y cruces
 
 ## Auditoría previa y arquitectura
 
@@ -13,8 +13,8 @@ La auditoría encontró progresiones y generadores de calendario, pero **no un g
 | Desempates y resoluciones | `getUnresolvedStandingsTieGroups`, validación de resultados y ganadores impiden usar posiciones provisionales. `OfficialResolutionManager` y `recordOfficialResolution` conservan los ámbitos documentales específicos de Brasil y Argentina. No se reutiliza un ámbito de desempate para registrar un sorteo de grupos ajeno. |
 | Calendarios | `previewManualCalendar` y `confirmCalendarProgramming` conservan las validaciones, procedencia y guardado. `generateRoundRobinSchedule` se reutiliza por cada grupo compatible; no se duplica su algoritmo. |
 | Reglamento y admisión | `getCalendarProgrammingBlockers`, `validateTournamentIntegrity`, `continentalPlanState` y `nationalCupReviewState` validan preparación, fuentes, identidad, reglamento anual, estados documentales y dependencias. |
-| Simulación | `simulateFixtures` y el Centro de simulación consumen los mismos encuentros. Confirmar una distribución o crear encuentros no genera marcadores ni llama al simulador. |
-| Cierre | El Centro de cierre consume las etapas, calendarios, tablas y premios actuales. Una fase vacía o una final pendiente sigue bloqueando el cierre. No se introduce otra determinación de campeón. |
+| Simulación | `simulateFixtures` y «Simular temporadas» consumen los mismos encuentros. Confirmar una distribución o crear encuentros no genera marcadores ni llama al simulador. |
+| Cierre | «Revisar y cerrar temporada» consume las etapas, calendarios, tablas y premios actuales. Una fase vacía o una final pendiente sigue bloqueando el cierre. No se introduce otra determinación de campeón. |
 | Identidades, actividad y respaldo | Se conservan IDs y `competitionIdentity`; no se asignan clubes por nombre. La actividad existente admite el registro de confirmación, sin añadir campos al torneo. JSON continúa en versión 7. |
 | Pestañas y puntos de control | Las confirmaciones utilizan `LibraryWriteContext` y el bloqueo global vigente. El almacenamiento, compensación, restauración y puntos de control permanecen en sus servicios actuales. |
 
@@ -90,7 +90,7 @@ JSON permanece en **v7**. Los respaldos anteriores sin estos eventos siguen sien
 
 ## Navegación e interfaz
 
-Existe un único Centro, accesible desde navegación principal, Centro de competiciones, calendario, simulación, progresión, dashboard y alertas. Los accesos específicos conservan la temporada seleccionada. El Centro navega a calendario, programación, simulación, reglamentos/decisiones y cierre existentes; no añade editores de resultados.
+Existe un único Centro, accesible desde navegación principal, Competiciones y temporadas, calendario, simulación, progresión, dashboard y alertas. Los accesos específicos conservan la temporada seleccionada. El Centro navega a calendario, programación, simulación, reglamentos/decisiones y cierre existentes; no añade editores de resultados.
 
 Las lecturas se actualizan al recibir cambios de almacenamiento y recuperar el foco. Una revisión pendiente conserva su propuesta capturada, y confirmar revalida bajo bloqueo. Si cambia el universo persistido se ocultan los controles del ámbito anterior y se exige abrir la biblioteca actual. La navegación no acepta silenciosamente una instantánea obsoleta para escribir.
 

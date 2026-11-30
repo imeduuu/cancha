@@ -1,4 +1,4 @@
-# Centro de simulación de temporadas
+# Simular temporadas
 
 ## Auditoría previa y arquitectura
 
@@ -8,7 +8,7 @@ La simulación ya existe en `simulate-fixtures.ts`, `simulate-championship.ts` y
 
 Reglamentos, validación de partidos y desempates se reutilizan desde `validateTournamentIntegrity`, `getCompetitionAlerts`, `projectSeasonProgression` y los servicios de clasificaciones existentes. Tablas y estadísticas se proyectan desde los encuentros; dashboard, historial de clubes, palmarés y clasificación internacional consumen las mismas temporadas y actividad. No hay copias de estas proyecciones que deban mantenerse por separado.
 
-`simulate-season-scope.ts` coordina revisión y confirmación. `SeasonSimulationCenter` presenta temporada, formato, avance, estado de reglas y clasificación, encuentros afectados, resultados conservados y bloqueos. Hay accesos desde la navegación general, el Centro de competiciones, dashboards de universo, calendario y progresión encadenada. `SeasonSimulationNavigation` coordina solamente navegación; no ejecuta operaciones deportivas.
+`simulate-season-scope.ts` coordina revisión y confirmación. `SeasonSimulationCenter` presenta temporada, formato, avance, estado de reglas y clasificación, encuentros afectados, resultados conservados y bloqueos. Hay accesos desde la navegación general, «Competiciones y temporadas», dashboards de universo, calendario y progresión encadenada. `SeasonSimulationNavigation` coordina solamente navegación; no ejecuta operaciones deportivas.
 
 ## Alcances
 
@@ -23,7 +23,7 @@ Los formatos por etapas, copas y grupos requieren jornada o fase, con los encuen
 
 La revisión no genera marcadores, no avanza el torneo y no escribe en el repositorio. Identifica pendientes y resultados existentes por separado. Solo una confirmación explícita invoca el simulador.
 
-Se requieren reglas anuales verificadas y coherentes con la temporada. Un reglamento de partidos registrado también debe estar verificado. Se revisan integridad, calendario, referencias a participantes, estados operativos, dependencias, alertas y desempates. Un torneo archivado queda bloqueado. Los bloqueos ofrecen acceso al calendario y al Centro de alertas, desde donde se continúa hacia los flujos deportivos existentes.
+Se requieren reglas anuales verificadas y coherentes con la temporada. Un reglamento de partidos registrado también debe estar verificado. Se revisan integridad, calendario, referencias a participantes, estados operativos, dependencias, alertas y desempates. Un torneo archivado queda bloqueado. Los bloqueos ofrecen acceso al calendario y a «Pendientes de la temporada», desde donde se continúa hacia los flujos deportivos existentes.
 
 La revisión se registra en un WeakMap privado junto con una instantánea de las temporadas y actividad del repositorio del universo. La confirmación comprueba identidad de la revisión, contenido, universo y estado actual, y repite todas las validaciones. Revisiones copiadas, manipuladas, ya consumidas o anteriores a cualquier cambio del universo requieren nueva revisión. La invalidación es deliberadamente conservadora: incluso un cambio en otra temporada del mismo universo obliga a revisar nuevamente.
 

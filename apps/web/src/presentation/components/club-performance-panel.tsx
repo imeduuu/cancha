@@ -5,7 +5,7 @@ import type {TeamStanding} from "@cancha/core/domain/services/standings";
 import {buildClubProfiles} from "@cancha/core/application/services/club-history";
 import {clubPerformanceRows,performanceDetail,performanceEvolution,comparePerformance,goalAverages,type PerformanceRow} from "@cancha/core/application/services/club-performance";
 import {competitionIdentity,groupCompetitions} from "@cancha/core/application/services/competition-center";
-import {provenanceLabels} from "@cancha/core/application/services/club-honours";
+import { provenanceLabels } from "../copy";
 import {useSessionDraft} from "../session-drafts";
 export interface PerformanceProps {tournaments:readonly Tournament[];activity:readonly ActivityEvent[];onOpen:(t:Tournament)=>void;contextKey:string;label:string;initialClub?:string}
 const outcomes=[{key:"wins",label:"Victorias"},{key:"draws",label:"Empates"},{key:"losses",label:"Derrotas"}] as const;
@@ -31,7 +31,7 @@ function SeasonDetail({row,onOpen}:{row:PerformanceRow;onOpen:(t:Tournament)=>vo
  return <section className="performance-season" aria-label={`Rendimiento de ${row.team.name} en ${row.tournament.name} · ${row.scope.phase}`}>
   <h4>{rowLabel(row)}</h4><p>{provenanceLabels[row.scenario]} · {row.scope.positionStatus}{detail.accreditedPosition!==undefined?` · Posición ${detail.accreditedPosition}`:" · Sin posición acreditada para el gráfico"}</p>
   <p>{row.scope.metrics.played} PJ de {row.scope.scheduled} programados · {row.scope.coverage}. Los partidos pendientes o inválidos no añaden resultados. La cobertura de una fase no acredita que toda la competición haya terminado.</p>
-  <p>Fuente: {row.tournament.sourceName ?? "No registrada"} · {row.tournament.sourceUrl ?? "Sin referencia"}. No certifica resultados oficiales.</p>
+  <p>Fuente: {row.tournament.sourceName ?? "No registrada"} · {row.tournament.sourceUrl ?? "Sin referencia"}. No confirma resultados oficiales.</p>
   <Metrics rows={[{label:"General",metrics:detail.metrics},{label:"Local",metrics:detail.home},{label:"Visitante",metrics:detail.away}]}/>
   <p>Promedio de goles a favor por partido: {formatAverage(detail.averages.for)} · En contra: {formatAverage(detail.averages.against)}. Se usan goles y resultados del tiempo reglamentario; prórrogas y tandas no se suman.</p>
   <Bars title={`Resultados generales de ${row.team.name}`} points={[{label:rowLabel(row),values:chartValues(detail.metrics)}]} series={outcomes}/>
@@ -71,7 +71,7 @@ export function ClubPerformancePanel({tournaments,activity,onOpen,contextKey,lab
  const comparison=current && other?comparePerformance(current,other,tournaments,activity):undefined;
  const labelClub=(p:typeof profiles[number])=>`${p.names[p.names.length-1]} · ID ${p.teamIds.join(", ")} · ${p.occurrences[0].tournament.name} · ${p.occurrences[0].tournament.id}${p.warning?" · Identidad ambigua":""}`;
  return <section className="club-history club-performance" aria-label={`Rendimiento deportivo · ${label}`}>
-  <h3>Rendimiento y evolución deportiva</h3><p>Consulta de toda la actuación del club en un alcance guardado; no es H2H ni considera solo los partidos contra el otro club. No modifica resultados ni certifica oficialidad.</p>
+  <h3>Rendimiento y evolución deportiva</h3><p>Consulta de toda la actuación del club en un alcance guardado; no es H2H ni considera solo los partidos contra el otro club. No modifica resultados ni confirma que sean oficiales.</p>
   <div className="competition-controls">
    <label>Club para rendimiento<select value={profile?.key ?? ""} onChange={e=>{setClub(e.target.value);setScope("");setSelected([]);setPeer("");}}><option value="">Selecciona un club</option>{profiles.map(p=><option key={p.key} value={p.key}>{labelClub(p)}</option>)}</select></label>
    <label>Competición para rendimiento<select value={competition} onChange={e=>{setCompetition(e.target.value);setScope("");setSelected([]);}}><option value="">Selecciona una competición</option>{groups.map(g=><option key={g.id} value={g.id}>{g.name} · {g.id}</option>)}</select></label>

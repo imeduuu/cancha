@@ -36,6 +36,6 @@ it("el cambio de universo impide ejecutar la vista previa", async () => {
 it("ofrece navegación al centro sin ejecutar operaciones deportivas", () => {
   const open = vi.fn();const {props} = setup();
   render(<SeasonSimulationNavigation.Provider value={open}><SeasonSimulationAccess tournament={props.tournaments[0]}/></SeasonSimulationNavigation.Provider>);
-  fireEvent.click(screen.getByRole("button", {name: "Abrir Centro de simulación"}));
+  fireEvent.click(screen.getByRole("button", {name: "Simular temporadas"}));
   expect(open).toHaveBeenCalledWith(props.tournaments[0]);
 });

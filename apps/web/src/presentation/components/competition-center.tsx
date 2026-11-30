@@ -26,6 +26,7 @@ import { emptySportsUniverseLibrary } from "@cancha/core/application/services/sp
 import { SportsUniverseDashboard } from "./sports-universe-dashboard";
 import type { CalendarProgrammingProposal } from "@cancha/core/application/use-cases/program-season-calendar";
 import { DeferredPanel } from "./deferred-panel";
+import { toolNames } from "../copy";
 const CalendarProgrammingPanel = lazy(() => import("./calendar-programming-center").then((module) => ({ default: module.CalendarProgrammingCenter })));
 
 interface Props extends SeasonPlanningActions {
@@ -102,10 +103,10 @@ export function CompetitionCenter({ tournaments, allTournaments = tournaments,
       }
     }
   }, [centerRequest, groups, setSelected, setTerritory, tournaments]);
-  return <section className="competition-center" aria-label="Centro de competiciones y temporadas">
-    <h3>Centro de competiciones y temporadas</h3>
+  return <section className="competition-center" aria-label={toolNames.competitions}>
+    <h3>{toolNames.competitions}</h3>
     <SportsUniverseControls library={universeLibrary} tournaments={tournaments} allTournaments={allTournaments} onSelect={onSelectUniverse}/>
-    <p>Consulta los mismos torneos de la biblioteca, incluidos los archivados. Los resultados locales no certifican una continuidad oficial.</p>
+    <p>Consulta los mismos torneos de la biblioteca, incluidos los archivados. Los resultados locales no confirman una continuidad oficial.</p>
     <button className="small-action" type="button" aria-expanded={dashboardOpen} onClick={() => setDashboardOpen(!dashboardOpen)}>
       Panel principal del universo
     </button>
@@ -123,7 +124,7 @@ export function CompetitionCenter({ tournaments, allTournaments = tournaments,
     />}
     <button type="button" className="small-action" aria-expanded={programmingOpen}
       onClick={() => openCalendarProgramming()}>
-      Centro de programación de calendarios
+      {toolNames.programCalendars}
     </button>
     {programmingOpen && onConfirmCalendarProgramming && <DeferredPanel fallback={<p role="status">Cargando programación…</p>}><CalendarProgrammingPanel
       tournaments={tournaments}
@@ -167,7 +168,7 @@ export function CompetitionCenter({ tournaments, allTournaments = tournaments,
           <p>{t.teams.length} participantes · Estado: {overview.status}</p>
           <p>Partidos válidos: {overview.played}/{overview.total} programados · Cobertura: {t.importCoverage ?? "no registrada"}</p>
           <p>Reglamento — {overview.rules}</p>
-          <p>Procedencia: {t.sourceName ?? "sin proveedor registrado"}{t.sourceUrl ? ` · ${t.sourceUrl}` : ""}</p>
+          <p>Procedencia: {t.sourceName ?? "sin fuente registrada"}{t.sourceUrl ? ` · ${t.sourceUrl}` : ""}</p>
           <p>La cobertura del calendario no acredita resultados oficiales. El historial disponible puede ser incompleto.</p>
           {overview.pending.length > 0 && <details><summary>Clasificaciones o verificaciones pendientes ({overview.pending.length})</summary><ul>{overview.pending.map(p => <li key={p}>{p}</li>)}</ul></details>}
           {tournaments.filter(next => seasonOrigins(next, activity).includes(t.id)).map(next => <p key={next.id}>Temporada derivada: <button className="small-action" type="button" onClick={() => onOpen(next)}>{next.name} · {next.season ?? "sin año"} · escenario local</button></p>)}

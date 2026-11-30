@@ -1,8 +1,8 @@
-# Centro de planificación de temporadas futuras
+# Planificar temporadas futuras
 
 ## Auditoría y arquitectura
 
-Se revisaron el Centro de competiciones, sus identidades y antecedentes, la preparación anual, las transiciones de divisiones, los cupos internacionales, los reglamentos, las resoluciones oficiales, las importaciones posteriores de calendarios, el historial de clubes, los borradores y los respaldos v7.
+Se revisaron «Competiciones y temporadas», sus identidades y antecedentes, la preparación anual, las transiciones de divisiones, los cupos internacionales, los reglamentos, las resoluciones oficiales, las importaciones posteriores de calendarios, el historial de clubes, los borradores y los respaldos v7.
 
 Ya existían tres caminos útiles: `createTournamentSeason`, `createLinkedDivisionSeasons` y la pareja `reviewContinentalEdition` / `confirmContinentalEdition`. Las importaciones de calendarios y la configuración anual continúan en sus paneles existentes. No existía una proyección común que reuniera participantes, dependencias, discrepancias y bloqueos antes de escoger uno de esos caminos.
 
@@ -15,7 +15,7 @@ El creador genérico recibe una opción final `planningOnly`, desactivada por de
 
 ## Acceso y funcionamiento
 
-**Biblioteca → Centro de competiciones y temporadas → Planificación de temporadas**.
+**Biblioteca → Competiciones y temporadas → Planificación de temporadas**.
 
 Selecciona país/confederación, tipo, competición, temporada guardada y año o edición de destino. Los torneos sin metadatos se muestran como tales, incluidos los archivados. No se elige una versión de origen por similitud de nombre. El destino se introduce expresamente: una copa continental puede corresponder al mismo año nacional cuando el flujo existente lo admite; no se impone automáticamente el año siguiente.
 

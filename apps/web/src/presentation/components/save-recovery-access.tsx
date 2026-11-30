@@ -1,5 +1,6 @@
 import { createContext, useContext } from "react";
 import type { CheckpointService } from "../../infrastructure/persistence/checkpoint-service";
+import { toolNames } from "../copy";
 
 export interface SaveRecoveryRequest { id: number; name: string }
 export const SaveRecoveryNavigation = createContext<{
@@ -10,7 +11,7 @@ export const SaveRecoveryNavigation = createContext<{
   returnToOrigin?: () => void;
 } | null>(null);
 
-export function SaveRecoveryAccess({suggestedName, label = "Centro de guardado y recuperación"}: {suggestedName?: string; label?: string}) {
+export function SaveRecoveryAccess({suggestedName, label = toolNames.saveRecovery}: {suggestedName?: string; label?: string}) {
   const navigation = useContext(SaveRecoveryNavigation);
   return navigation ? <button type="button" className="small-action" onClick={() => navigation.open(suggestedName)}>{label}</button> : null;
 }

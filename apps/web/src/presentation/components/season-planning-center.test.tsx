@@ -31,6 +31,6 @@ it("opens a valid source using the existing navigation callbacks",()=>{
 });
 it("opens the calendar programming center from season planning",()=>{
  const m=memory(),p=props(m);render(<SessionDraftProvider><SeasonPlanningCenter {...p}/></SessionDraftProvider>);
- fireEvent.click(screen.getByRole("button",{name:"Abrir Centro de programación de calendarios"}));
+ fireEvent.click(screen.getByRole("button",{name:"Programar calendarios"}));
  expect(p.onProgramCalendar).toHaveBeenCalledOnce();
 });

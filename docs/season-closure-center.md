@@ -1,4 +1,4 @@
-# Centro de cierre y revisión deportiva
+# Revisar y cerrar temporada
 
 ## Auditoría y arquitectura
 
@@ -6,7 +6,7 @@ No existía un estado de cierre equivalente a una revisión deportiva. `archived
 
 | Área auditada | Servicio existente y alcance |
 | --- | --- |
-| Centro de competiciones y simulación | `seasonOverview` reúne recuentos, procedencia y pendientes. Completar el calendario registrado por sí solo no acredita etapas faltantes. El simulador conserva sus alcances y confirmaciones. |
+| Competiciones y temporadas y simulación | `seasonOverview` reúne recuentos, procedencia y pendientes. Completar el calendario registrado por sí solo no acredita etapas faltantes. El simulador conserva sus alcances y confirmaciones. |
 | Calendario y programación | `isValidPlayedFixture` valida marcadores y estados operativos; `getCompetitionAlerts` detecta encuentros, detalles y calendario incompletos. Faltar un horario no invalida automáticamente una competición ya disputada. No se llama a programadores ni generadores. |
 | Finalización, tablas y campeón | `getTournamentCompletionStatus`, `getFinalStandings`, `seasonHonours` y los desempates existentes acreditan las ligas y copas soportadas. `seasonHonours` comprueba final inequívoca, recorrido de participantes y continuidad entre etapas. Formatos indeterminados siguen bloqueados. |
 | Ascensos y descensos | `getDivisionOutcome`, sus tablas regulares/zonas, `classifyPosition` y `calculateRelegationAverages` conservan sus reglas. No se deducen cantidades de movimientos por el nombre ni se mezclan sistemas de descenso mediante un algoritmo nuevo. |
@@ -40,7 +40,7 @@ La admisión continental/nacional registrada para la edición actual y las tempo
 
 Las clasificaciones hacia otra edición se muestran con destino, vía, origen, estado definitivo/provisional, conflictos y motivos pendientes. Una copa externa inconclusa puede impedir conocer un cupo, pero no invalida el título de una liga ya completa. Estas advertencias quedan en el apartado de próxima edición y no se convierten indiscriminadamente en bloqueos de cierre.
 
-La navegación a planificación requiere un cierre vigente. Abre el Centro de competiciones y su planificación existente, indicando la temporada de origen; el usuario sigue eligiendo expresamente origen, edición y participantes en ese flujo. No se crea una temporada ni un calendario al cerrar, y la planificación conserva sus bloqueos y revisión propios. No se enlazan automáticamente dos divisiones por país/año/nombre.
+La navegación a planificación requiere un cierre vigente. Abre «Competiciones y temporadas» y su planificación existente, indicando la temporada de origen; el usuario sigue eligiendo expresamente origen, edición y participantes en ese flujo. No se crea una temporada ni un calendario al cerrar, y la planificación conserva sus bloqueos y revisión propios. No se enlazan automáticamente dos divisiones por país/año/nombre.
 
 ## Confirmación, persistencia y cambios posteriores
 
@@ -64,7 +64,7 @@ Sin Web Locks se mantiene el bloqueo de escrituras existente y la lectura/export
 
 El formato y versión del respaldo siguen siendo `cancha-backup` v7. La actividad y su payload usan los campos existentes y sus validadores; los respaldos históricos sin confirmación siguen siendo legibles y se muestran sin cierre. Se conservan resultados, actividad previa y universos. Un lector antiguo que no conoce el nuevo tipo de actividad no adquiere soporte retroactivo para él.
 
-Hay accesos desde navegación general, Centro de competiciones, calendario, simulación, progresión encadenada y dashboard del universo. Se usa un único panel central y los estilos actuales, con carga diferida, foco inicial y retorno a la navegación. El selector solo contiene temporadas del alcance activo. Las advertencias ofrecen calendario, alertas/reglamentos, edición y planificación, sin ejecutar acciones deportivas durante la navegación.
+Hay accesos desde navegación general, Competiciones y temporadas, calendario, simulación, progresión encadenada y dashboard del universo. Se usa un único panel central y los estilos actuales, con carga diferida, foco inicial y retorno a la navegación. El selector solo contiene temporadas del alcance activo. Las advertencias ofrecen calendario, alertas/reglamentos, edición y planificación, sin ejecutar acciones deportivas durante la navegación.
 
 El panel vuelve a leer el repositorio al recibir cambios de almacenamiento o recuperar el foco. Una vista previa ya capturada conserva sus datos hasta cancelar o confirmar; la confirmación siempre valida nuevamente bajo el bloqueo global. Actualizar la presentación no acepta silenciosamente una instantánea obsoleta ni descarta formularios de otros flujos.
 

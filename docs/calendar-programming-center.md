@@ -1,8 +1,8 @@
-# Centro de programación de calendarios
+# Programar calendarios
 
 ## Arquitectura
 
-`CalendarProgrammingCenter` es la interfaz común del Centro de competiciones, la planificación de temporadas, el dashboard del universo y el calendario activo. Trabaja únicamente con temporadas del universo activo. `program-season-calendar.ts` prepara propuestas inmutables en memoria, revisa integridad y dependencias y las confirma mediante el repositorio existente y `saveWithActivity`; no introduce otro almacenamiento ni motor de competición.
+`CalendarProgrammingCenter` es la interfaz común de «Competiciones y temporadas», la planificación de temporadas, el dashboard del universo y el calendario activo. Trabaja únicamente con temporadas del universo activo. `program-season-calendar.ts` prepara propuestas inmutables en memoria, revisa integridad y dependencias y las confirma mediante el repositorio existente y `saveWithActivity`; no introduce otro almacenamiento ni motor de competición.
 
 La vista previa no escribe datos. La confirmación compara el torneo, las dependencias de la preparación y el universo activo con sus valores actuales, vuelve a validar el calendario y registra la operación en la actividad. Un cambio posterior a la vista previa obliga a revisarla.
 

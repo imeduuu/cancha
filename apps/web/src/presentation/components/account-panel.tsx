@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useAccount } from "../account-context";
+import { terms } from "../copy";
 
 type Mode = "login" | "register";
 
@@ -64,7 +65,7 @@ export function AccountPanel({ onClose }: { readonly onClose: () => void }) {
       <p className="account-panel-note">Tu biblioteca se guarda en tu cuenta. La de este navegador no se modifica y vuelve a aparecer al cerrar sesión.</p>
       <section aria-label="Compartir torneo">
         <h3>Enlace público de solo lectura</h3>
-        <label>ID del torneo<input value={shareTournamentId} onChange={event => setShareTournamentId(event.target.value)} /></label>
+        <label>{terms.tournamentCode}<input value={shareTournamentId} onChange={event => setShareTournamentId(event.target.value)} /></label>
         <button type="button" disabled={busy || !shareTournamentId.trim()} onClick={() => { void (async () => {
           setBusy(true); setError("");
           try { const session = await account.session(); const result = await session.request<{ createTournamentShare: string }>("mutation CreateTournamentShare($id: ID!) { createTournamentShare(tournamentId: $id) }", { id: shareTournamentId.trim() }); setShareToken(result.createTournamentShare); }

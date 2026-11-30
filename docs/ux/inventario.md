@@ -48,6 +48,17 @@ Los paneles condicionales (por ejemplo, nómina, incidencias, segunda división 
 
 En la grilla de Herramientas, los nombres propuestos se aplican a las tarjetas y a los títulos de ruta. Algunos paneles conservan títulos propios para no alterar sus flujos internos.
 
+**Estado: aplicada.** Las propuestas de esta tabla ya están en la interfaz. Los términos que se repiten entre vistas (nombres de herramientas, origen de los datos y otros rótulos) viven en `apps/web/src/presentation/copy.ts`. Usa ese glosario en vez de escribir el texto a mano. La columna «Archivo y línea» describe la ubicación anterior al cambio. Además de la tabla, se reemplazaron:
+
+- «estado operativo» por «estado del partido»;
+- «observación operativa» por «nota del partido»;
+- «certificación» y «certifica» por «confirmación oficial» y «confirma»;
+- «proveedor» por «fuente»;
+- «JSON v7» por «copia de seguridad»;
+- el resto de los nombres «Centro de …»: «Sorteos y cruces», «Decisiones deportivas» y «Planificar temporadas».
+
+Para los identificadores que no son de un torneo se usan «Código de la asociación» y «Mismo código de equipo».
+
 | Texto actual | Archivo y línea | Propuesta simple |
 |---|---|---|
 | «Centro de cierre» | `app.tsx:1339` | «Revisar y cerrar temporada» |

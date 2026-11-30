@@ -102,6 +102,7 @@ function getInitialTournamentLeg(tournament: Tournament): number {
 }
 
 import { secondDivisionKind } from "@cancha/core/domain/services/second-division-rules";
+import { toolNames } from "./copy";
 
 const SeasonPreparationPanel = lazy(() => import("./components/season-preparation-panel").then(module => ({ default: module.SeasonPreparationPanel })));
 const ChampionCards = lazy(() => import("./components/champion-card").then(module => ({ default: module.ChampionCards })));
@@ -220,42 +221,42 @@ const tournamentToolGroups = [
   {
     name: "Calendario",
     tools: [
-      {name: "Ver calendario", description: "Consulta fechas, partidos y resultados.", route: "calendario"},
-      {name: "Programar calendario", description: "Organiza fechas y horarios antes de confirmar.", route: "programacion"},
-      {name: "Pendientes de la temporada", description: "Revisa avisos y asuntos que necesitan atención.", route: "pendientes"},
+      {name: toolNames.calendar, description: "Consulta fechas, partidos y resultados.", route: "calendario"},
+      {name: toolNames.programCalendar, description: "Organiza fechas y horarios antes de confirmar.", route: "programacion"},
+      {name: toolNames.pending, description: "Revisa avisos y asuntos que necesitan atención.", route: "pendientes"},
     ],
   },
   {
     name: "Reglas y decisiones",
     tools: [
-      {name: "Decisiones deportivas", description: "Revisa decisiones pendientes y sus efectos en la temporada.", route: "decisiones"},
-      {name: "Revisar reglamentos", description: "Consulta las reglas del partido y los criterios de desempate.", route: "reglamentos"},
-      {name: "Incidencias de fuentes", description: "Consulta correcciones documentadas para partidos importados.", route: "incidencias"},
-      {name: "Asociaciones y afiliaciones", description: "Registra y revisa asociaciones de clubes.", route: "asociaciones"},
+      {name: toolNames.decisions, description: "Revisa decisiones pendientes y sus efectos en la temporada.", route: "decisiones"},
+      {name: toolNames.regulations, description: "Consulta las reglas del partido y los criterios de desempate.", route: "reglamentos"},
+      {name: toolNames.sourceIncidents, description: "Consulta correcciones documentadas para partidos importados.", route: "incidencias"},
+      {name: toolNames.associations, description: "Registra y revisa asociaciones de clubes.", route: "asociaciones"},
     ],
   },
   {
-    name: "Sorteos y cruces",
+    name: toolNames.draws,
     tools: [
-      {name: "Sorteos y cruces", description: "Revisa sorteos, grupos y cuadros de eliminación.", route: "sorteos"},
+      {name: toolNames.draws, description: "Revisa sorteos, grupos y cuadros de eliminación.", route: "sorteos"},
     ],
   },
   {
     name: "Historia y archivo",
     tools: [
-      {name: "Archivo histórico", description: "Consulta temporadas anteriores y sus antecedentes.", route: "archivo"},
-      {name: "Historial de actividad", description: "Revisa los cambios registrados en esta temporada.", route: "actividad"},
+      {name: toolNames.archive, description: "Consulta temporadas anteriores y sus antecedentes.", route: "archivo"},
+      {name: toolNames.activity, description: "Revisa los cambios registrados en esta temporada.", route: "actividad"},
     ],
   },
   {
     name: "Cierre de temporada",
     tools: [
-      {name: "Cerrar temporada", description: "Revisa resultados y condiciones antes de confirmar el cierre.", route: "cierre"},
-      {name: "Simular temporadas", description: "Prepara y revisa una simulación antes de aplicarla.", route: "simulacion"},
+      {name: toolNames.closeSeason, description: "Revisa resultados y condiciones antes de confirmar el cierre.", route: "cierre"},
+      {name: toolNames.simulation, description: "Prepara y revisa una simulación antes de aplicarla.", route: "simulacion"},
     ],
   },
   {
-    name: "Diagnóstico de datos",
+    name: toolNames.diagnostics,
     tools: [
       {name: "Revisar datos", description: "Comprueba la coherencia de los datos de este torneo.", route: "diagnostico"},
     ],
@@ -891,11 +892,11 @@ function Application({ libraryBackend }: AppProps) {
       );
       setTournament(updatedTournament);
       setSavedTournaments(repository.findAll());
-      setFeedback(`Estado operativo actualizado a ${getOperationalStatusLabel(status)}. Los datos deportivos se conservaron.`);
+      setFeedback(`Estado del partido actualizado a ${getOperationalStatusLabel(status)}. Los datos deportivos se conservaron.`);
       setPersistenceStatus("saved");
       return true;
     } catch (error) {
-      setFeedback(error instanceof Error ? error.message : "No se pudo actualizar el estado operativo.");
+      setFeedback(error instanceof Error ? error.message : "No se pudo actualizar el estado del partido.");
       setPersistenceStatus("error");
       return false;
     }
@@ -1403,7 +1404,7 @@ function Application({ libraryBackend }: AppProps) {
           : parts[0] === "torneos" && parts[1]
             ? ({ resumen: "Resumen", partidos: "Partidos", tabla: "Tabla", estadisticas: "Estadísticas", plantel: "Plantel", herramientas: "Herramientas" } as Record<string, string>)[parts[2] ?? ""] ?? "Resumen"
             : "Mis torneos";
-    const toolTitles: Record<string, string> = { calendario: "Ver calendario", programacion: "Programar calendario", pendientes: "Pendientes de la temporada", actividad: "Historial de actividad", decisiones: "Decisiones deportivas", reglamentos: "Revisar reglamentos", sorteos: "Sorteos y cruces", incidencias: "Incidencias de fuentes", asociaciones: "Asociaciones y afiliaciones", archivo: "Archivo histórico", cierre: "Cerrar temporada", simulacion: "Simular temporadas", diagnostico: "Diagnóstico de datos", planificacion: "Planificación", "clasificacion-internacional": "Clasificación internacional" };
+    const toolTitles: Record<string, string> = { calendario: toolNames.calendar, programacion: toolNames.programCalendar, pendientes: toolNames.pending, actividad: toolNames.activity, decisiones: toolNames.decisions, reglamentos: toolNames.regulations, sorteos: toolNames.draws, incidencias: toolNames.sourceIncidents, asociaciones: toolNames.associations, archivo: toolNames.archive, cierre: toolNames.closeSeason, simulacion: toolNames.simulation, diagnostico: toolNames.diagnostics, planificacion: "Planificación", "clasificacion-internacional": "Clasificación internacional" };
     const title = parts[2] === "herramientas" ? toolTitles[parts[3] ?? ""] ?? defaultTitle : defaultTitle;
     return { parts, title };
   }, [pathname]);
@@ -1569,7 +1570,7 @@ function Application({ libraryBackend }: AppProps) {
           onRules={selected=>{setDecisionsOpen(false);if(openTournament(selected)){setAlertsView(true);setProgrammingView(false);}}}
           onDraw={openDraws} onSimulation={selected=>{setDecisionsOpen(false);setSimulationTargetId(selected.id);setSimulationCenterOpen(true);}}
           onClosure={openClosure} onPlanning={selected=>archiveFlow("planning",selected)} onQualification={selected=>archiveFlow("qualification",selected)}
-        /></DeferredPanel> : drawOpen ? <DeferredPanel fallback={<p role="status">Cargando centro de sorteos...</p>}><DrawAndBracketCenter
+        /></DeferredPanel> : drawOpen ? <DeferredPanel fallback={<p role="status">Cargando sorteos y cruces...</p>}><DrawAndBracketCenter
           key={`${universeLibrary.activeUniverseId}:${drawTargetId}:${affiliationRequest?.request ?? 0}`} affiliationRequest={affiliationRequest} repository={scopedRepository} universeId={universeLibrary.activeUniverseId}
           universeName={universeLibrary.universes.find(u=>u.id===universeLibrary.activeUniverseId)?.name ?? "Biblioteca anterior"}
           initialTournamentId={drawTargetId} getUniverseId={()=>repository.getSportsUniverseLibrary().activeUniverseId}
@@ -1740,7 +1741,7 @@ function Application({ libraryBackend }: AppProps) {
                     onClick={toggleCalendarView}
                     type="button"
                   >
-                    {calendarView ? "Volver al resumen" : "Centro de calendario"}
+                    {calendarView ? "Volver al resumen" : toolNames.calendar}
                   </button>}
                   {!alertsView && <button className="small-action" type="button"
                     aria-pressed={programmingView}
@@ -1751,7 +1752,7 @@ function Application({ libraryBackend }: AppProps) {
                       setCalendarView(false);
                       setAlertsView(false);
                     }}>
-                    {programmingView ? "Cerrar programación" : "Programar calendario"}
+                    {programmingView ? "Cerrar programación" : toolNames.programCalendar}
                   </button>}
                   {canGenerateSeasonCalendar(tournament) && <button className="small-action primary-library-action" type="button"
                     onClick={() => { void runWrite(handleGenerateSeasonCalendar).catch(() => {}); }}>
@@ -1767,14 +1768,14 @@ function Application({ libraryBackend }: AppProps) {
                     }}
                     type="button"
                   >
-                    {alertsView ? "Volver al torneo" : "Centro de alertas"}
+                    {alertsView ? "Volver al torneo" : toolNames.pending}
                   </button>
                   <button
                     className="small-action"
                     type="button"
                     onClick={() => { navigate(tournamentPath(tournament.id, "herramientas/actividad")); setActivityFocus({ tournamentId: tournament.id }); }}
                   >
-                    Historial de actividad
+                    {toolNames.activity}
                   </button>
                 </div>
               </div>

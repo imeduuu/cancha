@@ -7,7 +7,7 @@ import type { SourceIncident, SourceCorrection } from "@cancha/core/domain/entit
 
 const statusLabels: Record<SourceIncident["status"], string> = {
   pending: "Pendiente", provisional: "Provisional", verified: "Verificado por el usuario",
-  stale: "Inactiva: cambió la fuente", "provider-corrected": "Corregida por el proveedor", revoked: "Revocada",
+  stale: "Inactiva: cambió la fuente", "provider-corrected": "Corregida por la fuente", revoked: "Revocada",
 };
 
 function IncidentReview({ incident, repository, onChange }: {
@@ -75,7 +75,7 @@ function IncidentReview({ incident, repository, onChange }: {
       <label>Motivo de la revisión<input required value={note} onChange={e => { setNote(e.target.value); setConfirmed(false); }} /></label>
       <label><input type="checkbox" checked={verified} onChange={e => { setVerified(e.target.checked); setConfirmed(false); }} />He contrastado estos valores con una fuente documental confiable</label>
       <label><input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)} />Confirmo expresamente esta corrección y su alcance a esta competición y temporada</label>
-      <p>Sin verificación manual se guarda como provisional y no se aplica. Cancha no descarga ni certifica el documento.</p>
+      <p>Sin verificación manual se guarda como provisional y no se aplica. Cancha no descarga ni confirma el documento.</p>
       <button type="submit">Registrar revisión</button>
       <button type="button" onClick={async () => {
         try { await runWrite(() => {
@@ -94,7 +94,7 @@ export function SourceIncidentsPanel({ repository, onActivityChanged }: { reposi
   catch (error) { return <p role="alert">No se pueden leer las incidencias: {String(error)}</p>; }
   return <section aria-label="Incidencias de fuentes externas">
     <h3>Incidencias de fuentes externas</h3>
-    <p>Las incidencias automáticas y sus revisiones se conservan en el historial y en el respaldo de la biblioteca JSON v7.
+    <p>Las incidencias automáticas y sus revisiones se conservan en el historial y en la copia de seguridad.
       Registrar una corrección no modifica los torneos guardados. La próxima importación conserva sus modos de confirmación.</p>
     {!incidents.length && <p>No hay incidencias registradas.</p>}
     {incidents.map(incident => <IncidentReview key={incident.id} incident={incident} repository={repository} onChange={() => { refresh(n => n + 1); onActivityChanged?.(); }} />)}

@@ -33,7 +33,7 @@ it("opens from the existing club history with the selected identity",async()=>{
 it("labels local scenarios inside evolution charts even without an opened season card",()=>{
  const events:ActivityEvent[]=[a,b].map(t=>({id:"sim-"+t.id,tournamentId:t.id,tournamentName:t.name,occurredAt:t.createdAt,action:"matches-simulated",summary:"Synthetic simulation"}));
  render(<ClubPerformancePanel {...props} activity={events}/>);fireEvent.change(screen.getByLabelText("Competición para rendimiento"),{target:{value:a.competitionId}});screen.getAllByRole("checkbox").forEach(box=>fireEvent.click(box));
- expect(within(screen.getByRole("region",{name:"Evolución entre temporadas"})).getAllByText(/Escenario local, editado o simulado/).length).toBeGreaterThan(0);
+ expect(within(screen.getByRole("region",{name:"Evolución entre temporadas"})).getAllByText(/Datos creados o modificados aquí/).length).toBeGreaterThan(0);
 });
 
 it("distinguishes equal club names in comparison series with their registered IDs",()=>{

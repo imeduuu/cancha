@@ -1,6 +1,6 @@
 # Progresión encadenada de temporadas
 
-El Centro de competiciones y temporadas incluye el asistente de progresión.
+«Competiciones y temporadas» incluye el asistente de progresión.
 Selecciona IDs concretos de temporadas (incluidas archivadas). La selección se
 conserva en la sesión de interfaz; no modifica JSON v7 ni los respaldos.
 Las temporadas consultadas pertenecen al universo activo (o a la biblioteca
@@ -18,7 +18,7 @@ selección del usuario; Bloqueada señala datos previos insuficientes.
 Las dependencias se extraen de seasonOrigins (incluido el historial antiguo),
 fuentes de campeones internacionales, planes continentales y criterios y
 revisiones de admisión nacional. No se enlazan divisiones por nombre o año.
-Una pareja futura se elige explícitamente en el Centro de planificación.
+Una pareja futura se elige explícitamente en «Planificar temporadas».
 Las referencias ausentes siguen visibles; seleccionar dos competiciones no
 crea una relación deportiva. Las temporadas pueden avanzar por separado.
 

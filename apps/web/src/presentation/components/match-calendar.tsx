@@ -10,6 +10,7 @@ import { isValidPlayedFixture } from "@cancha/core/domain/services/tournament-st
 import { getOperationalMatchStatus, getOperationalStatusLabel } from "@cancha/core/domain/services/match-operational-status";
 import type { FixtureListProps } from "./fixture-list";
 import { FixtureList } from "./fixture-list";
+import { toolNames } from "../copy";
 
 type FixtureStatus = "pending" | "played" | "invalid";
 type CalendarStatusFilter = FixtureStatus | OperationalMatchStatus | "";
@@ -188,7 +189,7 @@ export function MatchCalendar({
           <p>Fechas y horas son locales y no se convierten entre zonas horarias.</p>
         </div>
         <div className="preview-topline-actions">
-          {onOpenProgramming && <button className="small-action" onClick={onOpenProgramming} type="button">Programar calendario</button>}
+          {onOpenProgramming && <button className="small-action" onClick={onOpenProgramming} type="button">{toolNames.programCalendar}</button>}
           <button className="small-action" onClick={onBack} type="button">Volver al torneo</button>
         </div>
       </div>

@@ -115,7 +115,7 @@ test("rutas de torneo admiten apertura directa y navegación Atrás/Adelante", a
   await expect.poll(() => page.evaluate(() => (document.activeElement as HTMLElement | null)?.tagName)).toBe("H1");
   await expect(page.locator("main.page-shell")).toHaveAttribute("aria-busy","false");
 
-  await page.getByRole("button", { name: "Centro de alertas", exact: true }).dispatchEvent("click");
+  await page.getByRole("button", { name: "Pendientes de la temporada", exact: true }).dispatchEvent("click");
   await expect(page).toHaveURL(new RegExp(`/torneos/${tournament.id}/herramientas/pendientes$`));
   await expect(page).toHaveTitle("Pendientes de la temporada · Cancha");
   await page.goBack();
@@ -210,7 +210,7 @@ test("centro de simulación exige revisión y confirmación antes de guardar", a
   await page.getByRole("article", {name: "Simular temporadas", exact: true})
     .getByRole("button", {name: "Abrir", exact: true}).click();
 
-  const center = page.getByRole("region", {name: "Centro de simulación de temporadas", exact: true});
+  const center = page.getByRole("region", {name: "Simular temporadas", exact: true});
   expect((await saved(page))[0].matchdays.flatMap(d => d.fixtures).every(f => !f.result)).toBe(true);
   await center.getByRole("combobox", {name: "Alcance", exact: true}).selectOption("0");
   await center.getByRole("button", {name: "Revisar simulación", exact: true}).click();
@@ -383,7 +383,7 @@ test("borradores entre resumen, calendario y biblioteca; separación y recarga r
   await seed(page, [a, b]); await openFixtureDetails(game(page)); await game(page).getByRole("spinbutton").nth(0).fill("7");
   await closeFixtureDetails(page);
   await expect(page.locator(".fixture-detail-panel:visible")).toHaveCount(0);
-  await page.getByRole("button", { name: "Centro de calendario", exact: true }).click();
+  await page.getByRole("button", { name: "Ver calendario", exact: true }).click();
   const calendar = page.getByRole("region", { name: `Calendario de ${a.name}` });
   await expect(calendar).toBeVisible();
   await layout(page, info, "calendar");
@@ -405,9 +405,9 @@ test("borradores entre resumen, calendario y biblioteca; separación y recarga r
 
 test("descarga y restauración JSON v7, confirmación nativa y teclado", async ({ page }, info) => {
   const original = league(); await seed(page, [original]); await library(page);
-  await page.getByRole("button", { name: "Centro de guardado y recuperación", exact: true }).click();
-  const center = page.getByRole("region", { name: "Centro de guardado y recuperación", exact: true });
-  await expect(center.getByText("JSON v7 · cancha-backup")).toBeVisible();
+  await page.getByRole("button", { name: "Copias y recuperación", exact: true }).click();
+  const center = page.getByRole("region", { name: "Copias y recuperación", exact: true });
+  await expect(center.getByText("Copia de seguridad de Cancha (.json)")).toBeVisible();
   await expect(center.getByText("Respaldo por universo", { exact: true })).toBeVisible();
   const downloadEvent = page.waitForEvent("download");
   await center.getByRole("button", { name: "Descargar respaldo completo", exact: true }).click();
@@ -460,7 +460,7 @@ test("copas nacionales de ida y vuelta y partido único", async ({ page }, info)
     await expect(game(page)).toBeVisible(); await simulateFixture(game(page));
     await openFixtureDetails(game(page));
     await closeFixtureDetails(page);
-    await page.getByRole("button", { name: "Centro de calendario", exact: true }).click();
+    await page.getByRole("button", { name: "Ver calendario", exact: true }).click();
     await expect(page.getByRole("region", { name: `Calendario de ${cup.name}` })).toBeVisible();
     await layout(page, info, `national-cup-${kind}`);
   }
@@ -522,7 +522,7 @@ test("carga lenta del calendario presenta su estado y conserva las ediciones", a
   let release!: () => void; const gate = new Promise<void>(resolve => { release = resolve; });
   await page.route("**/match-calendar-*.js", async route => { await gate; await route.continue(); });
   try {
-    await page.getByRole("button", { name: "Centro de calendario", exact: true }).click();
+    await page.getByRole("button", { name: "Ver calendario", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "Cargando calendario" })).toBeVisible();
   } finally { release(); }
   await expect(page.getByRole("region", { name: "Calendario de Liga de navegador" })).toBeVisible();
@@ -565,8 +565,8 @@ test("fallo HTTP de un chunk aísla el panel y permite recuperar con las accione
 test("confirmaciones con nombres largos y ventana baja permiten alcanzar sus acciones", async ({ page }, info) => {
   await page.setViewportSize({ width: 667, height: 375 });
   await seed(page, [league()]); await library(page);
-  await page.getByRole("button", { name: "Centro de guardado y recuperación", exact: true }).click();
-  const center = page.getByRole("region", { name: "Centro de guardado y recuperación", exact: true });
+  await page.getByRole("button", { name: "Copias y recuperación", exact: true }).click();
+  const center = page.getByRole("region", { name: "Copias y recuperación", exact: true });
   const downloadEvent = page.waitForEvent("download");
   await center.getByRole("button", { name: "Descargar respaldo completo", exact: true }).click();
   const download = await downloadEvent; const bytes = await readFile((await download.path())!);
@@ -633,12 +633,12 @@ test("centro de competiciones conserva temporadas y navega con diseño adaptable
   await openFixtureDetails(game(page));
   await game(page).getByRole("spinbutton").nth(0).fill("8");
   await library(page);
-  await page.getByRole("button", { name: "Centro de competiciones y temporadas", exact: true }).click();
+  await page.getByRole("button", { name: "Competiciones y temporadas", exact: true }).click();
   await page.getByLabel("País o confederación").selectOption("Brasil");
   await page.getByLabel("Competición guardada").selectOption("brasileirao-serie-a");
-  const center = page.getByRole("region", { name: "Centro de competiciones y temporadas" });
+  const center = page.getByRole("region", { name: "Competiciones y temporadas" });
   await expect(center.getByRole("article")).toHaveCount(2);
-  await expect(center.getByText("Planificación · escenario local", { exact: true })).toBeVisible();
+  await expect(center.getByText("Planificación · datos creados aquí", { exact: true })).toBeVisible();
   await center.getByRole("article").first().scrollIntoViewIfNeeded();
   await layout(page, info, "competition-center");
   await center.getByRole("article", { name: "Temporada 2027: Planificación 2027" }).getByRole("button", { name: "Abrir temporada", exact: true }).click();
@@ -652,7 +652,7 @@ test("centro de competiciones conserva temporadas y navega con diseño adaptable
 
 test("clasificación internacional documentada desde el centro conserva trazabilidad y resultados", async ({ page }, info) => {
   const national=continentalLeague(); await seed(page,[national]); await library(page);
-  await page.getByRole("button",{name:"Centro de competiciones y temporadas",exact:true}).click();
+  await page.getByRole("button",{name:"Competiciones y temporadas",exact:true}).click();
   await page.getByLabel("Competición guardada").selectOption(national.competitionId!);
   await page.getByText("Clasificación internacional y ediciones continentales",{exact:true}).click();
   const panel=page.getByRole("region",{name:`Clasificación internacional de ${national.name}`});
@@ -681,7 +681,7 @@ test("historial de clubes desde el centro conserva borradores y separa identidad
  const first=continentalLeague(),second={...first,id:"club-history-next",season:2027,name:"Liga histórica 2027",competitionRules:{...first.competitionRules!,season:2027}};
  const homonym=continentalLeague("homonym-2026");await seed(page,[first,second,homonym]);
  await openFixtureDetails(game(page));await game(page).getByRole("spinbutton").nth(0).fill("7");await library(page);
- await page.getByRole("button",{name:"Centro de competiciones y temporadas",exact:true}).click();
+ await page.getByRole("button",{name:"Competiciones y temporadas",exact:true}).click();
  await page.getByRole("button",{name:"Historial deportivo de clubes",exact:true}).click();
  const history=page.getByRole("region",{name:"Historial deportivo de clubes"});
  const selector=history.getByRole("combobox",{name:"Club registrado",exact:true});
@@ -708,7 +708,7 @@ test("historial de clubes desde el centro conserva borradores y separa identidad
 test("palmarés y récords históricos conservan alcances y respaldos",async({page},info)=>{
  const first=continentalLeague(),second={...first,id:"honours-next",season:2027,name:"Liga histórica 2027",competitionRules:{...first.competitionRules!,season:2027}};
  await seed(page,[first,second]);await library(page);
- await page.getByRole("button",{name:"Centro de competiciones y temporadas",exact:true}).click();
+ await page.getByRole("button",{name:"Competiciones y temporadas",exact:true}).click();
  await page.getByRole("button",{name:"Palmarés y récords históricos",exact:true}).click();
  const panel=page.getByRole("region",{name:"Clasificaciones históricas",exact:true});
  await panel.getByLabel("Competición para récords").selectOption(first.competitionId!);
@@ -734,7 +734,7 @@ test("palmarés y récords históricos conservan alcances y respaldos",async({pa
 test("H2H desde centro, perfil y calendario conserva filtros y marcadores",async({page},info)=>{
  const t=continentalLeague();await seed(page,[t]);
  await openFixtureDetails(game(page));await game(page).getByRole("spinbutton").nth(0).fill("7");await library(page);
- await page.getByRole("button",{name:"Centro de competiciones y temporadas",exact:true}).click();
+ await page.getByRole("button",{name:"Competiciones y temporadas",exact:true}).click();
  await page.getByRole("button",{name:"Enfrentamientos directos (H2H)",exact:true}).click();
  const panel=page.getByRole("region",{name:"Enfrentamientos directos (H2H) · Centro",exact:true});
  const a=panel.getByRole("combobox",{name:"Club A",exact:true}),b=panel.getByRole("combobox",{name:"Club B",exact:true});
@@ -759,7 +759,7 @@ test("H2H desde centro, perfil y calendario conserva filtros y marcadores",async
 test("rendimiento de clubes grafica temporadas y compara actuación general sin perder borradores",async({page},info)=>{
  const t=continentalLeague(),next={...t,id:"performance-next",season:2027,name:"Liga de prueba 2027",competitionRules:{...t.competitionRules!,season:2027}};
  await seed(page,[t,next]);await openFixtureDetails(game(page));await game(page).getByRole("spinbutton").nth(0).fill("7");await library(page);
- await page.getByRole("button",{name:"Centro de competiciones y temporadas",exact:true}).click();await page.getByRole("button",{name:"Rendimiento deportivo de clubes",exact:true}).click();
+ await page.getByRole("button",{name:"Competiciones y temporadas",exact:true}).click();await page.getByRole("button",{name:"Rendimiento deportivo de clubes",exact:true}).click();
  const panel=page.getByRole("region",{name:"Rendimiento deportivo · Centro",exact:true});
  const club=panel.getByRole("combobox",{name:"Club para rendimiento",exact:true});await club.selectOption((await club.getByRole("option").filter({hasText:`Alfa · ID ${t.teams[0].id}`}).getAttribute("value"))!);
  await panel.getByRole("combobox",{name:"Competición para rendimiento",exact:true}).selectOption(t.competitionId!);
@@ -784,8 +784,8 @@ test("rendimiento de clubes grafica temporadas y compara actuación general sin 
 
 test("centro de planificación revisa nóminas locales sin escribir hasta confirmar",async({page},info)=>{
  const t=continentalLeague();await seed(page,[t]);await openFixtureDetails(game(page));await game(page).getByRole("spinbutton").nth(0).fill("7");await library(page);
- await page.getByRole("button",{name:"Centro de competiciones y temporadas",exact:true}).click();await page.getByRole("button",{name:"Planificación de temporadas",exact:true}).click();
- const panel=page.getByRole("region",{name:"Centro de planificación de temporadas",exact:true});
+ await page.getByRole("button",{name:"Competiciones y temporadas",exact:true}).click();await page.getByRole("button",{name:"Planificación de temporadas",exact:true}).click();
+ const panel=page.getByRole("region",{name:"Planificar temporadas",exact:true});
  await panel.getByRole("combobox",{name:"Competición de planificación",exact:true}).selectOption(t.competitionId!);await panel.getByRole("combobox",{name:"Temporada de origen de planificación",exact:true}).selectOption(t.id);await panel.getByRole("spinbutton",{name:"Año o edición de destino",exact:true}).fill("2028");await panel.getByRole("checkbox",{name:/Propongo expresamente/}).check();
  await expect(panel.getByRole("region",{name:"Vista previa de temporada"}).getByText(/4 participantes seleccionados/)).toBeVisible();expect(await saved(page)).toHaveLength(1);
  await panel.getByRole("button",{name:`Abrir origen: ${t.name}`,exact:true}).first().click();await openFixtureDetails(game(page));await expect(game(page).getByRole("spinbutton").nth(0)).toHaveValue("7");await library(page);await expect(panel.getByRole("spinbutton",{name:"Año o edición de destino",exact:true})).toHaveValue("2028");
@@ -796,7 +796,7 @@ test("centro de planificación revisa nóminas locales sin escribir hasta confir
 });
 
 test("centro de planificación continental revalida dependencias antes de escribir",async({page},info)=>{
- const t=continentalLeague();await seed(page,[t]);await library(page);await page.getByRole("button",{name:"Centro de competiciones y temporadas",exact:true}).click();await page.getByRole("button",{name:"Planificación de temporadas",exact:true}).click();const panel=page.getByRole("region",{name:"Centro de planificación de temporadas",exact:true});
+ const t=continentalLeague();await seed(page,[t]);await library(page);await page.getByRole("button",{name:"Competiciones y temporadas",exact:true}).click();await page.getByRole("button",{name:"Planificación de temporadas",exact:true}).click();const panel=page.getByRole("region",{name:"Planificar temporadas",exact:true});
  await panel.getByRole("combobox",{name:"Competición de planificación",exact:true}).selectOption(t.competitionId!);await panel.getByRole("combobox",{name:"Temporada de origen de planificación",exact:true}).selectOption(t.id);await panel.getByRole("combobox",{name:"Flujo existente de preparación",exact:true}).selectOption("continental");await panel.getByRole("spinbutton",{name:"Año o edición de destino",exact:true}).fill("2027");await panel.getByRole("spinbutton",{name:"Temporada nacional de clasificación",exact:true}).fill("2026");await panel.getByLabel("Referencia documental HTTPS de la edición").fill("https://www.conmebol.com/documento-sintetico");await panel.getByLabel("Decisión documental y relación de ediciones").fill("Planificación sintética de prueba, sin carácter oficial. Relación 2026 a edición 2027.");await panel.getByRole("group",{name:"Seleccionar clasificados para la revisión existente",exact:true}).getByRole("checkbox").check();
  await panel.getByRole("region",{name:"Vista previa de temporada"}).scrollIntoViewIfNeeded();await layout(page,info,"season-planning-continental");await panel.getByRole("button",{name:"Revisar planificación y continuar",exact:true}).click();expect(await saved(page)).toHaveLength(1);await page.getByRole("button",{name:"Confirmar preparación",exact:true}).click();await expect(panel.getByRole("status")).toContainText("Planificación guardada");
  const data=await saved(page),cup=data.find(s=>s.competitionId==="conmebol-libertadores")!;expect(cup.teams.map(t=>t.name)).toEqual(["Alfa"]);expect(cup.matchdays).toEqual([]);expect(cup.continentalPlans).toHaveLength(1);
@@ -807,13 +807,13 @@ test("centro de planificación continental revalida dependencias antes de escrib
 
 test("centro de planificación coordina las dos divisiones mediante el caso existente",async({page},info)=>{
  const lowerSource=advanceSecondDivision(divisionFixture("brasil"));let randomSeed=42;const random=()=>{randomSeed=(Math.imul(1664525,randomSeed)+1013904223)>>>0;return randomSeed/4294967296;};
- const lower=simulateChampionship(lowerSource,"pendingOnly",{findAll:()=>[lowerSource],save(){},saveWithActivity(){}},random).tournament,upper=brazilUpper();await seed(page,[lower,upper]);await library(page);await page.getByRole("button",{name:"Centro de competiciones y temporadas",exact:true}).click();await page.getByRole("button",{name:"Planificación de temporadas",exact:true}).click();const panel=page.getByRole("region",{name:"Centro de planificación de temporadas",exact:true});
+ const lower=simulateChampionship(lowerSource,"pendingOnly",{findAll:()=>[lowerSource],save(){},saveWithActivity(){}},random).tournament,upper=brazilUpper();await seed(page,[lower,upper]);await library(page);await page.getByRole("button",{name:"Competiciones y temporadas",exact:true}).click();await page.getByRole("button",{name:"Planificación de temporadas",exact:true}).click();const panel=page.getByRole("region",{name:"Planificar temporadas",exact:true});
  await panel.getByRole("combobox",{name:"Competición de planificación",exact:true}).selectOption("brasileirao-serie-b");await panel.getByRole("combobox",{name:"Temporada de origen de planificación",exact:true}).selectOption(lower.id);await panel.getByRole("spinbutton",{name:"Año o edición de destino",exact:true}).fill("2027");await panel.getByRole("combobox",{name:"Flujo existente de preparación",exact:true}).selectOption("divisions");await panel.getByRole("combobox",{name:"Otra división elegida expresamente",exact:true}).selectOption(upper.id);await panel.getByLabel("Ascendidos inferiores aportados (uno por línea)").fill("Aportado 1\nAportado 2\nAportado 3\nAportado 4");await panel.getByLabel("Referencia HTTPS de los ascendidos inferiores").fill("https://www.cbf.com.br/ascensos-sinteticos");
  await expect(panel.getByRole("region",{name:"Vista previa de temporada"}).getByText(/40 participantes seleccionados/)).toBeVisible();await panel.getByRole("region",{name:"Vista previa de temporada"}).scrollIntoViewIfNeeded();await layout(page,info,"season-planning-divisions");await panel.getByRole("button",{name:"Revisar planificación y continuar",exact:true}).click();expect(await saved(page)).toHaveLength(2);await page.getByRole("button",{name:"Confirmar preparación",exact:true}).click();await expect(panel.getByRole("status")).toContainText("Planificación guardada");const data=await saved(page),future=data.filter(t=>t.season===2027);expect(future).toHaveLength(2);expect(future.every(t=>t.teams.length===20 && t.matchdays.length===0)).toBe(true);expect(data.find(t=>t.id===upper.id)?.matchdays).toEqual(upper.matchdays);expect(data.find(t=>t.id===lower.id)?.matchdays).toEqual(lower.matchdays);
 });
 
 test("copa nacional documenta admisión y prepara una edición sin reemplazos",async({page},info)=>{
- const {cup,league}=cupPlanningFixture();await seed(page,[cup,league]);await library(page);await page.getByRole("button",{name:"Centro de competiciones y temporadas",exact:true}).click();await page.getByRole("button",{name:"Planificación de temporadas",exact:true}).click();const panel=page.getByRole("region",{name:"Centro de planificación de temporadas",exact:true});
+ const {cup,league}=cupPlanningFixture();await seed(page,[cup,league]);await library(page);await page.getByRole("button",{name:"Competiciones y temporadas",exact:true}).click();await page.getByRole("button",{name:"Planificación de temporadas",exact:true}).click();const panel=page.getByRole("region",{name:"Planificar temporadas",exact:true});
  await panel.getByRole("combobox",{name:"Competición de planificación",exact:true}).selectOption(cup.competitionId);await panel.getByRole("combobox",{name:"Temporada de origen de planificación",exact:true}).selectOption(cup.id);await panel.getByRole("spinbutton",{name:"Año o edición de destino",exact:true}).fill("2027");await panel.getByRole("combobox",{name:"Flujo existente de preparación",exact:true}).selectOption("national-cup");await expect(panel.getByRole("button",{name:"Revisar planificación y continuar",exact:true})).toBeDisabled();
  await panel.getByText("Registrar reglamento de admisión para esta edición",{exact:true}).click();const editor=panel.getByRole("region",{name:"Registro de admisión de copa nacional",exact:true});await editor.getByRole("combobox",{name:"Verificación del reglamento de admisión",exact:true}).selectOption("verified");await editor.getByRole("textbox",{name:"Fuente HTTPS del reglamento de admisión",exact:true}).fill("https://www.afa.com.ar/documento-sintetico");await editor.getByRole("textbox",{name:"Decisión documental de admisión",exact:true}).fill("Solo pruebas: la nómina de la división está prevista expresamente para esta edición.");await editor.getByRole("spinbutton",{name:"Cantidad total de participantes documentada",exact:true}).fill("4");
  await panel.getByRole("button",{name:`Abrir origen: ${cup.name}`,exact:true}).first().click();await library(page);await expect(panel).toBeVisible();if(!await editor.isVisible())await panel.getByText("Registrar reglamento de admisión para esta edición",{exact:true}).click();await expect(editor.getByRole("textbox",{name:"Decisión documental de admisión",exact:true})).toHaveValue(/Solo pruebas/);
@@ -825,7 +825,7 @@ test("copa nacional documenta admisión y prepara una edición sin reemplazos",a
 
 test("asistente de progresión consulta sin simular y navega al calendario",async({page})=>{
  const t=continentalLeague();await seed(page,[t]);await library(page);
- await page.getByRole("button",{name:"Centro de competiciones y temporadas",exact:true}).click();
+ await page.getByRole("button",{name:"Competiciones y temporadas",exact:true}).click();
  await page.getByText("Asistente de progresión de temporadas",{exact:true}).click();
  const panel=page.getByRole("region",{name:"Progresión encadenada de temporadas",exact:true});
  await panel.getByRole("checkbox").check();
@@ -850,7 +850,7 @@ async function checkpointRecords(page: Page): Promise<SaveCheckpoint[]> {
 }
 async function checkpointPanel(page: Page) {
   await library(page);
-  await page.getByRole("button", {name: "Centro de guardado y recuperación", exact: true}).click();
+  await page.getByRole("button", {name: "Copias y recuperación", exact: true}).click();
   const panel = page.getByRole("region", {name: "Puntos de control manuales", exact: true});
   await expect(panel.getByText("Leyendo puntos guardados…")).toHaveCount(0);
   return panel;
@@ -913,7 +913,7 @@ test("puntos de control: simulación conserva contexto y rechaza contenido corru
   const t: Tournament = {...league(), format: "round-robin", competitionRules: {season: 2026, verification: {standings: "verified", placements: "verified"}}};
   await seed(page, [t]);await openTools(page);
   await page.getByRole("button", {name: "Simular temporadas", exact: true}).click();
-  const simulation = page.getByRole("region", {name: "Centro de simulación de temporadas", exact: true});
+  const simulation = page.getByRole("region", {name: "Simular temporadas", exact: true});
   await simulation.getByRole("combobox", {name: "Alcance", exact: true}).selectOption("0");await simulation.getByRole("button", {name: "Revisar simulación", exact: true}).click();
   await simulation.getByRole("button", {name: "Crear punto de control antes de simular", exact: true}).click();
   const panel = page.getByRole("region", {name: "Puntos de control manuales", exact: true});
@@ -1061,7 +1061,7 @@ async function openTools(page:Page){
 async function closureCenter(page: Page) {
   await openTools(page);
   await page.getByRole("article",{name:"Cerrar temporada",exact:true}).getByRole("button",{name:"Abrir",exact:true}).click();
-  const center=page.getByRole("region",{name:"Centro de cierre de temporadas",exact:true});await expect(center).toBeVisible();return center;
+  const center=page.getByRole("region",{name:"Revisar y cerrar temporada",exact:true});await expect(center).toBeVisible();return center;
 }
 test("cierre deportivo: revisión, confirmación, planificación y modificación posterior",async({page},info)=>{
   const t=closureLeague();await seed(page,[t]);await readyEditor(page);
@@ -1076,7 +1076,7 @@ test("cierre deportivo: revisión, confirmación, planificación y modificación
   const activity=await page.evaluate(()=>JSON.parse(localStorage.getItem("cancha.activity") ?? "[]") as {action:string}[]);
   expect(activity.filter(e=>e.action==="season-closure-confirmed")).toHaveLength(1);
   await center.getByRole("button",{name:"Preparar siguiente edición en planificación",exact:true}).click();
-  await expect(page.getByRole("region",{name:"Centro de planificación de temporadas",exact:true})).toBeVisible();expect(await saved(page)).toEqual([t]);
+  await expect(page.getByRole("region",{name:"Planificar temporadas",exact:true})).toBeVisible();expect(await saved(page)).toEqual([t]);
   const reopened=await closureCenter(page);await reopened.getByRole("button",{name:"Abrir edición de temporada",exact:true}).click();
   const editor=await readyEditor(page);await editor.getByRole("spinbutton").nth(0).fill("8");await editor.getByRole("spinbutton").nth(1).fill("1");
   await editor.getByRole("button",{name:"Guardar",exact:true}).click();
@@ -1111,7 +1111,7 @@ test("cierre deportivo: final pendiente bloquea y enlaza al calendario sin escri
   await expect(center.getByRole("button",{name:"Revisar cierre deportivo",exact:true})).toBeDisabled();
   await center.getByRole("button",{name:"Revisar partidos y calendario",exact:true}).click();
   const calendar=page.getByRole("region",{name:`Calendario de ${t.name}`,exact:true});await expect(calendar).toBeVisible();
-  await calendar.getByRole("button",{name:"Revisar cierre de temporada",exact:true}).click();center=page.getByRole("region",{name:"Centro de cierre de temporadas",exact:true});
+  await calendar.getByRole("button",{name:"Revisar cierre de temporada",exact:true}).click();center=page.getByRole("region",{name:"Revisar y cerrar temporada",exact:true});
   await expect(center.getByRole("button",{name:"Revisar cierre deportivo",exact:true})).toBeDisabled();expect(await sportsStorage(page)).toEqual(before);
   await center.getByRole("button",{name:"Volver al contexto anterior",exact:true}).click();
   await expect(calendar).toBeVisible();
@@ -1171,7 +1171,7 @@ test("archivo histórico: cambios externos actualizan cierres y cambiar universo
   expect((await saved(page)).find(t=>t.id===hidden.id)).toEqual(hidden);
 });
 
-async function drawCenter(page:Page){await expect(page.locator("main")).toHaveAttribute("aria-busy","false");await openTools(page);await page.locator("#open-draw-center").click();const center=page.getByRole("region",{name:"Centro de sorteos y cruces",exact:true});await expect(center).toBeVisible();return center;}
+async function drawCenter(page:Page){await expect(page.locator("main")).toHaveAttribute("aria-busy","false");await openTools(page);await page.locator("#open-draw-center").click();const center=page.getByRole("region",{name:"Sorteos y cruces",exact:true});await expect(center).toBeVisible();return center;}
 
 async function associationsManager(page:Page){
   await openTools(page);
@@ -1215,7 +1215,7 @@ test("afiliaciones: cambiar universo no comparte asociaciones ni clubes homónim
 });
 
 test("afiliaciones: exportación y restauración v7 conservan catálogo, revisiones y referencias",async({page})=>{
-  const s=clubAssociationScenario();await seed(page,[s.t],s.state.activity);await library(page);await page.getByRole("button",{name:"Centro de guardado y recuperación",exact:true}).click();const center=page.getByRole("region",{name:"Centro de guardado y recuperación",exact:true}),downloadEvent=page.waitForEvent("download");await center.getByRole("button",{name:"Descargar respaldo completo",exact:true}).click();const download=await downloadEvent,bytes=await readFile((await download.path())!),archive=JSON.parse(bytes.toString());expect(archive.version).toBe(7);expect(archive.activity.filter((e:{action:string})=>e.action==="association-recorded")).toHaveLength(2);
+  const s=clubAssociationScenario();await seed(page,[s.t],s.state.activity);await library(page);await page.getByRole("button",{name:"Copias y recuperación",exact:true}).click();const center=page.getByRole("region",{name:"Copias y recuperación",exact:true}),downloadEvent=page.waitForEvent("download");await center.getByRole("button",{name:"Descargar respaldo completo",exact:true}).click();const download=await downloadEvent,bytes=await readFile((await download.path())!),archive=JSON.parse(bytes.toString());expect(archive.version).toBe(7);expect(archive.activity.filter((e:{action:string})=>e.action==="association-recorded")).toHaveLength(2);
   await center.getByRole("button",{name:"Restaurar respaldo",exact:true}).click();await page.getByLabel("Archivo JSON de respaldo").setInputFiles({name:"synthetic-affiliations.json",mimeType:"application/json",buffer:bytes});await page.getByRole("dialog",{name:"Restaurar respaldo",exact:true}).getByRole("button",{name:"Reemplazar biblioteca",exact:true}).click();await page.reload();const manager=await associationsManager(page),before=await sportsStorage(page);await expect(manager.getByRole("region",{name:"Afiliación de Participante 1 en 2026",exact:true})).toContainText("Verificada por el usuario");await expect(manager.getByRole("heading",{name:"Asociación ficticia B",exact:true})).toBeVisible();expect(await sportsStorage(page)).toEqual(before);expect((await saved(page))[0]).toEqual(s.t);
 });
 
@@ -1303,7 +1303,7 @@ test("sorteos y cruces: ida y vuelta exige dos confirmaciones y conserva la prop
   await expect(center.getByRole("button",{name:"Revisar distribución y cruces",exact:true})).toBeDisabled();
   await center.getByRole("region",{name:"Cuadro de encuentros registrados",exact:true}).scrollIntoViewIfNeeded();await layout(page,info,"draw-bracket");
   await center.getByRole("button",{name:"Abrir calendario",exact:true}).click();await expect(page.getByRole("region",{name:`Calendario de ${t.name}`,exact:true})).toBeVisible();
-  const reopened=await drawCenter(page);await reopened.getByRole("button",{name:"Centro de cierre",exact:true}).click();await expect(page.getByRole("region",{name:"Centro de cierre de temporadas",exact:true})).toBeVisible();
+  const reopened=await drawCenter(page);await reopened.getByRole("button",{name:"Revisar y cerrar temporada",exact:true}).click();await expect(page.getByRole("region",{name:"Revisar y cerrar temporada",exact:true})).toBeVisible();
 });
 test("sorteos y cruces: grupos documentados conservan fuente y programan sin simular",async({page},info)=>{
   const t=drawGroups();await seed(page,[t]);const center=await drawCenter(page);await center.getByRole("button",{name:"Revisar Grupos registrados",exact:true}).click();
@@ -1317,7 +1317,7 @@ test("sorteos y cruces: grupos documentados conservan fuente y programan sin sim
   const record=await page.evaluate(()=>JSON.parse(localStorage.getItem("cancha.activity")!).find((e:{action:string})=>e.action==="stage-draw-confirmed"));expect(record.after.mode).toBe("documented");expect(record.after.source.url).toBe("https://example.org/distribution");
   await center.getByRole("button",{name:"Revisar creación de encuentros",exact:true}).click();await center.getByRole("button",{name:"Confirmar creación de encuentros",exact:true}).click();await expect(center.getByRole("status").filter({hasText:"Encuentros creados."})).toBeVisible();
   expect((await saved(page))[0].matchdays.flatMap(d=>d.fixtures)).toHaveLength(2);expect((await saved(page))[0].matchdays.flatMap(d=>d.fixtures).every(f=>!f.result)).toBe(true);
-  await center.getByRole("button",{name:"Centro de simulación",exact:true}).click();await expect(page.getByRole("region",{name:"Centro de simulación de temporadas",exact:true})).toBeVisible();
+  await center.getByRole("button",{name:"Simular temporadas",exact:true}).click();await expect(page.getByRole("region",{name:"Simular temporadas",exact:true})).toBeVisible();
 });
 test("sorteos y cruces: dos pestañas rechazan confirmaciones incompatibles y respetan universos",async({page,context})=>{
   const t=drawCup(),otherUniverse={...drawGroups(),name:"Grupos del universo rival"};
@@ -1330,7 +1330,7 @@ test("sorteos y cruces: dos pestañas rechazan confirmaciones incompatibles y re
   const events=await page.evaluate(()=>JSON.parse(localStorage.getItem("cancha.activity")!) as {action:string;universeId?:string}[]);expect(events.filter(e=>e.action==="stage-draw-confirmed")).toHaveLength(1);expect(events.find(e=>e.action==="stage-draw-confirmed")?.universeId).toBe("u1");await other.close();
 });
 
-async function sportsDecisions(page:Page,id:string){await expect(page.locator("main")).toHaveAttribute("aria-busy","false");await openTools(page);await page.locator("#open-sports-decisions").click();const center=page.getByRole("region",{name:"Centro de decisiones deportivas",exact:true});await expect(center).toBeVisible();await center.getByRole("combobox",{name:"Competición y temporada para decisiones",exact:true}).selectOption(id);return center;}
+async function sportsDecisions(page:Page,id:string){await expect(page.locator("main")).toHaveAttribute("aria-busy","false");await openTools(page);await page.locator("#open-sports-decisions").click();const center=page.getByRole("region",{name:"Decisiones deportivas",exact:true});await expect(center).toBeVisible();await center.getByRole("combobox",{name:"Competición y temporada para decisiones",exact:true}).selectOption(id);return center;}
 async function documentaryReview(center:ReturnType<Page["getByRole"]>,t:Tournament){
   const input=decisionInput(t),manager=center.getByRole("region",{name:"Resoluciones oficiales",exact:true});
   await manager.getByText(`${input.context.title} · Pendiente`,{exact:true}).click();
@@ -1347,8 +1347,8 @@ test("decisiones deportivas: publicación revisada conserva partidos y conecta s
   await center.getByRole("button",{name:"Confirmar resolución deportiva",exact:true}).click();await expect(center.getByRole("status").filter({hasText:"Resolución registrada."})).toBeVisible();
   const next=(await saved(page)).find(s=>s.id===t.id)!;expect(next.matchdays).toEqual(original.matchdays);expect(next.teams).toEqual(original.teams);expect(next.officialResolutions).toHaveLength(1);
   await expect(center.getByRole("region",{name:"Historial y vigencia documental",exact:true}).getByRole("heading",{name:`${decisionInput(original).context.key} · Resuelta`,exact:true})).toBeVisible();
-  await center.getByRole("button",{name:"Centro de sorteos",exact:true}).click();await expect(page.getByRole("region",{name:"Centro de sorteos y cruces",exact:true})).toBeVisible();
-  const returned=await sportsDecisions(page,t.id);await returned.getByRole("button",{name:"Centro de cierre",exact:true}).click();await expect(page.getByRole("region",{name:"Centro de cierre de temporadas",exact:true})).toBeVisible();expect((await saved(page)).find(s=>s.id===t.id)!.matchdays).toEqual(original.matchdays);
+  await center.getByRole("button",{name:"Sorteos y cruces",exact:true}).click();await expect(page.getByRole("region",{name:"Sorteos y cruces",exact:true})).toBeVisible();
+  const returned=await sportsDecisions(page,t.id);await returned.getByRole("button",{name:"Revisar y cerrar temporada",exact:true}).click();await expect(page.getByRole("region",{name:"Revisar y cerrar temporada",exact:true})).toBeVisible();expect((await saved(page)).find(s=>s.id===t.id)!.matchdays).toEqual(original.matchdays);
 });
 test("decisiones deportivas: dos pestañas no duplican publicaciones ni cruzan universos",async({page,context})=>{
   const small=closureLeague("decision-small"),t=decisionTie(),hidden={...closureLeague("decision-hidden"),name:"Otra partida oculta"};
@@ -1366,6 +1366,6 @@ test("decisiones deportivas: penales pendientes navegan al editor y el cálculo 
   await pending.getByRole("button",{name:"Abrir encuentro final",exact:true}).click();const calendar=page.getByRole("region",{name:`Calendario de ${t.name}`,exact:true});await expect(calendar).toBeVisible();expect(await sportsStorage(page)).toEqual(before);
   const final=calendar.locator("#calendar-fixture-final");await openFixtureDetails(final);await final.getByRole("spinbutton").nth(0).fill("2");await final.getByRole("spinbutton").nth(1).fill("0");await final.getByRole("button",{name:"Guardar",exact:true}).click();
   await expect.poll(async()=>(await saved(page))[0].matchdays.at(-1)!.fixtures[0].result?.homeGoals).toBe(2);center=await sportsDecisions(page,t.id);await expect(center.getByRole("article",{name:"Ganador calculado",exact:true})).toHaveCount(3);await expect(center.getByRole("article",{name:"Cruce sin ganador acreditado",exact:true})).toHaveCount(0);
-  await center.getByRole("button",{name:"Centro de simulación",exact:true}).click();await expect(page.getByRole("region",{name:"Centro de simulación de temporadas",exact:true})).toBeVisible();
+  await center.getByRole("button",{name:"Simular temporadas",exact:true}).click();await expect(page.getByRole("region",{name:"Simular temporadas",exact:true})).toBeVisible();
 });
 

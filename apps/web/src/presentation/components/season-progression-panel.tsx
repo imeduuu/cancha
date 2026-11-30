@@ -9,6 +9,7 @@ import {ContinentalQualificationAccess} from "./continental-qualification-access
 import {ActivityHistory} from "./activity-history";
 import {projectSeasonProgression,progressionStages} from "@cancha/core/application/services/season-progression";
 import {useSessionDraft} from "../session-drafts";
+import { terms } from "../copy";
 
 export function SeasonProgressionPanel(props:PlanningCenterProps){
  const {tournaments,activity,onOpen,onCalendar,onAlerts}=props;
@@ -23,7 +24,7 @@ export function SeasonProgressionPanel(props:PlanningCenterProps){
    <fieldset><legend>Temporadas incluidas en la progresión</legend>{tournaments.map(t=><label key={t.id} className="club-history-choice"><input type="checkbox" checked={ids.includes(t.id)} onChange={e=>setIds(e.target.checked?[...ids,t.id]:ids.filter(id=>id!==t.id))}/>{t.name} · {t.season ?? "sin año"} · {t.id}</label>)}</fieldset>
    {!ids.length && <p>Selecciona al menos una temporada para consultar sus pendientes.</p>}
    {view.missingIds.map(id=><p key={id} role="status">Temporada seleccionada no disponible: {id}</p>)}
-   <details><summary>Dependencias explícitas ({view.dependencies.length})</summary>
+   <details><summary>{terms.relatedSeasons} ({view.dependencies.length})</summary>
     {!view.dependencies.length && <p>Sin relaciones registradas. La selección conjunta no vincula divisiones ni ediciones.</p>}
     <ul>{view.dependencies.map((d,i)=><li key={i}>{name(d.sourceId)} → {name(d.targetId)}: {d.reason}</li>)}</ul>
    </details>
@@ -37,7 +38,7 @@ export function SeasonProgressionPanel(props:PlanningCenterProps){
     <ContinentalQualificationAccess tournament={row.tournament} tournaments={tournaments} activity={activity} onOpen={onOpen} onReview={props.onReviewContinental} onConfirm={props.onConfirmContinental}/>
     {row.successors.map(next=><p key={next.id}>Temporada creada con origen registrado: <button type="button" onClick={()=>onOpen(next)}>{next.name} · {next.season ?? "sin año"}</button></p>)}
    </article>)}
-   {ids.length>0 && <><p>Revisa participantes, movimientos y destino en el Centro de planificación. Allí se eligen las divisiones y reglamentos explícitamente antes de confirmar cada creación.</p><SeasonPlanningAccess {...props} contextKey={`${contextKey}:planning`}/></>}
+   {ids.length>0 && <><p>Revisa participantes, movimientos y destino en «Planificar temporadas». Allí se eligen las divisiones y reglamentos explícitamente antes de confirmar cada creación.</p><SeasonPlanningAccess {...props} contextKey={`${contextKey}:planning`}/></>}
    <button type="button" className="small-action" onClick={()=>setHistory(!history)}>Consultar actividad de las temporadas seleccionadas</button>
    {history && <ActivityHistory events={view.events} tournaments={tournaments} onClose={()=>setHistory(false)} onOpenTournament={onOpen} onOpenMatch={t=>onCalendar(t)}/>}
    <p>El historial muestra operaciones registradas, sin atribuirlas al asistente. Los respaldos antiguos pueden no contener relaciones ni actividad.</p>

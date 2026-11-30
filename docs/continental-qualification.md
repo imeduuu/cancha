@@ -21,7 +21,7 @@ No había metadatos que asociaran automáticamente cada temporada nacional a una
 
 ## Uso desde el centro
 
-En **Biblioteca → Centro de competiciones y temporadas**, selecciona una competición y abre **Clasificación internacional y ediciones continentales** en su temporada.
+En **Biblioteca → Competiciones y temporadas**, selecciona una competición y abre **Clasificación internacional y ediciones continentales** en su temporada.
 
 1. Elige Libertadores o Sudamericana, la temporada nacional de origen y la edición continental. Desde una temporada nacional, el campo de edición empieza vacío: no se supone que todos los países clasifican a la misma edición por una fórmula anual.
 2. Selecciona las competiciones nacionales de origen. Se muestran clasificados confirmados por cálculo verificado, provisionales, pendientes y sus dependencias. Las zonas sin una tabla anual única registrada no se combinan.

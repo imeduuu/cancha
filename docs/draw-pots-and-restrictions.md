@@ -4,7 +4,7 @@ Este documento conserva la auditoría y los resultados de la implementación ini
 
 ## Auditoría y alcance
 
-El Centro de sorteos (`draw-and-bracket-center.tsx`), `stage-draw.ts`, `draw-and-bracket.ts` y `prepare-stage-draw.ts` ya registran distribuciones y cruces, pero no contenían bombos estructurados. No se deducen bombos de grupos, tablas, prestigio, campeones o posiciones de pantalla.
+«Sorteos y cruces» (`draw-and-bracket-center.tsx`), `stage-draw.ts`, `draw-and-bracket.ts` y `prepare-stage-draw.ts` ya registran distribuciones y cruces, pero no contenían bombos estructurados. No se deducen bombos de grupos, tablas, prestigio, campeones o posiciones de pantalla.
 
 | Área | Estructura existente y decisión |
 | --- | --- |

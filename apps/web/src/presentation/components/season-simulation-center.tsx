@@ -11,6 +11,7 @@ import { previewSeasonSimulation, confirmSeasonSimulation, type SeasonSimulation
 import { seasonOverview } from "@cancha/core/application/services/competition-center";
 import { nationalContinentalProjection } from "@cancha/core/application/services/continental-projection";
 import { SaveRecoveryAccess } from "./save-recovery-access";
+import { toolNames } from "../copy";
 
 export function SeasonSimulationCenter({ tournaments, repository, universeId, getUniverseId, onChanged, onCalendar, onReview, onClose, initialTournamentId }: {
   initialTournamentId?: string; tournaments: readonly Tournament[]; repository: TournamentRepository; universeId: string | null;
@@ -38,8 +39,8 @@ export function SeasonSimulationCenter({ tournaments, repository, universeId, ge
     {label: "Pendientes de la competición", scope: {kind: "competition"}},
   ] : [];
   async function attempt(action: () => void | Promise<void>) { try { await action(); } catch (e) { setMessage(e instanceof Error ? e.message : "No se pudo simular."); setPreview(null); } }
-  return <section className="preview-panel season-simulation-center" aria-label="Centro de simulación de temporadas">
-    <h2 ref={heading} tabIndex={-1}>Centro de simulación de temporadas</h2>
+  return <section className="preview-panel season-simulation-center" aria-label={toolNames.simulation}>
+    <h2 ref={heading} tabIndex={-1}>{toolNames.simulation}</h2>
     <button type="button" className="small-action" onClick={onClose}>Cerrar simulación</button>
     <label>Competición y temporada<select value={id} onChange={e => {setId(e.target.value);setPreview(null);setScopeKey("");setMessage("");}}>
       <option value="">Selecciona una temporada</option>{tournaments.map(t => <option key={t.id} value={t.id}>{t.name} · {t.season ?? "Sin año"}</option>)}

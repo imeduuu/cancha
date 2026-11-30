@@ -71,7 +71,7 @@ export function projectSeasonPlanning(input:SeasonPlanningInput,tournaments:read
    dependency(partner!.id,"División asociada elegida expresamente para esta planificación (aún no es una relación histórica)",false);
    const transition=getDivisionTransition(upper,lower,tournaments);
    if(isChileanAscenso(lower)){
-    for(const t of [upper,lower])if(!closureOf(t).confirmed)block("Pendiente de resultados",`Confirma el cierre de ${t.name} en el Centro de cierre antes de planificar la siguiente temporada.`);
+    for(const t of [upper,lower])if(!closureOf(t).confirmed)block("Pendiente de resultados",`Confirma el cierre de ${t.name} en «Revisar y cerrar temporada» antes de planificar la siguiente temporada.`);
     simulatedSources=[upper,lower].every(simulatedClosed);
     if(simulatedSources)notes.push("Escenario simulado: los movimientos salen de cierres simulados confirmados; no son ascensos ni descensos oficiales.");
     for(const t of tournaments)if(/^anfp-liga-segunda/.test(competitionIdentity(t)) && t.season===lower.season){
