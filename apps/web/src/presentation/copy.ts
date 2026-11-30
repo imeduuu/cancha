@@ -50,6 +50,12 @@ export const terms = {
   notInUniverse: "No está incluida en este grupo de torneos",
 } as const;
 
+/** Selector de tema de la cabecera. */
+export const themeCopy = {
+  label: "Tema",
+  options: { system: "Sistema", light: "Claro", dark: "Oscuro" },
+} as const;
+
 /** Inicio: primera visita (sin torneos) y regreso (con torneos). */
 export const homeCopy = {
   eyebrow: "FÚTBOL SUDAMERICANO",

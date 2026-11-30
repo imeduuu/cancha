@@ -18,6 +18,7 @@ import { reviewContinentalEdition, confirmContinentalEdition } from "@cancha/cor
 import { SessionDraftProvider, useClearSessionDrafts } from "./session-drafts";
 import { AccountProvider, useAccount } from "./account-context";
 import { AccountAccess } from "./components/account-access";
+import { ThemeSelect } from "./components/theme-select";
 import { localLibraryNeedsMigration } from "../infrastructure/persistence/local-library-migration";
 import { DeferredPanel } from "./components/deferred-panel";
 import { navigate, tournamentPath, usePathname } from "./client-routing";
@@ -212,7 +213,7 @@ function SessionShell({ children }: { readonly children: ReactNode }) {
         <span className="brand-mark">C</span>
         <span>cancha<span className="brand-period">.</span></span>
       </a>
-      <div className="topbar-actions"><AccountAccess /></div>
+      <div className="topbar-actions"><ThemeSelect /><AccountAccess /></div>
     </header>
     <section className="session-shell">{children}</section>
   </main>;
@@ -1647,6 +1648,7 @@ function Application({ libraryBackend }: AppProps) {
           <button className="topbar-nav" disabled={libraryLoading} onClick={() => openSetup("chile", null)} type="button">
             Crear torneo
           </button>
+          <ThemeSelect />
           <AccountAccess />
         </div>
       </header>

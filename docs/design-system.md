@@ -14,7 +14,8 @@ Estilos de `apps/web`. Todo valor visual sale de tokens; las pantallas sólo com
 ## Temas
 
 - Oscuro por defecto (`:root`).
-- Claro con `prefers-color-scheme: light` o con `<html data-theme="light">`; `data-theme="dark"` fuerza el oscuro. Hoy no hay selector de tema en la interfaz.
+- Claro con `prefers-color-scheme: light` o con `<html data-theme="light">`; `data-theme="dark"` fuerza el oscuro.
+- **Selector «Tema» en la cabecera** (`components/theme-select.tsx`, textos en `themeCopy` de `copy.ts`): Sistema / Claro / Oscuro. «Sistema» quita `data-theme` y sigue la preferencia del sistema operativo; Claro y Oscuro lo fijan. La elección se guarda en `localStorage` con la clave `cancha.theme` (`infrastructure/persistence/theme-preference.ts`; «Sistema» la borra), se aplica en `main.tsx` antes del primer render para no parpadear y se sigue entre pestañas con el evento `storage`. Es una preferencia del navegador: no está en `sportingStorageKeys`, en los respaldos ni en la cuenta. A 400 px o menos la marca muestra sólo la «C» para dejar sitio al selector.
 - La barra superior y la ilustración de cancha son oscuras en ambos temas (tokens `--top-*`, `--pitch-*`, `--chalk`, `--floodlight`).
 
 ## Tokens principales

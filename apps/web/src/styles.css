@@ -114,6 +114,10 @@
 .topbar-nav { min-height: 36px; padding: 0 var(--space-3); border: 1px solid transparent; border-radius: var(--btn-radius); background: transparent; color: var(--top-fg); font-size: var(--fs-xs); font-weight: 600; white-space: nowrap; transition: background-color .15s ease, border-color .15s ease; }
 .topbar-nav:hover:not(:disabled) { background: var(--top-button-hover); }
 .topbar-nav:disabled { cursor: wait; opacity: .6; }
+/* Selector de tema: la cabecera es oscura en ambos temas, así que su lista desplegable también. */
+.theme-select { display: inline-flex; flex: 0 0 auto; }
+.theme-select select { min-height: 36px; padding: 0 var(--space-2); border: 1px solid var(--top-button-line); border-radius: var(--btn-radius); background: var(--top-button-bg); color: var(--top-fg); color-scheme: dark; font-size: var(--fs-xs); font-weight: 600; cursor: pointer; }
+.theme-select select:hover { background: var(--top-button-hover); }
 .topbar .small-action { min-height: 36px; padding-inline: var(--space-3); border-color: transparent; background: transparent; color: var(--top-fg); }
 .topbar .small-action:hover:not(:disabled) { background: var(--top-button-hover); color: var(--top-fg); }
 .topbar-tools { position: relative; }
@@ -758,6 +762,7 @@
   .brand-mark { width: 30px; height: 30px; font-size: var(--fs-lg); }
   .topbar-actions { flex: 0 0 auto; gap: 4px; }
   .topbar-nav { min-height: 32px; padding: 0 8px; font-size: var(--fs-2xs); }
+  .theme-select select { min-height: 32px; padding: 0 4px; font-size: var(--fs-2xs); }
   .topbar-active-tournament { display: none; }
   .active-tournament-bar { gap: var(--space-1); padding-top: var(--space-1); }
   .active-tournament-selector { flex-basis: 100%; }
@@ -801,6 +806,8 @@
   .topbar { gap: 4px; }
   .topbar-actions { gap: 2px; }
   .topbar-actions .topbar-nav { padding-inline: 5px; }
+  /* A 360 px el selector de tema necesita el espacio del nombre: queda la marca «C» (el enlace conserva su nombre accesible). */
+  .brand > span:not(.brand-mark) { display: none; }
   .match-simulation-content { padding: 20px; }
   .match-simulation-actions { flex-direction: column-reverse; }
   .match-simulation-actions button { width: 100%; }
