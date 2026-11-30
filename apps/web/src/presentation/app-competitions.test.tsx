@@ -51,7 +51,12 @@ async function openSection(name: string) {
 }
 async function simulate() {
   await openSection("Partidos");
-  fireEvent.click(await screen.findByRole("button", { name: "Simular campeonato" }));
+  const controls = document.querySelector<HTMLElement>(".simulation-controls");
+  if (!controls) throw new Error("No se encontraron los controles de simulación.");
+  fireEvent.click(within(controls).getByRole("button", { name: "Simular" }));
+  const dialog = await screen.findByRole("dialog", { name: "Prepara la simulación" });
+  fireEvent.click(within(dialog).getByLabelText("Todo el campeonato"));
+  fireEvent.click(within(dialog).getByRole("button", { name: "Confirmar simulación" }));
 }
 
 describe("competition journeys through the actual App and persistence", () => {

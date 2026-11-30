@@ -321,11 +321,52 @@ test("creación, participantes, resultados, tabla y simulaciones desde la interf
 });
 
 test("simular la segunda rueda conserva íntegramente la primera", async ({ page }) => {
-  const original = league(); await seed(page, [original]);
-  await page.getByRole("combobox", { name: "Rueda", exact: true }).selectOption("2");
-  await page.getByRole("button", { name: "Simular rueda", exact: true }).click();
+  const original = league();
+  const withFirstLegComplete: Tournament = {
+    ...original,
+    matchdays: original.matchdays.map((matchday) => matchday.leg === 1
+      ? { ...matchday, fixtures: matchday.fixtures.map((fixture) => ({
+        ...fixture, result: { homeGoals: 1, awayGoals: 0 },
+      })) }
+      : matchday),
+  };
+  await seed(page, [withFirstLegComplete]);
+  const controls = page.locator(".simulation-controls");
+  await controls.getByRole("button", { name: "Simular", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Prepara la simulación", exact: true });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("radio", { name: "Esta etapa", exact: true }).check();
+  await dialog.getByRole("button", { name: "Confirmar simulación", exact: true }).click();
   await expect.poll(async () => (await saved(page))[0].matchdays.filter(d => d.leg === 2).every(d => d.fixtures.every(f => f.result))).toBe(true);
-  expect((await saved(page))[0].matchdays.filter(d => d.leg === 1)).toEqual(original.matchdays.filter(d => d.leg === 1));
+  expect((await saved(page))[0].matchdays.filter(d => d.leg === 1)).toEqual(withFirstLegComplete.matchdays.filter(d => d.leg === 1));
+});
+
+test("Argentina conserva la simulación de una mitad con sus playoffs", async ({ page }) => {
+  const original = argentinaUpper();
+  const argentina: Tournament = {
+    ...original,
+    teams: original.teams.map((team, index) => ({
+      ...team,
+      groupName: index < 15 ? "Zona A" : "Zona B",
+    })),
+    matchdays: original.matchdays.filter((matchday) =>
+      matchday.phaseName === "Torneo Apertura · Fase regular"),
+  };
+  await seed(page, [argentina]);
+  const controls = page.locator(".simulation-controls");
+  await controls.getByRole("button", { name: "Simular", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Prepara la simulación", exact: true });
+  await expect(dialog).toBeVisible();
+  const halfScope = dialog.getByRole("radio", { name: "Completar el Torneo Apertura y sus playoffs", exact: true });
+  await halfScope.check();
+  await expect(dialog).toContainText("Se simulará el Torneo Apertura hasta completar sus playoffs.");
+  await dialog.getByRole("button", { name: "Confirmar simulación", exact: true }).click();
+  await expect.poll(async () => {
+    const updated = (await saved(page))[0];
+    const final = updated.matchdays.find((matchday) =>
+      matchday.phaseName === "Torneo Apertura · Final");
+    return final?.fixtures.length === 1 && Boolean(final.fixtures[0].result);
+  }).toBe(true);
 });
 
 test("borradores entre resumen, calendario y biblioteca; separación y recarga real", async ({ page }, info) => {
@@ -537,9 +578,12 @@ test("diálogo de simulación sigue utilizable con poca altura", async ({ page }
   const original = argentinaUpper();
   const argentina: Tournament = { ...original, matchdays: original.matchdays.slice(0, 1) };
   await seed(page, [argentina]);
-  await page.getByRole("button", { name: "Simular fase", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "¿Hasta qué etapa quieres simular?", exact: true });
+  const controls = page.locator(".simulation-controls");
+  await controls.getByRole("button", { name: "Simular", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Prepara la simulación", exact: true });
   await expect(dialog).toBeVisible();
+  await expect(dialog.getByText("¿Hasta dónde?")).toBeVisible();
+  await expect(dialog.getByText("¿Y los partidos que ya tienen resultado?")).toBeVisible();
   await page.screenshot({ path: info.outputPath("short-simulation-dialog.png") });
   const metrics = await dialog.evaluate(d => ({ scrollHeight: d.scrollHeight, height: d.clientHeight, overflowY: getComputedStyle(d).overflowY }));
   if (metrics.scrollHeight > metrics.height + 1) expect(metrics.overflowY, JSON.stringify(metrics)).toMatch(/auto|scroll/);

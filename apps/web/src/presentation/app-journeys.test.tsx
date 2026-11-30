@@ -293,7 +293,6 @@ describe("complete application journeys with isolated browser storage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Tabla" }));
     await waitFor(() => expect(within(within(table).getByRole("row", { name: new RegExp(home) })).getAllByRole("cell").slice(-1)[0]).toHaveTextContent("2"));
     fireEvent.click(screen.getByRole("button", { name: "Partidos" }));
-    fireEvent.change(screen.getByLabelText("Rueda"), { target: { value: "2" } });
     fireEvent.click(screen.getAllByRole("button", { name: "Simular fecha" })[1]);
     await waitFor(() => expect(new LocalStorageTournamentRepository(false).findAll()[0].matchdays.every(d => d.fixtures[0].result)).toBe(true));
     const stored = new LocalStorageTournamentRepository(false).findAll()[0];
@@ -304,17 +303,23 @@ describe("complete application journeys with isolated browser storage", () => {
     expect(await screen.findByRole("region", { name: "Estadísticas del campeonato" })).toBeInTheDocument();
   }, 15000);
 
-  it("simulates only the selected round-robin leg when pressing Simular rueda", async () => {
-    const twoLegs: Tournament = { ...saved, legs: 2, matchdays: [...saved.matchdays,
-      { number: 2, leg: 2, fixtures: [{ id: "return", homeTeamId: "b", awayTeamId: "a" }] }] };
+  it("simulates the next round-robin leg without changing completed matches", async () => {
+    const twoLegs: Tournament = { ...saved, legs: 2, matchdays: [
+      { ...saved.matchdays[0], fixtures: [{ ...saved.matchdays[0].fixtures[0], result: { homeGoals: 1, awayGoals: 0 } }] },
+      { number: 2, leg: 2, fixtures: [{ id: "return", homeTeamId: "b", awayTeamId: "a" }] },
+    ] };
     localStorage.setItem("cancha.tournaments", JSON.stringify([twoLegs]));
     await renderApplication(<App />);
     await findMatch("Club A contra Club B");
-    fireEvent.change(screen.getByLabelText("Rueda"), { target: { value: "2" } });
-    click("Simular rueda");
+    const controls = document.querySelector<HTMLElement>(".simulation-controls");
+    if (!controls) throw new Error("No se encontraron los controles de simulación.");
+    fireEvent.click(within(controls).getByRole("button", { name: "Simular" }));
+    const dialog = await screen.findByRole("dialog", { name: "Prepara la simulación" });
+    fireEvent.click(within(dialog).getByLabelText("Esta etapa"));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Confirmar simulación" }));
     await waitFor(() => expect(new LocalStorageTournamentRepository(false).findAll()[0].matchdays[1].fixtures[0].result).toBeDefined());
     const stored = new LocalStorageTournamentRepository(false).findAll()[0];
-    expect(stored.matchdays[0].fixtures[0].result).toBeUndefined();
+    expect(stored.matchdays[0].fixtures[0].result).toEqual({ homeGoals: 1, awayGoals: 0 });
     expect(stored.matchdays[1].fixtures[0].result).toBeDefined();
   });
 

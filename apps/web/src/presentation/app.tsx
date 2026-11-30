@@ -71,7 +71,7 @@ import type { LibraryBackend } from "../infrastructure/persistence/library-backe
 import type { CheckpointService } from "../infrastructure/persistence/checkpoint-service";
 import { StandingsTable } from "./components/standings-table";
 import { TournamentSummary } from "./components/tournament-summary";
-import { SimulationScopeDialog } from "./components/simulation-scope-dialog";
+import { MatchSimulationDialog, type MatchSimulationScope } from "./components/match-simulation-dialog";
 import { SetupTournamentForm } from "./components/setup-tournament-form";
 import { TournamentLibrary } from "./components/tournament-library";
 import { TournamentDataDiagnostics } from "./components/tournament-data-diagnostics";
@@ -262,6 +262,13 @@ const tournamentToolGroups = [
   },
 ] as const;
 
+function simulationCompletionMessage(simulatedCount: number, replacedResultCount: number) {
+  if (simulatedCount === 0) return "No había partidos pendientes en esta selección.";
+  const simulated = `Se simularon ${simulatedCount} ${simulatedCount === 1 ? "partido" : "partidos"}`;
+  if (replacedResultCount === 0) return `${simulated}.`;
+  return `${simulated}; se reemplazaron ${replacedResultCount} ${replacedResultCount === 1 ? "resultado existente" : "resultados existentes"}.`;
+}
+
 function Application({ libraryBackend }: AppProps) {
   const pathname = usePathname();
   const account = useAccount();
@@ -422,6 +429,8 @@ function Application({ libraryBackend }: AppProps) {
   const [calendarInitialized, setCalendarInitialized] = useState(false);
   const [libraryLoading, setLibraryLoading] = useState(true);
   const [simulationMode, setSimulationMode] = useState<SimulationMode>("pendingOnly");
+  const [simulationDialogOpen, setSimulationDialogOpen] = useState(false);
+  const [simulationScope, setSimulationScope] = useState<MatchSimulationScope>("nextMatchday");
   const [selectedLeg, setSelectedLeg] = useState(1);
   const [argentinaTableView, setArgentinaTableView] = useState("zona-a");
   const [feedback, setFeedback] = useState("");
@@ -429,7 +438,6 @@ function Application({ libraryBackend }: AppProps) {
   const [recoveryWarning, setRecoveryWarning] = useState("");
   const [pendingScrollFixtureId, setPendingScrollFixtureId] = useState<string | null>(null);
   const [pendingFocusTargetId, setPendingFocusTargetId] = useState<string | null>(null);
-  const [simulationScopeHalf, setSimulationScopeHalf] = useState<ArgentinaTournamentHalf | null>(null);
   const [activityEvents, setActivityEvents] = useState<readonly ActivityEvent[]>([]);
   const [universeLibrary, setUniverseLibrary] = useState<SportsUniverseLibrary>({
     version: 1,
@@ -571,6 +579,39 @@ function Application({ libraryBackend }: AppProps) {
   );
   const nextPendingFixture = tournament && nextPendingMatchday?.fixtures.find((fixture) =>
     !isValidFixtureResult(tournament, nextPendingMatchday, fixture));
+  const simulationFixtureIds = useMemo(() => {
+    if (!tournament) return [];
+    if (simulationScope === "argentinaHalf") {
+      const phasePrefix = `Torneo ${selectedTournamentHalf} ·`;
+      return tournament.matchdays
+        .filter((matchday) => matchday.phaseName?.startsWith(phasePrefix))
+        .flatMap((matchday) => matchday.fixtures.map((fixture) => fixture.id));
+    }
+    if (simulationScope === "championship") {
+      return tournament.matchdays.flatMap((matchday) => matchday.fixtures.map((fixture) => fixture.id));
+    }
+
+    const targetMatchday = simulationScope === "nextMatchday"
+      ? nextPendingMatchday
+      : tournament.matchdays.find((matchday) => matchday.leg === activeLeg) ?? nextPendingMatchday;
+    if (!targetMatchday) return [];
+    if (simulationScope === "nextMatchday") {
+      return targetMatchday.fixtures.map((fixture) => fixture.id);
+    }
+
+    const stageMatchdays = tournament.format === "staged"
+      ? tournament.matchdays.filter((matchday) => matchday.phaseName === targetMatchday.phaseName)
+      : tournament.matchdays.filter((matchday) => matchday.leg === targetMatchday.leg);
+    return stageMatchdays.flatMap((matchday) => matchday.fixtures.map((fixture) => fixture.id));
+  }, [activeLeg, nextPendingMatchday, selectedTournamentHalf, simulationScope, tournament]);
+  const selectedSimulationFixtures = tournament
+    ? tournament.matchdays.flatMap((matchday) => matchday.fixtures)
+      .filter((fixture) => simulationFixtureIds.includes(fixture.id))
+    : [];
+  const simulationCount = selectedSimulationFixtures.filter((fixture) =>
+    simulationMode === "overwrite" || !fixture.result,
+  ).length;
+  const existingSimulationResultCount = selectedSimulationFixtures.filter((fixture) => fixture.result).length;
 
   useEffect(() => {
     async function load() { try {
@@ -677,15 +718,16 @@ function Application({ libraryBackend }: AppProps) {
     }
 
     try {
+      const selectedIds = new Set(fixtureIds);
+      const replacedResultCount = mode === "overwrite"
+        ? tournament.matchdays.flatMap((matchday) => matchday.fixtures)
+          .filter((fixture) => selectedIds.has(fixture.id) && fixture.result).length
+        : 0;
       const result = simulateFixtures(tournament, fixtureIds, mode, scopedRepository);
       const advancedTournament = persistTournamentProgress(result.tournament, scopedRepository);
       setTournament(advancedTournament);
       setSavedTournaments(repository.findAll());
-      setFeedback(
-        result.simulatedCount > 0
-          ? `Se simularon ${result.simulatedCount} ${result.simulatedCount === 1 ? "partido" : "partidos"}.`
-          : "No había partidos pendientes en esta selección.",
-      );
+      setFeedback(simulationCompletionMessage(result.simulatedCount, replacedResultCount));
       setPersistenceStatus("saved");
     } catch (error) {
       setFeedback(error instanceof Error ? error.message : "No se pudieron simular los partidos.");
@@ -693,21 +735,45 @@ function Application({ libraryBackend }: AppProps) {
     }
   }
 
-  function handleSimulateChampionship() {
+  function handleSimulateChampionship(mode = simulationMode) {
     if (!tournament) return;
 
     try {
-      const result = simulateChampionship(tournament, simulationMode, scopedRepository);
+      const replacedResultCount = mode === "overwrite"
+        ? tournament.matchdays.flatMap((matchday) => matchday.fixtures)
+          .filter((fixture) => fixture.result).length
+        : 0;
+      const result = simulateChampionship(tournament, mode, scopedRepository);
       setTournament(result.tournament);
       setSavedTournaments(repository.findAll());
-      setFeedback(
-        result.simulatedCount > 0
-          ? `Se simularon ${result.simulatedCount} ${result.simulatedCount === 1 ? "partido" : "partidos"}.`
-          : "No había partidos pendientes en esta selección.",
-      );
+      setFeedback(simulationCompletionMessage(result.simulatedCount, replacedResultCount));
       setPersistenceStatus("saved");
     } catch (error) {
       setFeedback(error instanceof Error ? error.message : "No se pudo simular el campeonato.");
+      setPersistenceStatus("error");
+    }
+  }
+
+  function simulateArgentinaHalfWithinWrite(half: ArgentinaTournamentHalf, mode = simulationMode) {
+    if (!tournament) return;
+
+    try {
+      const selectedIds = new Set(simulationFixtureIds);
+      const replacedResultCount = mode === "overwrite"
+        ? tournament.matchdays.flatMap((matchday) => matchday.fixtures)
+          .filter((fixture) => selectedIds.has(fixture.id) && fixture.result).length
+        : 0;
+      const result = simulateArgentinaHalf(tournament, half, true, mode, scopedRepository);
+      setTournament(result.tournament);
+      setSavedTournaments(repository.findAll());
+      const halfPhases = getTournamentPhases(result.tournament.matchdays)
+        .filter((phase) => phase.name.startsWith(`Torneo ${half} ·`));
+      const finalPhase = halfPhases[halfPhases.length - 1];
+      if (finalPhase) setSelectedLeg(finalPhase.leg);
+      setFeedback(simulationCompletionMessage(result.simulatedCount, replacedResultCount));
+      setPersistenceStatus("saved");
+    } catch (error) {
+      setFeedback(error instanceof Error ? error.message : `No se pudo simular el Torneo ${half}.`);
       setPersistenceStatus("error");
     }
   }
@@ -724,46 +790,6 @@ function Application({ libraryBackend }: AppProps) {
     } catch (error) {
       setFeedback(error instanceof Error ? error.message : "No se pudo generar el calendario.");
       setPersistenceStatus("error");
-    }
-  }
-
-  function handleSimulateArgentinaHalf(half: ArgentinaTournamentHalf, includePlayoffs: boolean) {
-    void runWrite(() => simulateArgentinaHalfWithinWrite(half, includePlayoffs)).catch(() => {});
-  }
-
-  function simulateArgentinaHalfWithinWrite(
-    half: ArgentinaTournamentHalf,
-    includePlayoffs: boolean,
-  ) {
-    if (!tournament) return;
-
-    try {
-      const result = simulateArgentinaHalf(
-        tournament,
-        half,
-        includePlayoffs,
-        simulationMode,
-        scopedRepository,
-      );
-      setTournament(result.tournament);
-      setSavedTournaments(repository.findAll());
-      const halfPhases = getTournamentPhases(result.tournament.matchdays)
-        .filter((phase) => phase.name.startsWith(`Torneo ${half} ·`));
-      const targetPhase = includePlayoffs
-        ? halfPhases[halfPhases.length - 1]
-        : halfPhases.find((phase) => phase.name.endsWith("Fase regular"));
-      if (targetPhase) setSelectedLeg(targetPhase.leg);
-      setFeedback(
-        result.simulatedCount > 0
-          ? `Se simularon ${result.simulatedCount} ${result.simulatedCount === 1 ? "partido" : "partidos"} del Torneo ${half}.`
-          : `No había partidos pendientes en la selección del Torneo ${half}.`,
-      );
-      setPersistenceStatus("saved");
-    } catch (error) {
-      setFeedback(error instanceof Error ? error.message : `No se pudo simular el Torneo ${half}.`);
-      setPersistenceStatus("error");
-    } finally {
-      setSimulationScopeHalf(null);
     }
   }
 
@@ -920,7 +946,7 @@ function Application({ libraryBackend }: AppProps) {
       setDecisionsOpen(false);setDrawOpen(false);setArchiveOpen(false);setClosureOpen(false);setClosureTargetId(undefined);setClosurePlanningRequest(undefined);
       setH2HFocus(null);
       setActivityFocus(null);
-      setSimulationScopeHalf(null);
+      setSimulationDialogOpen(false);
       setPendingScrollFixtureId(null);
       setPendingFocusTargetId(null);
       setFeedback("");
@@ -1335,7 +1361,8 @@ function Application({ libraryBackend }: AppProps) {
     clearSessionDrafts("");setLibraryRevision(value => value + 1);
     setSimulationCenterOpen(false);setSimulationTargetId(undefined);setSaveOrigin(null);setSaveRecoveryRequest(null);
     setCalendarInitialized(false);setCalendarView(false);setProgrammingView(false);setProgrammingReturnToCalendar(false);
-    setAlertsView(false);setActivityFocus(null);setH2HFocus(null);setSimulationScopeHalf(null);
+    setAlertsView(false);setActivityFocus(null);setH2HFocus(null);setSimulationDialogOpen(false);
+    setSimulationScope("nextMatchday");
     setSimulationMode("pendingOnly");setArgentinaTableView("zona-a");setSelectedLeg(1);
     setPendingScrollFixtureId(null);setPendingFocusTargetId(null);setFeedback("");
   }
@@ -1876,68 +1903,15 @@ function Application({ libraryBackend }: AppProps) {
                 </p>
               )}
               <section className="simulation-controls" aria-label="Controles de simulación">
-                <label>
-                  <span>Partidos con resultado</span>
-                  <select
-                    aria-label="Partidos con resultado"
-                    value={simulationMode}
-                    onChange={(event) => setSimulationMode(event.target.value as SimulationMode)}
-                  >
-                    <option value="pendingOnly">Simular solo los pendientes</option>
-                    <option value="overwrite">Simular todos y sobrescribir resultados</option>
-                  </select>
-                </label>
-                <p className="simulation-hint">
-                  {simulationMode === "pendingOnly"
-                    ? "Los resultados existentes se conservarán."
-                    : "Los resultados existentes se reemplazarán."}
-                </p>
-                <div className="leg-simulation">
-                  <label>
-                    <span>{tournament.format === "staged" ? "Etapa" : "Rueda"}</span>
-                    <select
-                      value={activeLeg}
-                      onChange={(event) => setSelectedLeg(Number(event.target.value))}
-                    >
-                      {tournament.format === "staged"
-                        ? phases.map((phase) => (
-                          <option key={phase.leg} value={phase.leg}>{phase.name}</option>
-                        ))
-                        : Array.from({ length: tournament.legs }, (_, index) => (
-                          <option key={index + 1} value={index + 1}>Rueda {index + 1}</option>
-                        ))}
-                    </select>
-                  </label>
-                  <button
-                    className="small-action"
-                    type="button"
-                    disabled={!visibleMatchdays.some((matchday) => matchday.fixtures.length > 0)}
-                    onClick={() => {
-                      if (
-                        isArgentinaTournament
-                        && activePhase?.name.endsWith("Fase regular")
-                      ) {
-                        setSimulationScopeHalf(selectedTournamentHalf);
-                      } else {
-                        handleSimulate(
-                          visibleMatchdays
-                            .filter((matchday) => tournament.format === "staged" || matchday.leg === activeLeg)
-                            .flatMap((matchday) => matchday.fixtures.map((fixture) => fixture.id)),
-                        );
-                      }
-                    }}
-                  >
-                    {isArgentinaTournament && activePhase?.name.endsWith("Fase regular")
-                      ? "Simular fase"
-                      : tournament.format === "staged" ? "Simular etapa" : "Simular rueda"}
-                  </button>
-                </div>
                 <button
-                  className="small-action"
+                  className="primary-button"
                   type="button"
-                  onClick={() => { void runWrite(handleSimulateChampionship).catch(() => {}); }}
+                  onClick={() => {
+                    setSimulationScope("nextMatchday");
+                    setSimulationDialogOpen(true);
+                  }}
                 >
-                  Simular campeonato
+                  Simular
                 </button>
               </section>
               </div>
@@ -2144,15 +2118,29 @@ function Application({ libraryBackend }: AppProps) {
         />
       )}
 
-      <SimulationScopeDialog
-        open={simulationScopeHalf !== null}
-        half={simulationScopeHalf ?? "Apertura"}
-        onSelect={(includePlayoffs) => {
-          if (simulationScopeHalf) {
-            handleSimulateArgentinaHalf(simulationScopeHalf, includePlayoffs);
+      <MatchSimulationDialog
+        open={simulationDialogOpen}
+        scope={simulationScope}
+        mode={simulationMode}
+        simulationCount={simulationCount}
+        existingResultCount={existingSimulationResultCount}
+        argentinaHalfLabel={isArgentinaTournament ? `Completar el Torneo ${selectedTournamentHalf} y sus playoffs` : undefined}
+        simulationSummary={simulationScope === "argentinaHalf"
+          ? `Se simulará el Torneo ${selectedTournamentHalf} hasta completar sus playoffs.`
+          : undefined}
+        onScopeChange={setSimulationScope}
+        onModeChange={setSimulationMode}
+        onConfirm={() => {
+          setSimulationDialogOpen(false);
+          if (simulationScope === "argentinaHalf") {
+            void runWrite(() => simulateArgentinaHalfWithinWrite(selectedTournamentHalf, simulationMode)).catch(() => {});
+          } else if (simulationScope === "championship") {
+            void runWrite(() => handleSimulateChampionship(simulationMode)).catch(() => {});
+          } else {
+            handleSimulate(simulationFixtureIds, simulationMode);
           }
         }}
-        onCancel={() => setSimulationScopeHalf(null)}
+        onCancel={() => setSimulationDialogOpen(false)}
       />
 
       <footer className="page-footer">

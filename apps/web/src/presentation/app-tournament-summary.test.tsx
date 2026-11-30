@@ -7,6 +7,8 @@ import { renderApplication } from "../test-utils/render-application";
 import { installTestWebLocks } from "../test-utils/web-locks";
 import { App } from "./app";
 
+const originalShowModal = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, "showModal");
+const originalClose = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, "close");
 const teams = Array.from({ length: 8 }, (_, index) => ({
   id: `club-${index + 1}`,
   name: `Club ${String.fromCharCode(65 + index)}`,
@@ -59,11 +61,19 @@ const tournament: Tournament = {
 beforeEach(() => {
   installTestWebLocks();
   localStorage.clear();
+  Object.defineProperty(HTMLDialogElement.prototype, "showModal", { configurable: true, value: function(this: HTMLDialogElement) { this.setAttribute("open", ""); } });
+  Object.defineProperty(HTMLDialogElement.prototype, "close", { configurable: true, value: function(this: HTMLDialogElement) { this.removeAttribute("open"); } });
   const repository = new LocalStorageTournamentRepository(false);
   repository.save(tournament);
   repository.setActiveTournamentId(tournament.id);
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  for (const [key, descriptor] of [["showModal", originalShowModal], ["close", originalClose]] as const) {
+    if (descriptor) Object.defineProperty(HTMLDialogElement.prototype, key, descriptor);
+    else Reflect.deleteProperty(HTMLDialogElement.prototype, key);
+  }
+});
 
 it("opens the tournament summary and separates its actions from the full table and match controls", async () => {
   await renderApplication(<App />);
@@ -88,6 +98,35 @@ it("opens the tournament summary and separates its actions from the full table a
   fireEvent.click(screen.getByRole("button", { name: "Resumen" }));
   fireEvent.click(await screen.findByRole("button", { name: "Ingresar resultado" }));
   expect(await screen.findByRole("group", { name: "Club A contra Club C" })).toBeInTheDocument();
-  expect(screen.getByLabelText("Partidos con resultado")).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Simular rueda" })).toBeInTheDocument();
+  const controls = document.querySelector<HTMLElement>(".simulation-controls");
+  if (!controls) throw new Error("No se encontraron los controles de simulación.");
+  expect(within(controls).getByRole("button", { name: "Simular" })).toBeInTheDocument();
+});
+
+it("previews the selected simulation and reports completed changes", async () => {
+  const repository = new LocalStorageTournamentRepository(false);
+  await renderApplication(<App />);
+  fireEvent.click(screen.getByRole("button", { name: "Partidos" }));
+  const controls = document.querySelector<HTMLElement>(".simulation-controls");
+  if (!controls) throw new Error("No se encontraron los controles de simulación.");
+  fireEvent.click(within(controls).getByRole("button", { name: "Simular" }));
+
+  const dialog = await screen.findByRole("dialog", { name: "Prepara la simulación" });
+  expect(within(dialog).getByText("¿Hasta dónde?")).toBeInTheDocument();
+  expect(within(dialog).getByText("¿Y los partidos que ya tienen resultado?")).toBeInTheDocument();
+  expect(within(dialog).getByText("Se simularán 4 partidos.")).toBeInTheDocument();
+
+  fireEvent.click(within(dialog).getByLabelText("Todo el campeonato"));
+  fireEvent.click(within(dialog).getByLabelText("Volver a simularlos"));
+  expect(within(dialog).getByText("Se simularán 12 partidos.")).toBeInTheDocument();
+  expect(within(dialog).getByText("Se reemplazarán los resultados de 4 partidos.")).toBeInTheDocument();
+  fireEvent.click(within(dialog).getByRole("button", { name: "Cancelar" }));
+  expect(repository.findAll()[0].matchdays.flatMap((day) => day.fixtures).filter((fixture) => fixture.result)).toHaveLength(4);
+
+  fireEvent.click(within(controls).getByRole("button", { name: "Simular" }));
+  const confirmation = await screen.findByRole("dialog", { name: "Prepara la simulación" });
+  fireEvent.click(within(confirmation).getByLabelText("Todo el campeonato"));
+  fireEvent.click(within(confirmation).getByRole("button", { name: "Confirmar simulación" }));
+  expect(await screen.findByText("Se simularon 12 partidos; se reemplazaron 4 resultados existentes.")).toHaveAttribute("role", "status");
+  expect(repository.findAll()[0].matchdays.flatMap((day) => day.fixtures).filter((fixture) => fixture.result)).toHaveLength(12);
 });

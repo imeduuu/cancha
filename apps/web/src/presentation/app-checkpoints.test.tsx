@@ -13,6 +13,11 @@ import type { SaveCheckpoint } from "@cancha/core/domain/entities/save-checkpoin
 const storage = vi.hoisted(() => ({records: new Map<string, unknown>(), failure: "", readGate: null as Promise<void> | null, reads: 0}));
 const originalShowModal = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, "showModal");
 const originalClose = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, "close");
+function clickMainSimulation() {
+  const controls = document.querySelector<HTMLElement>(".simulation-controls");
+  if (!controls) throw new Error("No se encontraron los controles de simulación.");
+  fireEvent.click(within(controls).getByRole("button", {name: "Simular"}));
+}
 vi.mock("../infrastructure/persistence/indexed-db-save-checkpoint-store", async () => {
   const {MemoryCheckpointStore} = await import("@cancha/core/test-utils/save-checkpoint-fixtures");
   return {IndexedDbSaveCheckpointStore: class extends MemoryCheckpointStore {
@@ -55,7 +60,7 @@ async function start(pending = false) {
   await renderApplication(<App/>);await screen.findByRole("heading", {name: "Liga one"});return repo;
 }
 async function openCenter() {
-  fireEvent.click(screen.getByRole("button", {name: "Biblioteca"}));
+  fireEvent.click(screen.getByRole("button", {name: "Mis torneos"}));
   fireEvent.click(await screen.findByRole("button", {name: "Centro de guardado y recuperación"}));
   return screen.findByRole("region", {name: "Puntos de control manuales"});
 }
@@ -92,7 +97,8 @@ it("Biblioteca → crear, descargar, editar y eliminar conserva toda la partida 
 
 it("Simulación → crear punto → volver conserva alcance y revisión sin simular ni escribir actividad", async () => {
   const repo = await start(true);const before = rawLibrary();
-  fireEvent.click(screen.getByRole("button", {name: "Centro de simulación"}));
+  fireEvent.click(screen.getByRole("button", {name: "Herramientas"}));
+  fireEvent.click(await screen.findByRole("button", {name: "Simular temporadas"}));
   let simulation = screen.getByRole("region", {name: "Centro de simulación de temporadas"});
   fireEvent.change(within(simulation).getByRole("combobox", {name: "Alcance"}), {target: {value: "0"}});
   fireEvent.click(within(simulation).getByRole("button", {name: "Revisar simulación"}));
@@ -111,7 +117,12 @@ it("Simulación → crear punto → volver conserva alcance y revisión sin simu
 });
 
 it("restaurar compara, cancela sin cambios y después reemplaza por el flujo existente actualizando navegación", async () => {
-  const repo = await start();fireEvent.change(screen.getByRole("combobox", {name: "Partidos con resultado"}), {target: {value: "overwrite"}});
+  const repo = await start();
+  fireEvent.click(screen.getByRole("button", {name: "Partidos"}));
+  clickMainSimulation();
+  const simulationDialog = await screen.findByRole("dialog", {name: "Prepara la simulación"});
+  fireEvent.click(within(simulationDialog).getByLabelText("Volver a simularlos"));
+  fireEvent.click(within(simulationDialog).getByRole("button", {name: "Cancelar"}));
   const panel = await openCenter();const row = await createPoint(panel);
   const original = repo.findAll();repo.save({...original[0], name: "Progreso posterior"});repo.save({...original[0], id: "future", name: "Temporada futura", season: 2028});
   const current = rawLibrary();
@@ -123,7 +134,11 @@ it("restaurar compara, cancela sin cambios y después reemplaza por el flujo exi
   await screen.findByRole("heading", {name: "Liga one"});
   await waitFor(() => expect(repo.findAll()).toEqual(original));expect(repo.getSportsUniverseLibrary().activeUniverseId).toBe("u-one");
   expect(repo.findActivity().at(-1)?.action).toBe("library-restored");expect(repo.getActiveTournamentId()).toBe("one");
-  expect(screen.getByRole("combobox", {name: "Partidos con resultado"})).toHaveValue("pendingOnly");
+  fireEvent.click(screen.getByRole("button", {name: "Partidos"}));
+  clickMainSimulation();
+  const resetSimulationDialog = await screen.findByRole("dialog", {name: "Prepara la simulación"});
+  expect(within(resetSimulationDialog).getByLabelText("Conservarlos")).toBeChecked();
+  fireEvent.click(within(resetSimulationDialog).getByRole("button", {name: "Cancelar"}));
   expect(screen.queryByRole("region", {name: "Centro de simulación de temporadas"})).not.toBeInTheDocument();
 });
 
