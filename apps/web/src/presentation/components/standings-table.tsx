@@ -10,6 +10,7 @@ import type { InternationalQualificationResult } from "@cancha/core/domain/servi
 import type { RelegationAverageResult } from "@cancha/core/domain/services/relegation-averages";
 import { userFacingLabels } from "@cancha/core/application/services/user-facing-labels";
 import { CompactDisclosure } from "./compact-disclosure";
+import { ScrollArea } from "./scroll-area";
 
 interface StandingsTableProps {
   standings: readonly TeamStanding[];
@@ -124,7 +125,7 @@ export function StandingsTable({
           )}
         </CompactDisclosure>
       )}
-      <div className="standings-scroll">
+      <ScrollArea className="standings-scroll" label={"Tabla de posiciones"}>
         <table className="standings-table">
           <thead>
             <tr>
@@ -187,7 +188,7 @@ export function StandingsTable({
             })}
           </tbody>
         </table>
-      </div>
+      </ScrollArea>
       {placementRules && (
         <details className="standings-legend-disclosure">
           <summary>Zonas de la tabla</summary>

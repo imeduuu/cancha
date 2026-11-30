@@ -154,3 +154,8 @@ export const feedbackCopy = {
   overwriteConfirm: "Sí, reemplazar resultados",
   goToMatches: "Ir a Partidos",
 } as const;
+
+/** Contenedores con desplazamiento horizontal (tablas anchas): nombre del grupo enfocable. */
+export const scrollCopy = {
+  label: (name: string) => `${name}, con desplazamiento horizontal`,
+} as const;

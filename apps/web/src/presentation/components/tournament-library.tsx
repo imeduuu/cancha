@@ -44,6 +44,7 @@ import {
 } from "@cancha/core/domain/services/competition-alerts";
 import { getOperationalMatchStatus } from "@cancha/core/domain/services/match-operational-status";
 import { terms, toolNames } from "../copy";
+import { ScrollArea } from "./scroll-area";
 
 export type TournamentImportMode = "add" | "copy" | "update";
 export type BackupRestoreMode = "merge" | "replace";
@@ -1518,7 +1519,7 @@ function ComparisonTable({
     .map((standing, index) => [standing.teamId, index + 1]));
 
   return (
-    <div className="statistics-table-scroll">
+    <ScrollArea className="statistics-table-scroll" label={"Comparación de tabla final"}>
       <p className="history-warning">
         Comparación de tabla final: {current.season} frente a {previous.season}.
         {" "}Los equipos emparejados por nombre son posibles coincidencias, no identidades confirmadas.
@@ -1577,7 +1578,7 @@ function ComparisonTable({
           )}
         </tbody>
       </table>
-    </div>
+    </ScrollArea>
   );
 }
 

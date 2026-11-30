@@ -107,6 +107,8 @@
 .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--top-fg); font-family: var(--font-display); font-size: 30px; font-weight: 800; letter-spacing: .01em; line-height: 1; text-decoration: none; }
 .brand:hover { color: var(--top-fg); }
 .brand-mark { display: grid; width: 36px; height: 36px; place-items: center; border-radius: 50%; background: var(--primary); color: var(--on-primary); font-size: var(--fs-xl); box-shadow: 0 0 0 3px var(--brand-ring); }
+/* La «C» es decorativa: va en CSS para que el texto visible del enlace coincida con su nombre accesible «Cancha, inicio» (WCAG 2.5.3). */
+.brand-mark::before { content: "C"; }
 .brand-period { color: var(--highlight); }
 .topbar-note, .topbar-status, .empty-footer, .page-footer, .matchday-heading > span { font-family: var(--font-label); font-size: var(--fs-2xs); font-weight: 600; letter-spacing: var(--tracking-label); }
 .topbar-note { color: var(--top-muted); }

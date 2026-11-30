@@ -6,6 +6,7 @@ import type { Tournament } from "@cancha/core/domain/entities/tournament";
 import { calculateTournamentStatistics } from "@cancha/core/domain/services/tournament-statistics";
 import { PlayerRosterPanel } from "./player-roster-panel";
 import { MatchRegulationsEditor } from "./match-regulations-editor";
+import { ScrollArea } from "./scroll-area";
 
 interface TournamentStatisticsPanelProps {
   view?: "all" | "statistics" | "roster";
@@ -175,7 +176,7 @@ export function TournamentStatisticsPanel({
       <div className="statistics-tables">
         <section className="statistics-table-section" aria-label="Estadísticas por equipo">
           <h3>Rendimiento por equipo</h3>
-          <div className="statistics-table-scroll">
+          <ScrollArea className="statistics-table-scroll" label={"Rendimiento por equipo"}>
             <table className="statistics-table">
               <thead>
                 <tr>
@@ -205,7 +206,7 @@ export function TournamentStatisticsPanel({
               </tbody>
             </table>
             {stats.standings.length === 0 && <p className="muted">No hay equipos para este filtro.</p>}
-          </div>
+          </ScrollArea>
           {view !== "statistics" && <PlayerRosterPanel tournament={tournament} onSave={onSaveTournament} />}
           <MatchRegulationsEditor tournament={tournament} onSave={onSaveRegulations} />
         </section>
@@ -213,7 +214,7 @@ export function TournamentStatisticsPanel({
         <section className="statistics-table-section" aria-label="Tabla de goleadores">
           <h3>Goleadores</h3>
           {scorersWithPositions.length > 0 ? (
-            <div className="statistics-table-scroll">
+            <ScrollArea className="statistics-table-scroll" label={"Goleadores"}>
               <table className="statistics-table scorers-table">
                 <thead><tr><th>Pos.</th><th>Jugador</th><th>Equipo</th><th>Goles</th></tr></thead>
                 <tbody>
@@ -225,7 +226,7 @@ export function TournamentStatisticsPanel({
                   ))}
                 </tbody>
               </table>
-            </div>
+            </ScrollArea>
           ) : (
             <div className="statistics-empty">
               <p>Aún no hay goleadores registrados.</p>
@@ -241,7 +242,7 @@ export function TournamentStatisticsPanel({
         <section className="statistics-table-section" aria-label="Estadísticas individuales">
           <h3>Estadísticas individuales registradas</h3>
           {stats.individualStatistics.length > 0 ? (
-            <div className="statistics-table-scroll">
+            <ScrollArea className="statistics-table-scroll" label={"Estadísticas individuales registradas"}>
               <table className="statistics-table">
                 <thead>
                   <tr>
@@ -262,7 +263,7 @@ export function TournamentStatisticsPanel({
                   ))}
                 </tbody>
               </table>
-            </div>
+            </ScrollArea>
           ) : (
             <p className="statistics-empty">
               No hay eventos vinculados a jugadores ni alineaciones o sustituciones válidas para calcular

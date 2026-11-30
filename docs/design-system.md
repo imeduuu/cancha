@@ -37,6 +37,8 @@ Estilos de `apps/web`. Todo valor visual sale de tokens; las pantallas sólo com
 3. **Scroll horizontal** sólo dentro de `.standings-scroll`, `.statistics-table-scroll` o `.table-scroll`. Son las clases que excluye el chequeo `layout()` de `apps/web/e2e/cancha.e2e.ts`, que falla si cualquier otro elemento sale del viewport (incluso recortado por `overflow: hidden`).
 4. **Grillas**: usa columnas `minmax(0, 1fr)` y `min-width: 0` en los hijos que contienen tablas o texto largo; sin eso, una tabla ancha empuja la página.
 5. **Sin cambios de texto ni de roles por estilo**: las pruebas buscan por rol y nombre accesible. No uses `text-transform` en encabezados ni botones con nombre que las pruebas consulten.
+6. **Tablas anchas**: envuelve el contenedor con scroll en `ScrollArea` (`components/scroll-area.tsx`) y no en un `div` suelto: es enfocable (`tabIndex=0`, `role="group"`, nombre con `scrollCopy.label`) para desplazarlo con teclado. La auditoría con axe de `apps/web/e2e/accessibility.e2e.ts` falla si un contenedor desplazable no se puede enfocar.
+7. **Nombre accesible = texto visible**: si un control tiene `aria-label`, debe empezar con (o contener) su texto visible (WCAG 2.5.3). Lo decorativo va con `aria-hidden` o en CSS (como la «C» del logo, `.brand-mark::before`).
 
 ## Títulos
 

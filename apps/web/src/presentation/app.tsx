@@ -210,7 +210,7 @@ function SessionShell({ children }: { readonly children: ReactNode }) {
   return <main className="page-shell" aria-busy="true">
     <header className="topbar">
       <a className="brand" href="/" aria-label="Cancha, inicio">
-        <span className="brand-mark">C</span>
+        <span className="brand-mark" aria-hidden="true" />
         <span>cancha<span className="brand-period">.</span></span>
       </a>
       <div className="topbar-actions"><ThemeSelect /><AccountAccess /></div>
@@ -1638,7 +1638,7 @@ function Application({ libraryBackend }: AppProps) {
       {externalChange && <aside role="alert" aria-label="Cambios externos en la biblioteca" className="preview-panel"><p>La biblioteca cambió en {repository.origin === "server" ? "otra pestaña o dispositivo" : "otra pestaña"}. Tus borradores se conservan; las confirmaciones antiguas no se guardarán.</p><button type="button" onClick={refreshExternalLibrary}>Actualizar biblioteca conservando borradores</button><button type="button" onClick={reopenExternalLibrary}>Abrir biblioteca actual y cerrar formularios</button></aside>}
       <header className="topbar">
         <a className="brand" href="/" aria-label="Cancha, inicio">
-          <span className="brand-mark">C</span>
+          <span className="brand-mark" aria-hidden="true" />
           <span>cancha<span className="brand-period">.</span></span>
         </a>
         <div className="topbar-actions">
@@ -1955,7 +1955,6 @@ function Application({ libraryBackend }: AppProps) {
                   </p>
                 </div>
                 <button
-                  aria-label="Ir al siguiente partido pendiente"
                   className="next-match-button"
                   disabled={!nextPendingFixture || !nextPendingMatchday}
                   onClick={() => {
@@ -1966,7 +1965,8 @@ function Application({ libraryBackend }: AppProps) {
                   }}
                   type="button"
                 >
-                  <span>{nextPendingFixture ? "Ir al partido" : "Campeonato completo"}</span>
+                  {/* El nombre accesible empieza con el texto visible (WCAG 2.5.3). */}
+                  <span>{nextPendingFixture ? <>Ir al partido<span className="sr-only"> pendiente siguiente</span></> : "Campeonato completo"}</span>
                   <span aria-hidden="true">↓</span>
                 </button>
               </div>

@@ -4,6 +4,7 @@ import { feedbackCopy } from "../copy";
 import type { TeamStanding } from "@cancha/core/domain/services/standings";
 import { classifyPosition } from "@cancha/core/domain/services/placement-classification";
 import { isValidFixtureResult } from "@cancha/core/domain/services/match-result-validation";
+import { ScrollArea } from "./scroll-area";
 
 interface TournamentSummaryProps {
   readonly tournament: Tournament;
@@ -128,7 +129,7 @@ export function TournamentSummary({
           </div>
           {showStandings ? (
             <>
-              <div className="standings-scroll">
+              <ScrollArea className="standings-scroll" label={"Tabla resumida"}>
                 <table className="standings-table tournament-summary-table">
                   <thead>
                     <tr>
@@ -154,7 +155,7 @@ export function TournamentSummary({
                     })}
                   </tbody>
                 </table>
-              </div>
+              </ScrollArea>
               {relegationPlaces > 0 && <p className="tournament-summary-zone">Zona de descenso</p>}
             </>
           ) : (

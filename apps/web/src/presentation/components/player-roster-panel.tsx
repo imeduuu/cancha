@@ -9,6 +9,7 @@ import {
   transferTournamentPlayer,
 } from "@cancha/core/domain/services/player-roster";
 import { calculateTournamentStatistics } from "@cancha/core/domain/services/tournament-statistics";
+import { ScrollArea } from "./scroll-area";
 
 interface PlayerRosterPanelProps {
   tournament: Tournament;
@@ -219,7 +220,7 @@ export function PlayerRosterPanel({ tournament, onSave }: PlayerRosterPanelProps
           onChange={(event) => setQuery(event.target.value)} />
       </label>
       {error && <p className="library-error" role="alert">{error}</p>}
-      <div className="statistics-table-scroll">
+      <ScrollArea className="statistics-table-scroll" label={"Plantilla"}>
         <h4 className="player-roster-team-heading">
           Plantilla de {tournament.teams.find(({ id }) => id === teamId)?.name ?? "equipo"}
         </h4>
@@ -255,7 +256,7 @@ export function PlayerRosterPanel({ tournament, onSave }: PlayerRosterPanelProps
             )}
           </tbody>
         </table>
-      </div>
+      </ScrollArea>
       <p className="statistics-match-status">
         Apariciones, asistencias, tarjetas y minutos no se calculan: el simulador no guarda esos datos.
       </p>
