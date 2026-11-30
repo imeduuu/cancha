@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { EmptyState } from "./empty-state";
 import type { ActivityEvent } from "@cancha/core/domain/entities/activity-event";
 import type { Tournament } from "@cancha/core/domain/entities/tournament";
 import { terms, toolNames } from "../copy";
@@ -114,7 +115,13 @@ export function ActivityHistory({
         <label className="activity-search"><span>Buscar resumen</span><input aria-label="Buscar en el historial" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
       </div>
       {visibleEvents.length === 0 ? (
-        <p className="muted" role="status">Todavía no hay actividad registrada para estos filtros.</p>
+        <EmptyState announce
+          description="Todavía no hay actividad registrada para estos filtros."
+          action={competition || season || action || from || to || query ? {
+            label: "Quitar filtros",
+            onClick: () => { setCompetition(""); setSeason(""); setAction(""); setFrom(""); setTo(""); setQuery(""); },
+          } : undefined}
+        />
       ) : (
         <ol className="activity-event-list">
           {visibleEvents.map((event) => {

@@ -136,3 +136,15 @@ export const createWizardCopy = {
   createError: "No se pudo crear el campeonato.",
   incidentsHint: "Si una liga real trae datos con problemas, puedes revisarlos en Herramientas → Diagnóstico de datos.",
 } as const;
+
+/** Avisos breves, estados vacíos y confirmaciones que se repiten entre vistas. */
+export const feedbackCopy = {
+  closeNotice: "Cerrar aviso",
+  overwriteEyebrow: "REEMPLAZAR RESULTADOS",
+  overwriteTitle: "¿Reemplazar resultados?",
+  overwriteDescription: (count: number) =>
+    `Se volverán a simular ${count} ${count === 1 ? "partido que ya tiene resultado" : "partidos que ya tienen resultado"}. Los resultados actuales se perderán.`,
+  overwriteWarning: "Esta acción no se puede deshacer. Si quieres conservar una copia, crea antes un punto de guardado.",
+  overwriteConfirm: "Sí, reemplazar resultados",
+  goToMatches: "Ir a Partidos",
+} as const;

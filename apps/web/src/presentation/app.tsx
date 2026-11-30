@@ -102,7 +102,10 @@ function getInitialTournamentLeg(tournament: Tournament): number {
 }
 
 import { secondDivisionKind } from "@cancha/core/domain/services/second-division-rules";
-import { homeCopy, toolNames } from "./copy";
+import { feedbackCopy, homeCopy, toolNames } from "./copy";
+import { ToastProvider, useToast, type ToastTone } from "./components/toast-region";
+import { LoadingSkeleton } from "./components/loading-skeleton";
+import { ConfirmationDialog } from "./components/confirmation-dialog";
 import { HomeScreen } from "./components/home-screen";
 import type { CountryId } from "./components/import-official-tournament";
 import { createSampleTournament } from "@cancha/core/application/use-cases/create-sample-tournament";
@@ -126,7 +129,7 @@ export interface AppProps {
 }
 
 export function App({ libraryBackend }: AppProps = {}) {
-  return <AccountProvider><LibraryHost libraryBackend={libraryBackend} /></AccountProvider>;
+  return <AccountProvider><ToastProvider><LibraryHost libraryBackend={libraryBackend} /></ToastProvider></AccountProvider>;
 }
 
 type SessionLibrary =
@@ -281,6 +284,12 @@ function Application({ libraryBackend }: AppProps) {
   const acknowledgedLibrary = useRef(initialSnapshot);
   const writing = useRef(false);
   const [externalChange, setExternalChange] = useState(false);
+  const toast = useToast();
+  /** Aviso breve (simular, guardar, importar, eliminar); sin región de avisos, mensaje en la pantalla. */
+  const notify = useCallback((message: string, tone: ToastTone = "success") => {
+    if (toast) toast(message, tone);
+    else setFeedback(message);
+  }, [toast]);
   const runWrite = useCallback(async function runWrite<T>(action: () => T): Promise<T> {
     if (writing.current) { setFeedback("Ya hay una escritura en curso. Espera a que termine."); throw new Error("Ya hay una escritura en curso. Espera a que termine."); }
     writing.current = true;
@@ -450,6 +459,8 @@ function Application({ libraryBackend }: AppProps) {
   const [calendarInitialized, setCalendarInitialized] = useState(false);
   const [libraryLoading, setLibraryLoading] = useState(true);
   const [simulationMode, setSimulationMode] = useState<SimulationMode>("pendingOnly");
+  /** Simulación que reemplaza resultados existentes: espera confirmación explícita. */
+  const [overwriteRequest, setOverwriteRequest] = useState<{ readonly count: number; readonly run: () => void } | null>(null);
   const [simulationDialogOpen, setSimulationDialogOpen] = useState(false);
   const [simulationScope, setSimulationScope] = useState<MatchSimulationScope>("nextMatchday");
   const [selectedLeg, setSelectedLeg] = useState(1);
@@ -737,6 +748,14 @@ function Application({ libraryBackend }: AppProps) {
     return () => window.cancelAnimationFrame(frame);
   }, [pendingFocusTargetId, alertsView, calendarView]);
 
+  function simulateSingleFixture(fixtureId: string) {
+    const run = () => handleSimulate([fixtureId], "overwrite");
+    const hasResult = tournament?.matchdays.some((matchday) =>
+      matchday.fixtures.some((fixture) => fixture.id === fixtureId && fixture.result));
+    if (hasResult) setOverwriteRequest({ count: 1, run });
+    else run();
+  }
+
   function handleSimulate(fixtureIds: readonly string[], mode = simulationMode) {
     void runWrite(() => simulateWithinWrite(fixtureIds, mode)).catch(() => {});
   }
@@ -756,10 +775,10 @@ function Application({ libraryBackend }: AppProps) {
       const advancedTournament = persistTournamentProgress(result.tournament, scopedRepository);
       setTournament(advancedTournament);
       setSavedTournaments(repository.findAll());
-      setFeedback(simulationCompletionMessage(result.simulatedCount, replacedResultCount));
+      notify(simulationCompletionMessage(result.simulatedCount, replacedResultCount));
       setPersistenceStatus("saved");
     } catch (error) {
-      setFeedback(error instanceof Error ? error.message : "No se pudieron simular los partidos.");
+      notify(error instanceof Error ? error.message : "No se pudieron simular los partidos.", "error");
       setPersistenceStatus("error");
     }
   }
@@ -775,10 +794,10 @@ function Application({ libraryBackend }: AppProps) {
       const result = simulateChampionship(tournament, mode, scopedRepository);
       setTournament(result.tournament);
       setSavedTournaments(repository.findAll());
-      setFeedback(simulationCompletionMessage(result.simulatedCount, replacedResultCount));
+      notify(simulationCompletionMessage(result.simulatedCount, replacedResultCount));
       setPersistenceStatus("saved");
     } catch (error) {
-      setFeedback(error instanceof Error ? error.message : "No se pudo simular el campeonato.");
+      notify(error instanceof Error ? error.message : "No se pudo simular el campeonato.", "error");
       setPersistenceStatus("error");
     }
   }
@@ -799,10 +818,10 @@ function Application({ libraryBackend }: AppProps) {
         .filter((phase) => phase.name.startsWith(`Torneo ${half} ·`));
       const finalPhase = halfPhases[halfPhases.length - 1];
       if (finalPhase) setSelectedLeg(finalPhase.leg);
-      setFeedback(simulationCompletionMessage(result.simulatedCount, replacedResultCount));
+      notify(simulationCompletionMessage(result.simulatedCount, replacedResultCount));
       setPersistenceStatus("saved");
     } catch (error) {
-      setFeedback(error instanceof Error ? error.message : `No se pudo simular el Torneo ${half}.`);
+      notify(error instanceof Error ? error.message : `No se pudo simular el Torneo ${half}.`, "error");
       setPersistenceStatus("error");
     }
   }
@@ -814,10 +833,10 @@ function Application({ libraryBackend }: AppProps) {
       const next = generateSeasonCalendar(tournament.id, scopedRepository);
       setTournament(next);
       setSavedTournaments(repository.findAll());
-      setFeedback(`Se generó un calendario local: ${next.matchdays.length} jornadas, sin fechas. No es un fixture oficial.`);
+      notify(`Se generó un calendario local: ${next.matchdays.length} jornadas, sin fechas. No es un fixture oficial.`);
       setPersistenceStatus("saved");
     } catch (error) {
-      setFeedback(error instanceof Error ? error.message : "No se pudo generar el calendario.");
+      notify(error instanceof Error ? error.message : "No se pudo generar el calendario.", "error");
       setPersistenceStatus("error");
     }
   }
@@ -842,10 +861,10 @@ function Application({ libraryBackend }: AppProps) {
       const advancedTournament = persistTournamentProgress(updatedTournament, scopedRepository);
       setTournament(advancedTournament);
       setSavedTournaments(repository.findAll());
-      setFeedback("Resultado guardado.");
+      notify("Resultado guardado.");
       setPersistenceStatus("saved");
     } catch (error) {
-      setFeedback(error instanceof Error ? error.message : "No se pudo guardar el resultado.");
+      notify(error instanceof Error ? error.message : "No se pudo guardar el resultado.", "error");
       setPersistenceStatus("error");
     }
   }
@@ -861,10 +880,10 @@ function Application({ libraryBackend }: AppProps) {
       );
       setTournament(updatedTournament);
       setSavedTournaments(repository.findAll());
-      setFeedback("Autores de goles guardados. El marcador se mantuvo sin cambios.");
+      notify("Autores de goles guardados. El marcador se mantuvo sin cambios.");
       setPersistenceStatus("saved");
     } catch (error) {
-      setFeedback(error instanceof Error ? error.message : "No se pudieron guardar los autores de goles.");
+      notify(error instanceof Error ? error.message : "No se pudieron guardar los autores de goles.", "error");
       setPersistenceStatus("error");
     }
   }
@@ -875,11 +894,11 @@ function Application({ libraryBackend }: AppProps) {
       const updatedTournament = updateFixtureDetails(tournament, fixtureId, update, scopedRepository);
       setTournament(updatedTournament);
       setSavedTournaments(repository.findAll());
-      setFeedback("Detalles del partido guardados. El marcador se mantuvo sin cambios.");
+      notify("Detalles del partido guardados. El marcador se mantuvo sin cambios.");
       setPersistenceStatus("saved");
     } catch (error) {
       const message = error instanceof Error ? error.message : "No se pudieron guardar los detalles del partido.";
-      setFeedback(message);
+      notify(message, "error");
       setPersistenceStatus("error");
       throw new Error(message);
     }
@@ -891,11 +910,11 @@ function Application({ libraryBackend }: AppProps) {
       const updatedTournament = updateFixtureSchedule(tournament, fixtureId, schedule, scopedRepository);
       setTournament(updatedTournament);
       setSavedTournaments(repository.findAll());
-      setFeedback("Programación del partido guardada.");
+      notify("Programación del partido guardada.");
       setPersistenceStatus("saved");
       return true;
     } catch (error) {
-      setFeedback(error instanceof Error ? error.message : "No se pudo guardar la programación.");
+      notify(error instanceof Error ? error.message : "No se pudo guardar la programación.", "error");
       setPersistenceStatus("error");
       return false;
     }
@@ -920,11 +939,11 @@ function Application({ libraryBackend }: AppProps) {
       );
       setTournament(updatedTournament);
       setSavedTournaments(repository.findAll());
-      setFeedback(`Estado del partido actualizado a ${getOperationalStatusLabel(status)}. Los datos deportivos se conservaron.`);
+      notify(`Estado del partido actualizado a ${getOperationalStatusLabel(status)}. Los datos deportivos se conservaron.`);
       setPersistenceStatus("saved");
       return true;
     } catch (error) {
-      setFeedback(error instanceof Error ? error.message : "No se pudo actualizar el estado del partido.");
+      notify(error instanceof Error ? error.message : "No se pudo actualizar el estado del partido.", "error");
       setPersistenceStatus("error");
       return false;
     }
@@ -939,10 +958,10 @@ function Application({ libraryBackend }: AppProps) {
       const saved = updateTournamentRoster(previous, updatedTournament, scopedRepository);
       setTournament(saved);
       setSavedTournaments(repository.findAll());
-      setFeedback("Plantilla guardada para esta temporada.");
+      notify("Plantilla guardada para esta temporada.");
       setPersistenceStatus("saved");
     } catch (error) {
-      setFeedback(error instanceof Error ? error.message : "No se pudo guardar la plantilla.");
+      notify(error instanceof Error ? error.message : "No se pudo guardar la plantilla.", "error");
       setPersistenceStatus("error");
       throw error;
     }
@@ -957,11 +976,11 @@ function Application({ libraryBackend }: AppProps) {
       const saved = updateTournamentRegulations(previous, updatedTournament, scopedRepository);
       setTournament(saved);
       setSavedTournaments(repository.findAll());
-      setFeedback("Reglamento de la temporada guardado. Revisa las advertencias de los partidos existentes.");
+      notify("Reglamento de la temporada guardado. Revisa las advertencias de los partidos existentes.");
       setPersistenceStatus("saved");
     } catch (error) {
       const message = error instanceof Error ? error.message : "No se pudo guardar el reglamento.";
-      setFeedback(message);
+      notify(message, "error");
       setPersistenceStatus("error");
       throw new Error(message);
     }
@@ -1074,7 +1093,7 @@ function Application({ libraryBackend }: AppProps) {
       }
       assignNewTournaments([tournament.id]);
       if (openTournament(persistTournamentProgress(tournament, scopedRepository))) {
-        setFeedback("Campeonato guardado y abierto. Puedes simular o ingresar resultados.");
+        notify("Campeonato guardado y abierto. Puedes simular o ingresar resultados.");
         setPersistenceStatus("saved");
         setLoadError("");
       }
@@ -1137,7 +1156,7 @@ function Application({ libraryBackend }: AppProps) {
         setActivityEvents(repository.findActivity?.() ?? []);
         if (tournament?.id === saved.id) setTournament(saved);
         setPersistenceStatus("saved");
-        setFeedback("Calendario local guardado. Resultados y simulación no fueron modificados.");
+        notify("Calendario local guardado. Resultados y simulación no fueron modificados.");
         return saved;
       }).catch((error: unknown) => {
         setPersistenceStatus("error");
@@ -1199,7 +1218,7 @@ function Application({ libraryBackend }: AppProps) {
         setSavedTournaments(repository.findAll());
         throw new Error("La temporada se guardó, pero no se pudo seleccionarla como activa.");
       }
-      setFeedback(`Temporada ${season} creada y seleccionada.`);
+      notify(`Temporada ${season} creada y seleccionada.`);
       setPersistenceStatus("saved");
       return created;
     } catch (error) {
@@ -1379,7 +1398,7 @@ function Application({ libraryBackend }: AppProps) {
     } else {
       setScreen("library");
     }
-    setFeedback("Se recuperó el estado anterior con su historial de actividad.");
+    notify("Se recuperó el estado anterior con su historial de actividad.");
     setPersistenceStatus("saved");
     setLoadError("");
     return result;
@@ -1527,7 +1546,7 @@ function Application({ libraryBackend }: AppProps) {
     setSampleState({busy: true, error: ""});
     try {
       await runWrite(() => createTournament(createSampleTournament(repository)));
-      setFeedback(homeCopy.sampleCreated);
+      notify(homeCopy.sampleCreated);
       setSampleState({busy: false, error: ""});
     } catch (error) {
       setSampleState({busy: false, error: error instanceof Error ? error.message : "No se pudo crear la liga de ejemplo."});
@@ -1688,7 +1707,7 @@ function Application({ libraryBackend }: AppProps) {
           onCalendar={selected => {setSimulationCenterOpen(false);openTournamentCalendar(selected);}}
           onReview={selected => {setSimulationCenterOpen(false);if (openTournament(selected)) setAlertsView(true);}}
           onClose={() => {setSimulationCenterOpen(false);returnToTools();}} /></div>}
-        {decisionsOpen ? <DeferredPanel fallback={<p role="status">Cargando decisiones deportivas...</p>}><SportsDecisionsCenter
+        {decisionsOpen ? <DeferredPanel fallback={<LoadingSkeleton label="Cargando decisiones deportivas..." variant="list" />}><SportsDecisionsCenter
           key={`${universeLibrary.activeUniverseId}:${decisionsTargetId}`} repository={scopedRepository} universeId={universeLibrary.activeUniverseId}
           universeName={universeLibrary.universes.find(u=>u.id===universeLibrary.activeUniverseId)?.name ?? "Biblioteca anterior"}
           initialTournamentId={decisionsTargetId} getUniverseId={()=>repository.getSportsUniverseLibrary().activeUniverseId}
@@ -1698,7 +1717,7 @@ function Application({ libraryBackend }: AppProps) {
           onRules={selected=>{setDecisionsOpen(false);if(openTournament(selected)){setAlertsView(true);setProgrammingView(false);}}}
           onDraw={openDraws} onSimulation={selected=>{setDecisionsOpen(false);setSimulationTargetId(selected.id);setSimulationCenterOpen(true);}}
           onClosure={openClosure} onPlanning={selected=>archiveFlow("planning",selected)} onQualification={selected=>archiveFlow("qualification",selected)}
-        /></DeferredPanel> : drawOpen ? <DeferredPanel fallback={<p role="status">Cargando sorteos y cruces...</p>}><DrawAndBracketCenter
+        /></DeferredPanel> : drawOpen ? <DeferredPanel fallback={<LoadingSkeleton label="Cargando sorteos y cruces..." variant="list" />}><DrawAndBracketCenter
           key={`${universeLibrary.activeUniverseId}:${drawTargetId}:${affiliationRequest?.request ?? 0}`} affiliationRequest={affiliationRequest} repository={scopedRepository} universeId={universeLibrary.activeUniverseId}
           universeName={universeLibrary.universes.find(u=>u.id===universeLibrary.activeUniverseId)?.name ?? "Biblioteca anterior"}
           initialTournamentId={drawTargetId} getUniverseId={()=>repository.getSportsUniverseLibrary().activeUniverseId}
@@ -1709,7 +1728,7 @@ function Application({ libraryBackend }: AppProps) {
           onSimulation={selected=>{setDecisionsOpen(false);setDrawOpen(false);setSimulationTargetId(selected.id);setSimulationCenterOpen(true);}}
           onAlerts={selected=>{setDecisionsOpen(false);setDrawOpen(false);if(openTournament(selected)){setAlertsView(true);setProgrammingView(false);}}}
           onClosure={openClosure}
-        /></DeferredPanel> : archiveOpen ? <DeferredPanel fallback={<p role="status">Cargando archivo histórico…</p>}><HistoricalArchive
+        /></DeferredPanel> : archiveOpen ? <DeferredPanel fallback={<LoadingSkeleton label="Cargando archivo histórico…" variant="list" />}><HistoricalArchive
           key={universeLibrary.activeUniverseId ?? "unassigned"}
           read={() => ({tournaments:repository.findAll(),activity:repository.findActivity(),library:repository.getSportsUniverseLibrary()})}
           onClose={() => {setDecisionsOpen(false);setDrawOpen(false);setArchiveOpen(false);returnFromOverlay();}}
@@ -1717,7 +1736,7 @@ function Application({ libraryBackend }: AppProps) {
           onCalendar={selected => {setDecisionsOpen(false);setDrawOpen(false);setArchiveOpen(false);openTournamentCalendar(selected);}}
           onClosure={openClosure} onPlanning={selected=>archiveFlow("planning",selected)}
           onQualification={selected=>archiveFlow("qualification",selected)} onCompetitions={()=>archiveFlow("competitions")}
-        /></DeferredPanel> : closureOpen ? <DeferredPanel fallback={<p role="status">Cargando revisión de cierre…</p>}><SeasonClosureCenter
+        /></DeferredPanel> : closureOpen ? <DeferredPanel fallback={<LoadingSkeleton label="Cargando revisión de cierre…" variant="list" />}><SeasonClosureCenter
           key={`${universeLibrary.activeUniverseId}:${closureTargetId}`} tournaments={scopedTournaments} repository={scopedRepository}
           universeId={universeLibrary.activeUniverseId} universeName={universeLibrary.universes.find(u => u.id === universeLibrary.activeUniverseId)?.name ?? "Biblioteca anterior · sin asignar"}
           initialTournamentId={closureTargetId} getUniverseId={() => repository.getSportsUniverseLibrary().activeUniverseId}
@@ -1747,7 +1766,7 @@ function Application({ libraryBackend }: AppProps) {
               draftScope={`setup:${universeLibrary.activeUniverseId ?? "unassigned"}`}
               entry={setupEntry}
               renderImporter={country => (
-                <DeferredPanel fallback={<p role="status">Cargando competiciones…</p>}><ImportOfficialTournament
+                <DeferredPanel fallback={<LoadingSkeleton label="Cargando competiciones…" variant="list" />}><ImportOfficialTournament
                   key={`import:${country}`}
                   country={country}
                   repository={scopedRepository}
@@ -1874,7 +1893,7 @@ function Application({ libraryBackend }: AppProps) {
                   }}
                 />
               ) : programmingView ? (
-                <DeferredPanel fallback={<p role="status">Cargando programación…</p>}>
+                <DeferredPanel fallback={<LoadingSkeleton label="Cargando programación…" variant="list" />}>
                   <CalendarProgrammingCenter
                     tournaments={scopedTournaments}
                     universeId={universeLibrary.activeUniverseId}
@@ -1978,7 +1997,7 @@ function Application({ libraryBackend }: AppProps) {
               </section>
               </div>
               <div className="board-extra" hidden={routeSection !== "estadisticas" && routeSection !== "plantel" && routeTool !== "reglamentos"}>
-              <DeferredPanel fallback={<p role="status">Cargando estadísticas…</p>}><TournamentStatisticsPanel
+              <DeferredPanel fallback={<LoadingSkeleton label="Cargando estadísticas…" variant="table" />}><TournamentStatisticsPanel
                 activity={scopedActivityEvents}
                 tournament={tournament}
                 tournaments={scopedTournaments}
@@ -1991,12 +2010,12 @@ function Application({ libraryBackend }: AppProps) {
                   if (selectedTournament) openTournament(selectedTournament);
                 }}
               /></DeferredPanel>
-              {(tournament.season ?? 0) > 2026 &&               <DeferredPanel fallback={<p role="status">Cargando preparación de temporada…</p>}><SeasonPreparationPanel onActivityChanged={refreshSourceActivity} source={publishedSeasonSource} key={`preparation-${tournament.id}`} tournament={tournament} repository={scopedRepository}
+              {(tournament.season ?? 0) > 2026 &&               <DeferredPanel fallback={<LoadingSkeleton label="Cargando preparación de temporada…" variant="list" />}><SeasonPreparationPanel onActivityChanged={refreshSourceActivity} source={publishedSeasonSource} key={`preparation-${tournament.id}`} tournament={tournament} repository={scopedRepository}
                 onChange={(updated) => { setTournament(updated); setSavedTournaments(repository.findAll()); setPersistenceStatus("saved"); }} /></DeferredPanel>}
-              {secondKind && <DeferredPanel fallback={<p role="status">Cargando ascensos y desempates…</p>}><SecondDivisionPanel key={tournament.id} tournament={tournament}
+              {secondKind && <DeferredPanel fallback={<LoadingSkeleton label="Cargando ascensos y desempates…" variant="list" />}><SecondDivisionPanel key={tournament.id} tournament={tournament}
                 tournaments={scopedTournaments} repository={scopedRepository}
                 onChange={(updated) => { setTournament(updated); setSavedTournaments(repository.findAll()); setPersistenceStatus("saved"); }}
-                onCreated={(created) => { assignNewTournaments(created.map(({id})=>id)); setSavedTournaments(repository.findAll()); setFeedback("Se crearon ambas temporadas con participantes actualizados. Calendarios y reglamentos pendientes."); setPersistenceStatus("saved"); }} /></DeferredPanel>}
+                onCreated={(created) => { assignNewTournaments(created.map(({id})=>id)); setSavedTournaments(repository.findAll()); notify("Se crearon ambas temporadas con participantes actualizados. Calendarios y reglamentos pendientes."); setPersistenceStatus("saved"); }} /></DeferredPanel>}
               </div>
               <div className="board-standings" hidden={routeSection !== "tabla"}>
               <DeferredPanel fallback={null}><ChampionCards tournament={tournament} activity={scopedActivityEvents} /></DeferredPanel>
@@ -2082,7 +2101,7 @@ function Application({ libraryBackend }: AppProps) {
               </div>
               <div className="board-fixtures" hidden={routeSection !== "partidos"}>
               {feedback && <p className="simulation-feedback" role="status">{feedback}</p>}
-              <DeferredPanel fallback={<p role="status">Cargando partidos…</p>}><FixtureList
+              <DeferredPanel fallback={<LoadingSkeleton label="Cargando partidos…" variant="list" />}><FixtureList
                 focusFixtureId={pendingScrollFixtureId}
                 matchdays={tournament.matchdays}
                 teams={tournament.teams}
@@ -2091,7 +2110,7 @@ function Application({ libraryBackend }: AppProps) {
                 onSimulateMatchday={(matchday) =>
                   handleSimulate(matchday.fixtures.map((fixture) => fixture.id))
                 }
-                onSimulateFixture={(fixtureId) => handleSimulate([fixtureId], "overwrite")}
+                onSimulateFixture={simulateSingleFixture}
                 onSaveResult={handleSaveResult}
                 onSaveGoalScorers={handleSaveGoalScorers}
                 tournament={tournament}
@@ -2111,7 +2130,7 @@ function Application({ libraryBackend }: AppProps) {
               </div>}
               {calendarInitialized && (
                 <div hidden={!calendarView}>
-                  <DeferredPanel fallback={<p role="status">Cargando calendario…</p>}><MatchCalendar
+                  <DeferredPanel fallback={<LoadingSkeleton label="Cargando calendario…" variant="list" />}><MatchCalendar
                     matchdays={tournament.matchdays}
                     teams={tournament.teams}
                     allMatchdays={tournament.matchdays}
@@ -2119,7 +2138,7 @@ function Application({ libraryBackend }: AppProps) {
                     onSimulateMatchday={(matchday) =>
                       handleSimulate(matchday.fixtures.map((fixture) => fixture.id))
                     }
-                    onSimulateFixture={(fixtureId) => handleSimulate([fixtureId], "overwrite")}
+                    onSimulateFixture={simulateSingleFixture}
                     onSaveResult={handleSaveResult}
                     onSaveGoalScorers={handleSaveGoalScorers}
                     tournament={tournament}
@@ -2196,15 +2215,37 @@ function Application({ libraryBackend }: AppProps) {
         onModeChange={setSimulationMode}
         onConfirm={() => {
           setSimulationDialogOpen(false);
-          if (simulationScope === "argentinaHalf") {
-            void runWrite(() => simulateArgentinaHalfWithinWrite(selectedTournamentHalf, simulationMode)).catch(() => {});
-          } else if (simulationScope === "championship") {
-            void runWrite(() => handleSimulateChampionship(simulationMode)).catch(() => {});
+          const mode = simulationMode;
+          const half = selectedTournamentHalf;
+          const fixtureIds = simulationFixtureIds;
+          const run = simulationScope === "argentinaHalf"
+            ? () => { void runWrite(() => simulateArgentinaHalfWithinWrite(half, mode)).catch(() => {}); }
+            : simulationScope === "championship"
+              ? () => { void runWrite(() => handleSimulateChampionship(mode)).catch(() => {}); }
+              : () => handleSimulate(fixtureIds, mode);
+          if (mode === "overwrite" && existingSimulationResultCount > 0) {
+            setOverwriteRequest({ count: existingSimulationResultCount, run });
           } else {
-            handleSimulate(simulationFixtureIds, simulationMode);
+            run();
           }
         }}
         onCancel={() => setSimulationDialogOpen(false)}
+      />
+
+      <ConfirmationDialog
+        open={overwriteRequest !== null}
+        title={feedbackCopy.overwriteTitle}
+        description={feedbackCopy.overwriteDescription(overwriteRequest?.count ?? 0)}
+        warning={feedbackCopy.overwriteWarning}
+        eyebrow={feedbackCopy.overwriteEyebrow}
+        icon="!"
+        confirmLabel={feedbackCopy.overwriteConfirm}
+        onCancel={() => setOverwriteRequest(null)}
+        onConfirm={() => {
+          const request = overwriteRequest;
+          setOverwriteRequest(null);
+          request?.run();
+        }}
       />
 
       <footer className="page-footer">

@@ -1,4 +1,6 @@
 import type { Matchday, Tournament } from "@cancha/core/domain/entities/tournament";
+import { EmptyState } from "./empty-state";
+import { feedbackCopy } from "../copy";
 import type { TeamStanding } from "@cancha/core/domain/services/standings";
 import { classifyPosition } from "@cancha/core/domain/services/placement-classification";
 import { isValidFixtureResult } from "@cancha/core/domain/services/match-result-validation";
@@ -175,7 +177,7 @@ export function TournamentSummary({
               ))}
             </ul>
           ) : (
-            <p className="tournament-summary-empty">Todavía no hay resultados.</p>
+            <EmptyState className="tournament-summary-empty" description="Todavía no hay resultados." action={{ label: feedbackCopy.goToMatches, onClick: onOpenMatches }} />
           )}
         </section>
 
@@ -194,7 +196,7 @@ export function TournamentSummary({
               ))}
             </ul>
           ) : (
-            <p className="tournament-summary-empty">No hay partidos próximos.</p>
+            <EmptyState className="tournament-summary-empty" description="No hay partidos próximos." action={{ label: "Ver la tabla", onClick: onOpenStandings }} />
           )}
         </section>
       </div>

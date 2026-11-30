@@ -390,6 +390,8 @@ test("creación, participantes, resultados, tabla y simulaciones desde la interf
   await openSection(page, "Partidos");
   await game(page).getByRole("button", { name: /^Acciones del partido:/ }).click();
   await game(page).getByRole("button", { name: "Simular", exact: true }).click();
+  // El partido ya tenía resultado: reemplazarlo pide confirmación explícita.
+  await page.getByRole("dialog", { name: "¿Reemplazar resultados?", exact: true }).getByRole("button", { name: "Sí, reemplazar resultados", exact: true }).click();
   await openFixtureDetails(game(page));
   await closeFixtureDetails(page);
   await page.getByRole("button", { name: "Simular fecha", exact: true }).first().click();

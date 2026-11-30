@@ -127,6 +127,40 @@ it("previews the selected simulation and reports completed changes", async () =>
   const confirmation = await screen.findByRole("dialog", { name: "Prepara la simulación" });
   fireEvent.click(within(confirmation).getByLabelText("Todo el campeonato"));
   fireEvent.click(within(confirmation).getByRole("button", { name: "Confirmar simulación" }));
+  // Reemplazar resultados es destructivo: pide una confirmación explícita.
+  let overwrite = await screen.findByRole("dialog", { name: "¿Reemplazar resultados?" });
+  expect(within(overwrite).getByText(/Se volverán a simular 4 partidos que ya tienen resultado/)).toBeInTheDocument();
+  fireEvent.click(within(overwrite).getByRole("button", { name: "Cancelar" }));
+  expect(repository.findAll()[0].matchdays.flatMap((day) => day.fixtures).filter((fixture) => fixture.result)).toHaveLength(4);
+
+  fireEvent.click(within(controls).getByRole("button", { name: "Simular" }));
+  const again = await screen.findByRole("dialog", { name: "Prepara la simulación" });
+  fireEvent.click(within(again).getByLabelText("Todo el campeonato"));
+  fireEvent.click(within(again).getByRole("button", { name: "Confirmar simulación" }));
+  overwrite = await screen.findByRole("dialog", { name: "¿Reemplazar resultados?" });
+  fireEvent.click(within(overwrite).getByRole("button", { name: "Sí, reemplazar resultados" }));
   expect(await screen.findByText("Se simularon 12 partidos; se reemplazaron 4 resultados existentes.")).toHaveAttribute("role", "status");
   expect(repository.findAll()[0].matchdays.flatMap((day) => day.fixtures).filter((fixture) => fixture.result)).toHaveLength(12);
+});
+
+it("pide confirmar antes de volver a simular un partido que ya tiene resultado y lo anuncia al terminar", async () => {
+  const repository = new LocalStorageTournamentRepository(false);
+  await renderApplication(<App />);
+  fireEvent.click(screen.getByRole("button", { name: "Partidos" }));
+  const played = await screen.findByRole("group", { name: "Club A contra Club B" });
+  fireEvent.click(within(played).getByRole("button", { name: /^Acciones del partido:/ }));
+  fireEvent.click(within(played).getByRole("button", { name: "Simular" }));
+
+  let overwrite = await screen.findByRole("dialog", { name: "¿Reemplazar resultados?" });
+  expect(within(overwrite).getByText(/Se volverán a simular 1 partido que ya tiene resultado/)).toBeInTheDocument();
+  fireEvent.click(within(overwrite).getByRole("button", { name: "Cancelar" }));
+  expect(repository.findAll()[0].matchdays[0].fixtures[0].result).toEqual({ homeGoals: 2, awayGoals: 0 });
+
+  fireEvent.click(within(played).getByRole("button", { name: /^Acciones del partido:/ }));
+  fireEvent.click(within(played).getByRole("button", { name: "Simular" }));
+  overwrite = await screen.findByRole("dialog", { name: "¿Reemplazar resultados?" });
+  fireEvent.click(within(overwrite).getByRole("button", { name: "Sí, reemplazar resultados" }));
+  const notice = await screen.findByText("Se simularon 1 partido; se reemplazaron 1 resultado existente.");
+  expect(notice).toHaveAttribute("role", "status");
+  expect(notice.closest(".toast-region")).toHaveAttribute("aria-live", "polite");
 });

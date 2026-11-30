@@ -1,4 +1,5 @@
 import { useLibraryWrite } from "../library-write-context";
+import { EmptyState } from "./empty-state";
 import { useEffect, useState } from "react";
 import { useSessionDraft } from "../session-drafts";
 import type {
@@ -287,7 +288,7 @@ export function FixtureList({
             {matchday.fixtures.length > 0
               && !matchday.fixtures.some((fixture) => matchFilter === "all"
                 || (matchFilter === "played" ? Boolean(fixture.result) : !fixture.result)) && (
-              <p className="muted" role="status">No hay partidos en esta fecha con ese filtro.</p>
+              <EmptyState announce description="No hay partidos en esta fecha con ese filtro." action={{ label: "Mostrar todos los partidos", onClick: () => setMatchFilter("all") }} />
             )}
           </div>
         </section>

@@ -68,6 +68,16 @@ Tres niveles. Cada pantalla tiene **como máximo un primario**.
 - La barra superior usa terciarios sobre `--top-bg`. Las pestañas del torneo (`.tournament-route-nav`) son texto con subrayado `--primary` en la actual; ya no son pastillas.
 - Al agregar un botón: terciario por defecto. Súbelo a secundario si guarda o confirma algo, y a primario sólo si es *la* acción de la pantalla y no hay otro primario visible. `apps/web/e2e/cancha.e2e.ts` comprueba que hay una sola `.primary-button` en el inicio y en el resumen.
 
+## Retroalimentación: avisos, carga, vacíos y confirmaciones
+
+- **Avisos breves (toasts)**: `ToastProvider` y `useToast()` en `components/toast-region.tsx`; `App` envuelve la biblioteca con el proveedor. La región `.toast-region` está siempre montada con `aria-live="polite"` (abajo a la derecha; en móvil, a todo el ancho) y por encima de la hoja de detalle del partido (`--z-toast`). Sólo el botón «Cerrar aviso» recibe el puntero.
+  - Éxito: `role="status"`, se cierra solo a los 6 s (`toastDurationMs`) y se pausa con el puntero o el foco. Un éxito nuevo reemplaza al anterior.
+  - Error: `role="alert"`, queda hasta que se cierra. El mismo texto no se repite.
+  - Se usan al **simular, guardar, importar, restaurar y eliminar** (`notify` en `app.tsx`; `announce` en `tournament-library.tsx`). Los mensajes que orientan (qué hacer a continuación, cambios externos) siguen en la pantalla. Sin proveedor (`useToast()` = `null`), los paneles muestran el mensaje en su lugar de siempre.
+- **Carga**: `LoadingSkeleton` (`components/loading-skeleton.tsx`, variantes `table` y `list`) para los paneles diferidos de tablas y listas y la carga de la biblioteca. El texto «Cargando…» queda visible con `role="status"`; las barras son decorativas (`aria-hidden`) y su brillo usa `--skeleton-shimmer`.
+- **Vacíos**: `EmptyState` (`components/empty-state.tsx`) dice qué falta y ofrece **una** acción sugerida (p. ej. «Ir a Partidos», «Quitar filtros», «Mostrar todos los partidos», «Crear mi primer torneo»). Con `announce` el texto se anuncia cuando aparece por un cambio de filtros.
+- **Confirmaciones sólo para lo destructivo**: `ConfirmationDialog` al eliminar un torneo y al **reemplazar resultados** (simular con «Volver a simularlos» si hay resultados en la selección, o «Simular» en un partido que ya tiene resultado). Los textos están en `feedbackCopy` de `copy.ts`. Lo que no borra datos (simular pendientes, guardar, importar sin conflicto) no pide confirmación: se informa con un aviso.
+
 ## Espaciado y cajas
 
 - Entre secciones de una pantalla, `--section-gap` (`.workspace`); entre bloques de una sección, `--stack-gap` (tablero, resumen y barra de herramientas del torneo).

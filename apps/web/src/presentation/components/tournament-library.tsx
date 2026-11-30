@@ -24,6 +24,9 @@ import { emptySportsUniverseLibrary } from "@cancha/core/application/services/sp
 import { SportsUniverseControls } from "./sports-universe-controls";
 import { SportsUniverseDashboard } from "./sports-universe-dashboard";
 import { ConfirmationDialog } from "./confirmation-dialog";
+import { EmptyState } from "./empty-state";
+import { LoadingSkeleton } from "./loading-skeleton";
+import { useToast } from "./toast-region";
 import {
   canStartNewSeason,
   compareTournamentSeasons,
@@ -278,6 +281,16 @@ export function TournamentLibrary({
   const [deleteTarget, setDeleteTarget] = useState<Tournament | null>(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const notify = useToast();
+  /** Importar, restaurar o eliminar: aviso breve si hay región de avisos; si no, mensaje en la biblioteca. */
+  const announce = (text: string) => {
+    if (notify) {
+      setMessage("");
+      notify(text);
+    } else {
+      setMessage(text);
+    }
+  };
   const [pendingImport, setPendingImport] = useState<Tournament | null>(null);
   const [pendingBackup, setPendingBackup] = useState<{
     version: number;
@@ -446,7 +459,7 @@ export function TournamentLibrary({
           setMessage(`El torneo "${imported.name}" ya existe o coincide con una competición y temporada guardadas. Elige qué hacer.`);
         } else {
           await runWrite(() => onImportTournament(imported, "add"));
-          setMessage(`Se importó "${imported.name}".`);
+          announce(`Se importó "${imported.name}".`);
         }
       } else {
         const imported = parseTournamentBackupWithActivity(contents);
@@ -486,7 +499,7 @@ export function TournamentLibrary({
     if (!pendingImport) return;
     try { await runWrite(() => {
       const copied = onImportTournament(pendingImport, "copy");
-      setMessage(`Se importó "${copied?.name ?? `${pendingImport.name} (copia)`}" como una copia independiente.`);
+      announce(`Se importó "${copied?.name ?? `${pendingImport.name} (copia)`}" como una copia independiente.`);
       setError("");
       setPendingImport(null);
      }); } catch (importError) {
@@ -501,7 +514,7 @@ export function TournamentLibrary({
         ? { ...pendingImport, id: pendingImportConflict.id }
         : pendingImport;
       const updated = onImportTournament(target, "update");
-      setMessage(`Se actualizó explícitamente "${updated?.name ?? pendingImport.name}".`);
+      announce(`Se actualizó explícitamente "${updated?.name ?? pendingImport.name}".`);
       setError("");
       setPendingImport(null);
      }); } catch (importError) {
@@ -522,7 +535,7 @@ export function TournamentLibrary({
         pendingBackup.activity,
         pendingBackup.universes,
       );
-      setMessage(mode === "replace"
+      announce(mode === "replace"
         ? `Biblioteca restaurada desde "${backupFileName}" con ${result.added} torneos.`
         : `Respaldo agregado: ${result.added} nuevos; ${result.skipped} con identificador existente se conservaron sin cambios.`);
       setError("");
@@ -536,7 +549,7 @@ export function TournamentLibrary({
     if (!onRestoreRecoverySnapshot) return;
     try { await runWrite(() => {
       const result = onRestoreRecoverySnapshot();
-      setMessage(`Se recuperó la copia local anterior con ${result.added} competiciones.`);
+      announce(`Se recuperó la copia local anterior con ${result.added} competiciones.`);
       setError("");
      }); } catch (restoreError) {
       setError(restoreError instanceof Error
@@ -741,7 +754,7 @@ export function TournamentLibrary({
           Guarda los datos originales de recuperación antes de reemplazar la biblioteca. El archivo exportado no es un respaldo validado.
         </p>
       )}
-      {loading && <p className="library-empty" role="status">Cargando torneos guardados…</p>}
+      {loading && <LoadingSkeleton label="Cargando torneos guardados…" variant="list" rows={3} />}
       {error && <p className="library-error" role="alert">{error}</p>}
       {message && <p className="library-message" role="status">{message}</p>}
       <ConfirmationDialog
@@ -768,13 +781,11 @@ export function TournamentLibrary({
               </p>
             </>
           ) : (
-            <>
-              <h3>Aún no tienes torneos guardados</h3>
-              <p>Crea uno personalizado o importa una competición para empezar.</p>
-              <button className="small-action btn-secondary" onClick={onCreate} type="button">
-                Crear mi primer torneo
-              </button>
-            </>
+            <EmptyState
+              title="Aún no tienes torneos guardados"
+              description="Crea uno personalizado o importa una competición para empezar."
+              action={{ label: "Crear mi primer torneo", onClick: onCreate }}
+            />
           )}
         </div>
       )}
@@ -929,6 +940,11 @@ export function TournamentLibrary({
                   : "Todavía no hay temporadas archivadas."
                 : "No hay torneos que coincidan con la búsqueda y los filtros actuales."}
               {(searchTerm || seasonFilter || statusFilter) && " Ajusta o limpia los filtros para ver otras temporadas."}
+              {libraryTournaments.length === 0 && !(searchTerm || seasonFilter || statusFilter) && (
+                libraryView === "archived"
+                  ? <button className="small-action" onClick={() => setLibraryView("active")} type="button">Ver torneos activos</button>
+                  : <button className="small-action" onClick={() => onCreate()} type="button">Crear o importar un torneo</button>
+              )}
               {(searchTerm || seasonFilter || statusFilter) && (
                 <button className="small-action" onClick={() => {
                   setSearchTerm("");
@@ -1195,7 +1211,7 @@ export function TournamentLibrary({
           if (!deleteTarget) return;
           try { await runWrite(() => {
             onDelete(deleteTarget);
-            setMessage(`Se eliminó "${deleteTarget.name}".`);
+            announce(`Se eliminó "${deleteTarget.name}".`);
             setError("");
            }); } catch (deleteError) {
             setError(deleteError instanceof Error ? deleteError.message : "No se pudo eliminar el campeonato.");
