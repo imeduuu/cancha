@@ -1,0 +1,55 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import type { TeamStanding } from "@cancha/core/domain/services/standings";
+import { StandingsTable } from "./standings-table";
+
+function standing(teamId: string, teamName: string, points: number): TeamStanding {
+  return {
+    teamId, teamName, played: 2, wins: 1, draws: 1, losses: 0,
+    goalsFor: 3, goalsAgainst: 1, goalDifference: 2, points,
+  };
+}
+
+const standings = [standing("a", "Alfa", 4), standing("b", "Beta", 4), standing("c", "Gamma", 1)];
+
+afterEach(cleanup);
+
+describe("StandingsTable", () => {
+  it("muestra los puntos y pliega la leyenda de zonas", () => {
+    const { container } = render(<StandingsTable
+      standings={standings}
+      tieBreakers={[]}
+      placementRules={{ championPlaces: 1, relegationPlaces: 1 }}
+    />);
+    expect(screen.getByRole("columnheader", { name: "Pts" })).toBeInTheDocument();
+    const legend = container.querySelector(".standings-legend-disclosure") as HTMLDetailsElement;
+    expect(legend.open).toBe(false);
+    expect(within(legend).getByText("Zonas de la tabla")).toBeInTheDocument();
+    expect(within(legend).getByText(/Descenso \(1 puesto\)/)).toBeInTheDocument();
+  });
+
+  it("explica los empates sin resolver con un ícono y marca las filas afectadas", () => {
+    const { container } = render(<StandingsTable
+      standings={standings}
+      tieBreakers={[]}
+      unresolvedTies={[{
+        criterion: "headToHead",
+        reason: "falta el partido entre ambos.",
+        teams: [standings[0], standings[1]],
+      }]}
+    />);
+    const info = container.querySelector(".standings-tie-info") as HTMLDetailsElement;
+    expect(info.open).toBe(false);
+    expect(within(info).getByText("Orden provisional: ver por qué")).toBeInTheDocument();
+    expect(within(info).getByRole("note")).toHaveTextContent("Orden provisional entre Alfa, Beta: falta el partido entre ambos.");
+    expect(screen.getByRole("rowheader", { name: "Alfa" })).toHaveClass("standing-tied");
+    expect(screen.getByRole("rowheader", { name: "Beta" })).toHaveClass("standing-tied");
+    expect(screen.getByRole("rowheader", { name: "Gamma" })).not.toHaveClass("standing-tied");
+  });
+
+  it("no muestra el ícono de desempate si no hay empates pendientes", () => {
+    const { container } = render(<StandingsTable standings={standings} tieBreakers={[]} />);
+    expect(container.querySelector(".standings-tie-info")).toBeNull();
+  });
+});

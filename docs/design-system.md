@@ -41,6 +41,8 @@ La ruta inicial del torneo es «Resumen»: muestra el título, datos básicos, e
 
 `app.tsx` agrupa las secciones de tabla, partidos y herramientas en `.tournament-board` (`.board-controls`, `.board-extra`, `.board-standings` y `.board-fixtures`, sólo `div` con clase). Cada sección ocupa el ancho disponible; la vista inicial de resumen usa `.tournament-summary` y su grilla adaptable.
 
+La tabla de posiciones (`StandingsTable`, `.standings-table`) mantiene todas las columnas. Hasta 760 px, `#` y el equipo quedan fijos a la izquierda y `Pts` a la derecha; el resto se desplaza dentro de `.standings-scroll` (hasta 420 px la columna del equipo se angosta). La leyenda de zonas va plegada en `.standings-legend-disclosure` («Zonas de la tabla»). Los empates sin resolver se muestran con un ícono `!` junto al título (`.standings-tie-info`, desplegable con la explicación) y la misma marca, sólo en CSS, delante del nombre de cada equipo afectado (`.standing-tied`), para no cambiar el texto de la celda.
+
 En «Partidos», `.fixture-list-controls` permite recorrer una fecha a la vez y filtrar todos, pendientes o jugados. Cada fila conserva los nombres de local y visita junto al ingreso directo del marcador; «Simular» y «Detalle» quedan dentro del menú de acciones del encuentro.
 
 ## Agregar una zona de clasificación

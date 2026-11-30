@@ -53,12 +53,33 @@ export function StandingsTable({
       pointsSystem ?? competitionRules?.points,
     )
     : new Map<string, "confirmed" | "provisional">();
+  const tiedTeamIds = new Set(unresolvedTies.flatMap(({ teams }) => teams.map(({ teamId }) => teamId)));
   return (
     <section className="standings-section" aria-label="Tabla de posiciones">
       <div className="standings-heading">
         <div>
           <span className="eyebrow">CLASIFICACIÓN EN VIVO</span>
-          <h3>{heading ?? "Tabla de posiciones"}</h3>
+          <div className="standings-title-row">
+            <h3>{heading ?? "Tabla de posiciones"}</h3>
+            {unresolvedTies.length > 0 && (
+              <details className="standings-tie-info">
+                <summary title="Orden provisional: hay empates sin resolver">
+                  <span className="standings-tie-icon" aria-hidden="true">!</span>
+                  <span className="sr-only">Orden provisional: ver por qué</span>
+                </summary>
+                <div className="standings-tie-info-content" role="note">
+                  <p>Algunos equipos siguen empatados con los criterios disponibles. Su orden en la tabla es provisional y está marcado con <span className="standings-tie-icon" aria-hidden="true">!</span>.</p>
+                  <ul>
+                    {unresolvedTies.map((tie, index) => (
+                      <li key={`${tie.criterion}-${index}`}>
+                        Orden provisional entre {tie.teams.map(({ teamName }) => teamName).join(", ")}: {tie.reason}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </details>
+            )}
+          </div>
         </div>
         <span className="standings-updated">Se actualiza con cada resultado</span>
       </div>
@@ -103,11 +124,6 @@ export function StandingsTable({
           )}
         </CompactDisclosure>
       )}
-      {unresolvedTies.map((tie, index) => (
-        <p className="rules-verification-note" role="note" key={`${tie.criterion}-${index}`}>
-          Orden provisional entre {tie.teams.map(({ teamName }) => teamName).join(", ")}: {tie.reason}
-        </p>
-      ))}
       <div className="standings-scroll">
         <table className="standings-table">
           <thead>
@@ -135,7 +151,11 @@ export function StandingsTable({
                   key={standing.teamId}
                 >
                   <td className="standing-position">{index + 1}</td>
-                  <th scope="row" className="standing-team">
+                  <th
+                    scope="row"
+                    className={tiedTeamIds.has(standing.teamId) ? "standing-team standing-tied" : "standing-team"}
+                    title={tiedTeamIds.has(standing.teamId) ? "Orden provisional: empate sin resolver" : undefined}
+                  >
                     {standing.teamName}
                     {playoffStatuses.has(standing.teamId) && (
                       <small className={`playoff-placement-${playoffStatuses.get(standing.teamId)}`}>
@@ -169,49 +189,52 @@ export function StandingsTable({
         </table>
       </div>
       {placementRules && (
-        <div className="standings-legend" aria-label="Clasificación y puestos decisivos">
-          {placementRules.championPlaces !== undefined && (
-            <span className="standing-legend-champion">
-              {placementRules.libertadoresPlaces
-                ? "Campeón de Liga"
-                : "Puesto de campeón / ascenso directo"}
-            </span>
-          )}
-          {placementRules.libertadoresPlaces && (
-            <span className="standing-legend-libertadores">
-              Libertadores · fase de grupos ({placementRules.championPlaces ? "1.º–" : ""}
-              {placementRules.libertadoresPlaces.to}.º)
-            </span>
-          )}
-          {placementRules.libertadoresQualifyingPlaces && (
-            <span className="standing-legend-libertadores-qualifying">
-              Libertadores · fase previa ({placementRules.libertadoresQualifyingPlaces.from}.º)
-            </span>
-          )}
-          {placementRules.sudamericanaPlaces && (
-            <span className="standing-legend-sudamericana">
-              Sudamericana ({placementRules.sudamericanaPlaces.from}.º–{placementRules.sudamericanaPlaces.to}.º)
-            </span>
-          )}
-          {placementRules.playoffPlaces && (
-            <span className="standing-legend-playoff">
-              Playoff ({placementRules.playoffPlaces.from}.º–{placementRules.playoffPlaces.to}.º)
-            </span>
-          )}
-          {(placementRules?.note || placementNote) && (
-            <p className="standings-placement-note">{placementNote ?? placementRules?.note}</p>
-          )}
-          {placementRules.relegationPlayoffPlaces && (
-            <span className="standing-legend-relegation-playoff">
-              Playoff de descenso ({placementRules.relegationPlayoffPlaces.from}.º–{placementRules.relegationPlayoffPlaces.to}.º)
-            </span>
-          )}
-          {placementRules.relegationPlaces ? (
-            <span className="standing-legend-relegation">
-              Descenso ({placementRules.relegationPlaces} {placementRules.relegationPlaces === 1 ? "puesto" : "puestos"})
-            </span>
-          ) : null}
-        </div>
+        <details className="standings-legend-disclosure">
+          <summary>Zonas de la tabla</summary>
+          <div className="standings-legend" aria-label="Clasificación y puestos decisivos">
+            {placementRules.championPlaces !== undefined && (
+              <span className="standing-legend-champion">
+                {placementRules.libertadoresPlaces
+                  ? "Campeón de Liga"
+                  : "Puesto de campeón / ascenso directo"}
+              </span>
+            )}
+            {placementRules.libertadoresPlaces && (
+              <span className="standing-legend-libertadores">
+                Libertadores · fase de grupos ({placementRules.championPlaces ? "1.º–" : ""}
+                {placementRules.libertadoresPlaces.to}.º)
+              </span>
+            )}
+            {placementRules.libertadoresQualifyingPlaces && (
+              <span className="standing-legend-libertadores-qualifying">
+                Libertadores · fase previa ({placementRules.libertadoresQualifyingPlaces.from}.º)
+              </span>
+            )}
+            {placementRules.sudamericanaPlaces && (
+              <span className="standing-legend-sudamericana">
+                Sudamericana ({placementRules.sudamericanaPlaces.from}.º–{placementRules.sudamericanaPlaces.to}.º)
+              </span>
+            )}
+            {placementRules.playoffPlaces && (
+              <span className="standing-legend-playoff">
+                Playoff ({placementRules.playoffPlaces.from}.º–{placementRules.playoffPlaces.to}.º)
+              </span>
+            )}
+            {(placementRules?.note || placementNote) && (
+              <p className="standings-placement-note">{placementNote ?? placementRules?.note}</p>
+            )}
+            {placementRules.relegationPlayoffPlaces && (
+              <span className="standing-legend-relegation-playoff">
+                Playoff de descenso ({placementRules.relegationPlayoffPlaces.from}.º–{placementRules.relegationPlayoffPlaces.to}.º)
+              </span>
+            )}
+            {placementRules.relegationPlaces ? (
+              <span className="standing-legend-relegation">
+                Descenso ({placementRules.relegationPlaces} {placementRules.relegationPlaces === 1 ? "puesto" : "puestos"})
+              </span>
+            ) : null}
+          </div>
+        </details>
       )}
       {internationalQualifications && (
         <div

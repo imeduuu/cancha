@@ -400,6 +400,20 @@
 .standings-heading { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--space-2) var(--space-4); margin-bottom: var(--space-4); }
 .standings-heading h3 { margin: var(--space-1) 0 0; font-family: var(--font-display); font-size: var(--fs-2xl); font-weight: 800; line-height: 1.05; }
 .standings-updated { color: var(--muted); font-size: var(--fs-2xs); }
+.standings-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+/* Empates sin resolver: un ícono con su explicación plegable y una marca en la fila. */
+.standings-tie-icon { display: inline-flex; width: 20px; height: 20px; flex: 0 0 auto; align-items: center; justify-content: center; border: 1px solid var(--warning-line); border-radius: 50%; background: var(--warning-bg); color: var(--warning-fg); font-family: var(--font-label); font-size: var(--fs-2xs); font-weight: 800; line-height: 1; vertical-align: middle; }
+.standings-tie-info { max-width: var(--measure); color: var(--fg-soft); font-size: var(--fs-xs); line-height: 1.5; }
+.standings-tie-info[open] { flex-basis: 100%; }
+.standings-tie-info > summary { display: inline-flex; min-width: 32px; min-height: 32px; align-items: center; justify-content: center; border-radius: var(--radius-sm); cursor: pointer; list-style: none; }
+.standings-tie-info > summary::-webkit-details-marker { display: none; }
+.standings-tie-info > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.standings-tie-info > summary .standings-tie-icon { width: 24px; height: 24px; }
+.standings-tie-info-content { margin-top: var(--space-1); padding: var(--space-2) var(--space-3); border-left: 2px solid var(--warning-line); background: var(--surface); }
+.standings-tie-info-content p, .standings-tie-info-content ul { margin: 0; }
+.standings-tie-info-content ul { margin-top: var(--space-2); padding-left: var(--space-5); }
+.standings-tie-info-content .standings-tie-icon { width: 16px; height: 16px; }
+.standings-table .standing-tied::before { display: inline-flex; width: 16px; height: 16px; margin-right: var(--space-1); align-items: center; justify-content: center; border: 1px solid var(--warning-line); border-radius: 50%; background: var(--warning-bg); color: var(--warning-fg); content: "!"; content: "!" / ""; font-family: var(--font-label); font-size: var(--fs-2xs); font-weight: 800; line-height: 1; vertical-align: middle; }
 .standings-scroll { max-height: min(74vh, 900px); overflow: auto; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); overscroll-behavior-x: contain; }
 .standings-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: var(--fs-sm); text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .standings-table th, .standings-table td { height: 44px; padding: 0 var(--space-3); border-bottom: 1px solid var(--line); }
@@ -427,7 +441,10 @@
 .standings-table tbody tr.standing-playoff { --zone: var(--zone-playoff); --zone-fg: var(--zone-playoff-fg); background: var(--zone-playoff-tint); }
 .standings-table tbody tr.standing-relegation-playoff { --zone: var(--zone-relegation-playoff); --zone-fg: var(--zone-relegation-playoff-fg); background: var(--zone-relegation-playoff-tint); }
 .standings-table tbody tr.standing-relegation { --zone: var(--zone-relegation); --zone-fg: var(--zone-relegation-fg); background: var(--zone-relegation-tint); }
-.standings-legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin-top: var(--space-4); color: var(--fg-soft); font-size: var(--fs-xs); }
+.standings-legend-disclosure { margin-top: var(--space-3); }
+.standings-legend-disclosure > summary { display: inline-flex; min-height: 32px; align-items: center; gap: var(--space-1); cursor: pointer; color: var(--fg-soft); font-size: var(--fs-xs); font-weight: 700; }
+.standings-legend-disclosure > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--radius-sm); }
+.standings-legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin-top: var(--space-2); color: var(--fg-soft); font-size: var(--fs-xs); }
 .standings-legend span { display: inline-flex; align-items: center; gap: var(--space-2); }
 .standings-legend span::before { width: 12px; height: 12px; border-radius: var(--radius-sm); content: ""; }
 .standing-legend-champion::before { background: var(--zone-champion); }
@@ -447,7 +464,12 @@
   .standings-table th, .standings-table td { padding: 0 var(--space-2); }
   .standings-table .standing-position { position: sticky; left: 0; z-index: 1; width: 42px; min-width: 42px; background: inherit; }
   .standings-table .standing-team { position: sticky; left: 42px; z-index: 1; min-width: 132px; max-width: 150px; background: inherit; box-shadow: 6px 0 8px -6px var(--sticky-shadow); }
+  .standings-table .standing-points { position: sticky; right: 0; z-index: 1; min-width: 48px; box-shadow: -6px 0 8px -6px var(--sticky-shadow); }
   .standings-table thead .standing-position, .standings-table thead .standing-team { z-index: 3; background: var(--thead-bg); }
+  .standings-table thead .standing-points { z-index: 3; }
+}
+@media (max-width: 420px) {
+  .standings-table .standing-team { min-width: 112px; max-width: 128px; }
 }
 .next-match-navigation { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin: 0 0 var(--space-3); padding: var(--space-4); border: 1px solid var(--line); border-left: 4px solid var(--highlight); border-radius: var(--radius-md); background: var(--surface); }
 .next-match-navigation .eyebrow { color: var(--muted); }
