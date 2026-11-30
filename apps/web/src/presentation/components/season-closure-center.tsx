@@ -98,7 +98,7 @@ export function SeasonClosureCenter({tournaments, repository, universeId, univer
       <div className="section-heading"><button type="button" className="small-action" disabled={busy} onClick={() => onCalendar(t)}>Revisar partidos y calendario</button>
         <button type="button" className="small-action" disabled={busy} onClick={() => onAlerts(t)}>Revisar reglamentos, desempates y alertas</button>
         <button type="button" className="small-action" disabled={busy} onClick={() => onEdit(t)}>Abrir edición de temporada</button></div>
-      <button type="button" className="small-action" disabled={busy || scopeChanged || !evaluation.canConfirm} onClick={() => {
+      <button type="button" className="small-action btn-secondary" disabled={busy || scopeChanged || !evaluation.canConfirm} onClick={() => {
         try { setReview(reviewSeasonClosure(t.id, universeId, repository));setMessage(""); }
         catch (error) { setMessage(error instanceof Error ? error.message : "No se pudo revisar."); }
       }}>{simulated ? "Revisar cierre simulado" : "Revisar cierre deportivo"}</button>

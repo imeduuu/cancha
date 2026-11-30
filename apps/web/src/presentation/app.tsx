@@ -1541,6 +1541,13 @@ function Application({ libraryBackend }: AppProps) {
   const showWelcome = savedTournaments.length === 0 && !loadError && !recoveryWarning;
   const homeTournament = scopedTournaments.find(item => item.id === tournament?.id) ?? scopedTournaments[0];
   const homeHasHeading = screen === "home" && !libraryLoading && (showWelcome || Boolean(homeTournament));
+  // Un solo h1 visible por pantalla. Inicio, Resumen y el asistente de creación tienen el suyo;
+  // en las demás lo pone la aplicación. En herramientas, el h1 nombra la sección y cada
+  // herramienta lleva su propio h2 (sin títulos repetidos).
+  const showPageTitle = !isTournamentSummary && !homeHasHeading && screen !== "setup";
+  const pageTitle = route.parts[0] === "torneos" && route.parts[1] && route.parts[1] !== "nuevo" && tournament
+    ? { context: tournament.name, title: routeSection === "herramientas" ? "Herramientas" : route.title }
+    : { context: null, title: route.title };
   const libraryContent = (
     <>
       {loadError && <p className="error-message" role="alert">{loadError}</p>}
@@ -1586,6 +1593,7 @@ function Application({ libraryBackend }: AppProps) {
         }}
         onCreate={() => openSetup("chile", null)}
         createButtonVariant={screen === "home" ? "secondary" : "primary"}
+        showHeading={screen === "home"}
         onDuplicate={handleDuplicate}
         onCreateSeason={handleCreateSeason}
         onRegisterCupRegulation={(sourceId,input)=>{const saved=registerNationalCupRegulation(sourceId,input,scopedRepository,true);setSavedTournaments(repository.findAll());refreshSourceActivity();return saved;}}
@@ -1606,9 +1614,6 @@ function Application({ libraryBackend }: AppProps) {
     <ClubAssociationsNavigation.Provider value={{universeId:universeLibrary.activeUniverseId,open:(target,teamId)=>{openDraws(target);setAffiliationRequest({teamId,request:++affiliationRequestSerial.current});}}}><SportsDecisionsNavigation.Provider value={openDecisions}><DrawCenterNavigation.Provider value={openDraws}><HistoricalArchiveNavigation.Provider value={openArchive}><SeasonClosureNavigation.Provider value={openClosure}><LibraryWriteContext.Provider value={runWrite}><SaveRecoveryNavigation.Provider value={{service: checkpointService, open: openSaveRecovery, request: saveRecoveryRequest,
       acknowledge: () => setSaveRecoveryRequest(null), returnToOrigin: saveOrigin ? returnFromSaveRecovery : undefined}}>
     <SeasonSimulationNavigation.Provider value={target => {setSimulationTargetId(target?.id);setSimulationCenterOpen(true);}}><main className="page-shell" aria-busy={libraryLoading}>
-      {!isTournamentSummary && !homeHasHeading && (
-        <h1 className="sr-only" tabIndex={-1}>{tournament && route.parts[0] === "torneos" ? `${tournament.name} · ${route.title}` : route.title}</h1>
-      )}
       {feedback && screen !== "tournament" && <p role="status">{feedback}</p>}
       {externalChange && <aside role="alert" aria-label="Cambios externos en la biblioteca" className="preview-panel"><p>La biblioteca cambió en {repository.origin === "server" ? "otra pestaña o dispositivo" : "otra pestaña"}. Tus borradores se conservan; las confirmaciones antiguas no se guardarán.</p><button type="button" onClick={refreshExternalLibrary}>Actualizar biblioteca conservando borradores</button><button type="button" onClick={reopenExternalLibrary}>Abrir biblioteca actual y cerrar formularios</button></aside>}
       <header className="topbar">
@@ -1649,6 +1654,15 @@ function Application({ libraryBackend }: AppProps) {
             </button>
           )}
         </section>
+      )}
+
+      {showPageTitle && (
+        <header className="page-title">
+          <h1 id="page-title" tabIndex={-1}>
+            {pageTitle.context && <span className="page-title-context">{pageTitle.context}<span className="sr-only"> · </span></span>}
+            {pageTitle.title}
+          </h1>
+        </header>
       )}
 
       <section key={libraryRevision} className={`workspace${decisionsOpen || drawOpen || archiveOpen || closureOpen || screen !== "tournament" ? " workspace-setup" : ""}`}>
@@ -1747,15 +1761,14 @@ function Application({ libraryBackend }: AppProps) {
         ) : tournament ? (
           <>
           {routeSection === "herramientas" && !routeTool && <section className="tournament-tools-home" aria-label="Herramientas del torneo">
-            <h2>Herramientas</h2>
             <div className="tournament-tools-groups">
               {tournamentToolGroups.map((group, groupIndex) => (
                 <section key={group.name} className="tournament-tools-group" aria-labelledby={`tournament-tools-group-${groupIndex}`}>
-                  <h3 id={`tournament-tools-group-${groupIndex}`}>{group.name}</h3>
+                  <h2 id={`tournament-tools-group-${groupIndex}`}>{group.name}</h2>
                   <div className="tournament-tools-grid">
                     {group.tools.map((tool) => (
                       <article key={tool.route} className="tournament-tool-card" aria-label={tool.name}>
-                        <h4>{tool.name}</h4>
+                        <h3>{tool.name}</h3>
                         <p>{tool.description}</p>
                         <button
                           id={tool.route === "decisiones" ? "open-sports-decisions"
@@ -1782,7 +1795,6 @@ function Application({ libraryBackend }: AppProps) {
           ) : (
           <aside className="preview-panel">
               <div className="preview-topline">
-              <span className="eyebrow">TORNEO ACTIVO · CALENDARIO</span>
                 <div className="preview-topline-actions">
                   <span className="live-dot" />
                   {!alertsView && <button
@@ -1829,7 +1841,6 @@ function Application({ libraryBackend }: AppProps) {
                   </button>
                 </div>
               </div>
-              {!isTournamentSummary && <h2>{tournament.name}</h2>}
               {alertsView ? (
                 <CompetitionAlertCenter
                   tournament={tournament}

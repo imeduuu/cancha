@@ -56,7 +56,7 @@ describe("cuenta en la web (fase 5F)", () => {
     await renderApplication(<App />);
     expect(await screen.findByRole("heading", { level: 1, name: "Arma tu campeonato y juégalo fecha a fecha" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Mis torneos" }));
-    expect(await screen.findByRole("heading", { name: "Biblioteca de torneos" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Mis torneos" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Cuenta" })).toHaveAttribute("aria-expanded", "false");
     expect(api.fetch).not.toHaveBeenCalled();
 
@@ -76,7 +76,7 @@ describe("cuenta en la web (fase 5F)", () => {
 
     // Con sesión la aplicación se vuelve a montar sobre la biblioteca de la cuenta; el panel sigue abierto.
     expect(await screen.findByRole("button", { name: `Cuenta · ${user.email}` })).toBeInTheDocument();
-    expect(await screen.findByRole("heading", { name: "Biblioteca de torneos" })).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "Mis torneos" })).toBeInTheDocument();
     const signedIn = await screen.findByRole("region", { name: "Cuenta" });
     expect(await within(signedIn).findByText(user.email)).toBeInTheDocument();
     expect(api.state.operations).toEqual(["register", "librarySnapshot"]);
@@ -104,7 +104,7 @@ describe("cuenta en la web (fase 5F)", () => {
     await interaction.type(within(panel).getByLabelText("Email"), user.email);
     await interaction.type(within(panel).getByLabelText("Contraseña"), "contraseña-correcta");
     await interaction.click(within(panel).getByRole("button", { name: "Entrar" }));
-    await screen.findByRole("heading", { name: "Biblioteca de torneos" });
+    await screen.findByRole("region", { name: "Mis torneos" });
     await interaction.click(await within(await screen.findByRole("region", { name: "Cuenta" })).findByRole("button", { name: "Cerrar sesión" }));
 
     expect(await screen.findByRole("button", { name: "Cuenta" })).toBeInTheDocument();

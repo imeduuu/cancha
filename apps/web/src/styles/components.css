@@ -1,6 +1,6 @@
 /* Componentes compartidos: botones, etiquetas, avisos y utilidades. Las pantallas los ajustan en styles.css. */
 
-/* Etiqueta superior (eyebrow) */
+/* Etiqueta superior (eyebrow): como máximo una por sección, encima de su título. */
 .eyebrow {
   font-family: var(--font-label);
   font-size: var(--fs-2xs);
@@ -10,35 +10,56 @@
   color: var(--muted);
 }
 
-/* Botón secundario compacto: la acción más usada de la app */
+/*
+ * Tres niveles de botón (docs/design-system.md, «Botones»):
+ * - Primario: relleno verde. Uno por pantalla: .primary-button (formularios y acción principal)
+ *   o .primary-library-action (compacto).
+ * - Secundario: contorno. .btn-secondary; guardar, confirmar o revisar dentro de una sección.
+ * - Terciario: texto. .small-action (por defecto) y .text-button; navegar, abrir, cancelar o cerrar.
+ */
 .small-action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  min-height: 34px;
-  padding: 6px var(--space-3);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--fg);
-  font-size: var(--fs-xs);
+  min-height: var(--control-height-sm);
+  max-width: 100%;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--btn-radius);
+  background: transparent;
+  color: var(--accent-fg);
+  font-size: var(--btn-font-size-sm);
   font-weight: 600;
   line-height: 1.2;
-  max-width: 100%;
   text-align: center;
   white-space: normal;
   overflow-wrap: anywhere;
   transition: background-color .15s ease, border-color .15s ease, color .15s ease;
 }
-.small-action:hover:not(:disabled) { border-color: var(--primary); background: var(--surface-3); }
+.small-action:hover:not(:disabled) { background: var(--surface-3); color: var(--fg); }
 .small-action:disabled { cursor: not-allowed; opacity: .55; }
-.small-action[aria-pressed="true"], .small-action[aria-expanded="true"] { border-color: var(--primary); background: var(--surface-3); color: var(--accent-fg); }
-.secondary-action { background: var(--surface-2); }
-.primary-library-action { border-color: var(--primary); background: var(--primary); color: var(--on-primary); }
-.primary-library-action:hover:not(:disabled) { border-color: var(--primary-hover); background: var(--primary-hover); color: var(--on-primary); }
-.danger-library-action { border-color: var(--danger-line); background: var(--danger-bg); color: var(--danger-fg); }
-.danger-library-action:hover:not(:disabled) { border-color: var(--danger-fg); background: var(--danger-bg); color: var(--danger-fg); }
+.small-action[aria-pressed="true"], .small-action[aria-expanded="true"] { border-color: var(--line-strong); background: var(--surface-3); color: var(--fg); }
+/* «Volver», «Cancelar»: terciario sin color de acento. */
+.small-action.secondary-action { color: var(--fg-soft); }
+
+/* Secundario: contorno */
+.btn-secondary, .small-action.btn-secondary, .small-action.danger-library-action {
+  padding-inline: var(--btn-padding-sm);
+  border-color: var(--line-strong);
+  background: transparent;
+  color: var(--fg);
+}
+.btn-secondary:hover:not(:disabled), .small-action.btn-secondary:hover:not(:disabled) { border-color: var(--primary); background: var(--surface-3); color: var(--fg); }
+/* Enviar un formulario es secundario aunque el botón no lo declare. */
+.small-action[type="submit"]:not(.primary-library-action) { padding-inline: var(--btn-padding-sm); border-color: var(--line-strong); color: var(--fg); }
+.small-action[type="submit"]:not(.primary-library-action):hover:not(:disabled) { border-color: var(--primary); }
+
+/* Primario compacto */
+.small-action.primary-library-action { padding-inline: var(--btn-padding-sm); border-color: var(--primary); background: var(--primary); color: var(--on-primary); }
+.small-action.primary-library-action:hover:not(:disabled) { border-color: var(--primary-hover); background: var(--primary-hover); color: var(--on-primary); }
+.small-action.danger-library-action { border-color: var(--danger-line); color: var(--danger-fg); }
+.small-action.danger-library-action:hover:not(:disabled) { border-color: var(--danger-fg); background: var(--danger-bg); color: var(--danger-fg); }
 
 /* Botón principal de formulario */
 .primary-button {
@@ -65,6 +86,9 @@
 .text-button:hover:not(:disabled) { text-decoration: underline; }
 .text-button:disabled { cursor: not-allowed; opacity: .45; }
 
+/* Contexto de una tarjeta dentro de una sección (país, categoría, temporada): sin mayúsculas. */
+.card-context { display: block; color: var(--fg-soft); font-size: var(--fs-xs); font-weight: 600; line-height: 1.4; }
+
 /* Texto secundario y mensajes */
 .muted { color: var(--muted); font-size: var(--fs-xs); font-weight: 400; }
 .error-message { color: var(--danger-fg); font-size: var(--fs-sm); }
@@ -90,7 +114,6 @@
 
 .compact-disclosure { margin: 0 0 var(--space-2); color: var(--fg-soft); font-size: var(--fs-xs); line-height: 1.55; }
 .compact-disclosure > summary { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; cursor: pointer; color: var(--warning-fg); font-weight: 700; }
-.compact-disclosure > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
 .compact-disclosure-content { margin-top: var(--space-1); padding: var(--space-2) var(--space-3); border-left: 2px solid var(--warning-line); background: var(--surface-2); }
 .compact-disclosure-content > :first-child { margin-top: 0; }
 .compact-disclosure-content > :last-child { margin-bottom: 0; }
@@ -98,7 +121,7 @@
 /* Solo para lectores de pantalla */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
 
-/* Botones de acción de los centros (simulación, decisiones, sorteos, ascensos, resoluciones). */
+/* Botones de acción de los centros (simulación, decisiones, sorteos, ascensos, resoluciones): secundarios. */
 :is(.season-simulation-center, .sports-decisions-center, .draw-center, .second-division-panel > details, .official-resolution-manager) button:not(.small-action) {
   display: inline-flex;
   align-items: center;
@@ -106,22 +129,22 @@
   max-width: 100%;
   min-height: var(--control-height);
   margin: var(--space-1) var(--space-1) var(--space-1) 0;
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--primary);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
+  padding: var(--space-2) var(--btn-padding);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--btn-radius);
+  background: transparent;
   color: var(--fg);
-  font-size: var(--fs-sm);
+  font-size: var(--btn-font-size);
   font-weight: 600;
   line-height: 1.25;
   text-align: center;
   white-space: normal;
   overflow-wrap: anywhere;
-  transition: background-color .15s ease, color .15s ease;
+  transition: background-color .15s ease, border-color .15s ease;
 }
 :is(.season-simulation-center, .sports-decisions-center, .draw-center, .second-division-panel > details, .official-resolution-manager) button:not(.small-action):hover:not(:disabled) {
-  background: var(--primary);
-  color: var(--on-primary);
+  border-color: var(--primary);
+  background: var(--surface-3);
 }
 :is(.season-simulation-center, .sports-decisions-center, .draw-center, .second-division-panel > details, .official-resolution-manager) button:disabled {
   cursor: not-allowed;
@@ -177,25 +200,16 @@
   background: var(--zone-champion-tint);
   color: var(--zone-champion-fg);
   border: 2px solid var(--zone-champion);
-  font-family: var(--font-display);
-  font-size: var(--fs-xl);
+  font-size: var(--fs-lg);
   font-weight: 700;
 }
 .champion-card-body { min-width: 0; }
 .champion-card-body > p, .champion-card-title { margin: 0; }
-.champion-card-title {
-  font-family: var(--font-display);
-  font-size: var(--fs-lg);
-  font-weight: 700;
-  letter-spacing: .02em;
-  text-transform: uppercase;
-  color: var(--zone-champion-fg);
-}
+.champion-card-title { color: var(--zone-champion-fg); }
 .champion-card-club {
-  font-family: var(--font-display);
-  font-size: var(--fs-3xl);
+  font-size: var(--fs-xl);
   font-weight: 700;
-  line-height: 1.05;
+  line-height: 1.25;
   color: var(--fg);
   overflow-wrap: anywhere;
 }

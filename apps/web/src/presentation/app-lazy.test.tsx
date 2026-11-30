@@ -32,6 +32,6 @@ describe("application deferred screens",()=>{
    await user.click(screen.getByRole("button",{name:"Estadísticas"}));
    expect(await screen.findByRole("region",{name:"Estadísticas del campeonato"})).toBeInTheDocument();
    await user.click(screen.getByRole("button",{name:"Mis torneos"}));
-   expect(await screen.findByRole("heading",{name:"Biblioteca de torneos"})).toBeInTheDocument();
+   expect(await screen.findByRole("heading",{ level: 1, name: "Mis torneos" })).toBeInTheDocument();
  });
 });

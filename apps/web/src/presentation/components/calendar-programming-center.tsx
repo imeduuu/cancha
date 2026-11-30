@@ -209,7 +209,7 @@ export function CalendarProgrammingCenter({
               resetProposal();
             }}/>
           </label>
-          <button type="button" className="small-action" disabled={blockers.length > 0 || Boolean(automaticGenerationBlocker)} onClick={createGeneratedPreview}>
+          <button type="button" className="small-action btn-secondary" disabled={blockers.length > 0 || Boolean(automaticGenerationBlocker)} onClick={createGeneratedPreview}>
             Generar vista previa local
           </button>
         </section>
@@ -236,7 +236,7 @@ export function CalendarProgrammingCenter({
             setManualDraft((current) => [...current, emptyFixture()]);
             resetProposal();
           }}>Agregar encuentro a la propuesta</button>
-          <button type="button" className="small-action" disabled={blockers.length > 0} onClick={createManualPreview}>
+          <button type="button" className="small-action btn-secondary" disabled={blockers.length > 0} onClick={createManualPreview}>
             Revisar propuesta manual
           </button>
         </section>
@@ -253,7 +253,7 @@ export function CalendarProgrammingCenter({
           </li>)}</ul>
           <ul>{proposal.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>
           {isStale && <p role="alert">La temporada cambió desde la vista previa. Genera otra antes de confirmar.</p>}
-          <button type="button" className="small-action" disabled={isStale || saving} onClick={() => void confirm()}>{saving ? "Guardando…" : "Confirmar y guardar calendario"}</button>
+          <button type="button" className="small-action btn-secondary" disabled={isStale || saving} onClick={() => void confirm()}>{saving ? "Guardando…" : "Confirmar y guardar calendario"}</button>
         </section>}
         {error && <p role="alert">{error}</p>}
         {message && <p role="status">{message}</p>}

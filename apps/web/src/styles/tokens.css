@@ -4,6 +4,8 @@
  * Oscuro por defecto; la versión clara se aplica con prefers-color-scheme: light
  * o con data-theme="light" en <html> (data-theme="dark" fuerza el oscuro).
  * Todo par texto/fondo cumple WCAG AA (≥ 4,5:1; ≥ 3:1 en bordes de zona).
+ * El foco es doble: --focus-gap separa el anillo --focus del control, así se ve también
+ * sobre el verde de --primary (el amarillo directo sobre verde da 1,5:1 en oscuro y 1:1 en claro).
  */
 :root {
   color-scheme: dark;
@@ -23,6 +25,12 @@
   --fs-3xl: 32px;
   --fs-4xl: 40px;
   --tracking-label: .09em;
+  /* Escala de títulos: un h1 por pantalla, h2 por sección y h3 por bloque */
+  --fs-h1: clamp(32px, 1.6vw + 24px, 48px);
+  --fs-h2: var(--fs-2xl);
+  --fs-h3: var(--fs-xl);
+  --lh-heading: 1.1;
+  --fw-heading: 700;
 
   /* Espaciado (escala de 4 px), radios y layout */
   --space-1: 4px;
@@ -33,6 +41,10 @@
   --space-6: 24px;
   --space-8: 32px;
   --space-10: 40px;
+  --space-12: 48px;
+  /* Ritmo vertical: entre secciones de una pantalla y entre bloques de una sección */
+  --section-gap: var(--space-10);
+  --stack-gap: var(--space-5);
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
@@ -41,6 +53,14 @@
   --page-gutter: clamp(16px, 3vw, 48px);
   --measure: 72ch;
   --control-height: 40px;
+  --control-height-sm: 34px;
+
+  /* Botones: primario (relleno), secundario (contorno) y terciario (texto) */
+  --btn-radius: var(--radius-sm);
+  --btn-font-size: var(--fs-sm);
+  --btn-font-size-sm: var(--fs-xs);
+  --btn-padding: var(--space-4);
+  --btn-padding-sm: var(--space-3);
 
   /* Superficies y texto (oscuro) */
   --bg: #0a110e;
@@ -65,6 +85,7 @@
   --on-highlight: #1a1400;
   --highlight-fg: #facc15;
   --focus: #facc15;
+  --focus-gap: #0a110e;
 
   /* Barra superior (oscura también en el tema claro) */
   --top-bg: #08100c;
@@ -159,6 +180,7 @@
     --on-highlight: #1a1400;
     --highlight-fg: #854d0e;
     --focus: #a16207;
+    --focus-gap: #ffffff;
     --top-bg: #0f1e17;
     --top-fg: #eef5f0;
     --top-muted: #b8c8be;
@@ -235,6 +257,7 @@
   --on-highlight: #1a1400;
   --highlight-fg: #854d0e;
   --focus: #a16207;
+  --focus-gap: #ffffff;
   --top-bg: #0f1e17;
   --top-fg: #eef5f0;
   --top-muted: #b8c8be;

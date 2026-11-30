@@ -191,7 +191,7 @@ export function MatchRegulationsEditor({ tournament, onSave }: MatchRegulationsE
           : "Sin reglamento se mantiene el comportamiento actual; solo se aplican las validaciones estructurales del simulador."}
       </p>
       {error && <p className="error-message" role="alert">{error}</p>}
-      <button type="button" className="small-action" disabled={season === undefined} onClick={save}>
+      <button type="button" className="small-action btn-secondary" disabled={season === undefined} onClick={save}>
         Guardar reglamento
       </button>
     </details>

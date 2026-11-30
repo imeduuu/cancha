@@ -152,6 +152,8 @@ interface TournamentLibraryProps extends SeasonPlanningActions {
   onCreate: () => void;
   /** En el inicio, la acción principal es «Continuar con…»: el botón de crear pasa a secundario. */
   createButtonVariant?: "primary" | "secondary";
+  /** En el inicio la biblioteca es una sección con su h2; en «Mis torneos» el h1 de la página ya la nombra. */
+  showHeading?: boolean;
   onDuplicate: (tournament: Tournament, mode: DuplicateResultsMode) => void;
   onRename: (tournament: Tournament, name: string) => void;
   onDelete: (tournament: Tournament) => void;
@@ -216,6 +218,7 @@ export function TournamentLibrary({
   onRejectedImport,
   onCreate,
   createButtonVariant = "primary",
+  showHeading = true,
   planningNavigationRequest,
   onPlanningNavigationHandled,
   onDuplicate,
@@ -573,11 +576,13 @@ export function TournamentLibrary({
   }
 
   return (
-    <section className="tournament-library" aria-labelledby="library-heading">
+    <section className="tournament-library" {...(showHeading ? { "aria-labelledby": "library-heading" } : { "aria-label": "Mis torneos" })}>
       <div className="library-heading">
         <div>
-          <span className="eyebrow">TUS COMPETICIONES</span>
-          <h2 id="library-heading">Biblioteca de torneos</h2>
+          {showHeading && <>
+            <span className="eyebrow">TUS COMPETICIONES</span>
+            <h2 id="library-heading">Biblioteca de torneos</h2>
+          </>}
           <p>Abre un campeonato o administra copias independientes.</p>
         </div>
         <button className={createButtonVariant === "primary" ? "library-create-button" : "library-create-button library-create-button-secondary"} onClick={onCreate} type="button">
@@ -766,7 +771,7 @@ export function TournamentLibrary({
             <>
               <h3>Aún no tienes torneos guardados</h3>
               <p>Crea uno personalizado o importa una competición para empezar.</p>
-              <button className="small-action" onClick={onCreate} type="button">
+              <button className="small-action btn-secondary" onClick={onCreate} type="button">
                 Crear mi primer torneo
               </button>
             </>
@@ -1094,7 +1099,7 @@ export function TournamentLibrary({
                       {summaryTournamentId === tournament.id ? "Cerrar resumen" : "Ver resumen"}
                     </button>
                     <button
-                      className="small-action primary-library-action"
+                      className="small-action btn-secondary"
                       onClick={() => onOpen(tournament)}
                       type="button"
                     >
@@ -1472,7 +1477,7 @@ function CompetitionSummary({
         <button className="small-action" onClick={onOpenCalendar} type="button">
           Abrir calendario de partidos
         </button>
-        <button className="small-action primary-library-action" onClick={onOpen} type="button">
+        <button className="small-action btn-secondary" onClick={onOpen} type="button">
           Abrir torneo y estadísticas
         </button>
       </div>

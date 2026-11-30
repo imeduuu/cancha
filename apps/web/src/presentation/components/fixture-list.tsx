@@ -202,7 +202,7 @@ export function FixtureList({
             </div>
             {matchday.fixtures.length > 0 && (
               <button
-                className="small-action"
+                className="small-action btn-secondary"
                 disabled={!matchday.fixtures.some((fixture) =>
                   !isOperationalStateSimulationBlocked(fixture))}
                 type="button"
@@ -657,7 +657,7 @@ function FixtureRow({
                 onChange={(event) => setAwayGoals(event.target.value)}
               />
             </label>
-            <button className="small-action" type="button" onClick={saveResult}>Guardar</button>
+            <button className="small-action btn-secondary" type="button" onClick={saveResult}>Guardar</button>
           </div>
           <span>{awayTeam}</span>
         </div>
@@ -796,7 +796,7 @@ function FixtureRow({
           />
         </label>
         <button
-          className="small-action"
+          className="small-action btn-secondary"
           disabled={nextOperationalStatus === operationalStatus}
           onClick={saveOperationalStatus}
           type="button"
@@ -1073,7 +1073,7 @@ function FixtureRow({
         )}
         <p className="muted">Los nombres ingresados manualmente no se vinculan a un jugador registrado.</p>
         {goalScorerError && <p className="error-message" role="alert">{goalScorerError}</p>}
-        <button className="small-action" type="button" onClick={saveGoalScorers}>
+        <button className="small-action btn-secondary" type="button" onClick={saveGoalScorers}>
           Guardar autores
         </button>
       </details>

@@ -60,7 +60,7 @@ export function CreateTournamentWizard({ repository, onCreated, draftScope, entr
     <div className="setup-screen create-wizard">
       <div className="setup-screen-heading">
         <span className="eyebrow">{copy.eyebrow}</span>
-        <h2>{copy.title}</h2>
+        <h1 tabIndex={-1}>{copy.title}</h1>
         <p>{copy.lead}</p>
       </div>
       <WizardProgress step={step} />
@@ -115,7 +115,7 @@ function WizardProgress({ step }: { step: WizardStep }) {
 function StepHeading({ title, lead }: { title: string; lead: string }) {
   return (
     <div className="create-wizard-step-heading">
-      <h3 id={createWizardStepHeadingId} tabIndex={-1}>{title}</h3>
+      <h2 id={createWizardStepHeadingId} tabIndex={-1}>{title}</h2>
       <p>{lead}</p>
     </div>
   );
@@ -143,7 +143,7 @@ function StartStep({ country, onCountry, onCreate, renderImporter }: {
       <StepHeading title={copy.startTitle} lead={copy.startLead} />
       <div className="create-wizard-paths">
         <article className="create-wizard-path" aria-labelledby="create-wizard-import-title">
-          <h4 id="create-wizard-import-title">{copy.importTitle}</h4>
+          <h3 id="create-wizard-import-title">{copy.importTitle}</h3>
           <p>{copy.importText}</p>
           <div className="create-wizard-countries" role="group" aria-label={copy.countryGroup}>
             {homeImportOptions.map(option => (
@@ -155,7 +155,7 @@ function StartStep({ country, onCountry, onCreate, renderImporter }: {
           </div>
         </article>
         <article className="create-wizard-path" aria-labelledby="create-wizard-create-title">
-          <h4 id="create-wizard-create-title">{copy.createTitle}</h4>
+          <h3 id="create-wizard-create-title">{copy.createTitle}</h3>
           <p>{copy.createText}</p>
           <button className="primary-button" type="button" onClick={onCreate}>
             {copy.createAction} <span aria-hidden="true">→</span>

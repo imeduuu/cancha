@@ -189,7 +189,7 @@ test("Herramientas agrupa accesos y vuelve desde rutas propias", async ({page}, 
     "Cierre de temporada",
     "Diagnóstico de datos",
   ]) {
-    await expect(tools.getByRole("heading", {name: group, level: 3, exact: true})).toBeVisible();
+    await expect(tools.getByRole("heading", {name: group, level: 2, exact: true})).toBeVisible();
   }
   await expect(tools.getByRole("article", {name: "Cerrar temporada", exact: true})).toContainText(
     "Revisa resultados y condiciones antes de confirmar el cierre.",

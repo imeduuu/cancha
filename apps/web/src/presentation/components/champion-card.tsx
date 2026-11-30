@@ -43,7 +43,7 @@ export function ChampionCards({ tournament, activity = [], showRunnerUp = true }
         aria-label={`${titleOf(award, tier)}: ${club}`}>
         <span className="champion-card-emblem" aria-hidden="true">{initials(club)}</span>
         <div className="champion-card-body">
-          <p className="eyebrow">{tournament.name} · {tournament.season ?? "Sin año"}</p>
+          <p className="card-context">{tournament.name} · {tournament.season ?? "Sin año"}</p>
           <h3 className="champion-card-title">{titleOf(award, tier)}</h3>
           <p className="champion-card-club">{club}</p>
           {award.label === "Campeón" && runnerUp && <p className="champion-card-meta">Subcampeón: {name(runnerUp.teamId)}</p>}

@@ -32,7 +32,7 @@ it("reviews without writing, confirms only explicitly and navigates to the exist
   fireEvent.click(screen.getByRole("button",{name:"Planificación de temporadas"}));
   fireEvent.click(screen.getByRole("button",{name:"Crear torneo"}));
   fireEvent.click(screen.getByRole("button",{name:"Mis torneos"}));
-  await screen.findByRole("heading",{name:"Biblioteca de torneos"});
+  await screen.findByRole("heading",{ level: 1, name: "Mis torneos" });
   expect(screen.queryByRole("region",{name:"Planificar temporadas"})).not.toBeInTheDocument();
 });
 it("a result edited later marks the closure stale, retains history and permits the existing editor", async () => {

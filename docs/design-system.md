@@ -7,8 +7,8 @@ Estilos de `apps/web`. Todo valor visual sale de tokens; las pantallas sólo com
 | Archivo | Contenido |
 | --- | --- |
 | `apps/web/src/styles/tokens.css` | Único lugar con valores: colores, tipografía, espaciado, radios, sombras, capas y colores de zona. |
-| `apps/web/src/styles/base.css` | Reset, cuerpo, enlaces, foco visible y controles de formulario (con `:where()`, especificidad 0). |
-| `apps/web/src/styles/components.css` | Piezas compartidas: `.eyebrow`, `.small-action`, `.primary-button`, avisos, botones de los centros, tablas de datos y medida de texto. |
+| `apps/web/src/styles/base.css` | Reset, cuerpo, enlaces, escala de títulos, foco visible y controles de formulario (con `:where()`, especificidad 0). |
+| `apps/web/src/styles/components.css` | Piezas compartidas: `.eyebrow`, `.card-context`, los tres niveles de botón, avisos, botones de los centros, tablas de datos y medida de texto. |
 | `apps/web/src/styles.css` | Pantallas y paneles. Importa los tres anteriores. |
 
 ## Temas
@@ -24,8 +24,10 @@ Estilos de `apps/web`. Todo valor visual sale de tokens; las pantallas sólo com
 - **Estados**: `--danger-*`, `--warning-*` e `--info-*` (`-fg`, `-bg`, `-line`).
 - **Tabla**: `--thead-*`, `--row-alt`, `--row-hover`, `--points-*`.
 - **Zonas** (una por cada valor de `PlacementClassification`): `--zone-<zona>` (barra lateral y leyenda), `--zone-<zona>-tint` (fila) y `--zone-<zona>-fg` (número de puesto). Zonas: `champion`, `libertadores`, `libertadores-qualifying`, `sudamericana`, `playoff`, `relegation-playoff`, `relegation`.
-- **Tipografía**: `--font-display` / `--font-num` (Barlow Condensed) para títulos y cifras; `--font-body` / `--font-label` (Inter). Escala `--fs-2xs` (12 px) a `--fs-4xl` (40 px); no hay texto por debajo de 12 px.
-- **Medidas**: `--space-1…10` (escala de 4 px), `--radius-sm|md|lg|pill`, `--control-height` (40 px), `--page-max` (1680 px), `--measure` (72ch).
+- **Tipografía**: `--font-display` / `--font-num` (Barlow Condensed) para títulos y cifras; `--font-body` / `--font-label` (Inter). Escala `--fs-2xs` (12 px) a `--fs-4xl` (40 px); no hay texto por debajo de 12 px. Títulos: `--fs-h1` (32–48 px, adaptable), `--fs-h2` (26 px), `--fs-h3` (21 px), `--lh-heading` y `--fw-heading`.
+- **Medidas**: `--space-1…12` (escala de 4 px), `--section-gap` (40 px, entre secciones de una pantalla), `--stack-gap` (20 px, entre bloques de una sección), `--radius-sm|md|lg|pill`, `--control-height` (40 px), `--control-height-sm` (34 px), `--page-max` (1680 px), `--measure` (72ch).
+- **Botones**: `--btn-radius`, `--btn-font-size(-sm)` y `--btn-padding(-sm)`.
+- **Foco**: `--focus` (anillo) y `--focus-gap` (separación entre el control y el anillo), en los tres bloques de tema.
 
 ## Reglas
 
@@ -34,6 +36,55 @@ Estilos de `apps/web`. Todo valor visual sale de tokens; las pantallas sólo com
 3. **Scroll horizontal** sólo dentro de `.standings-scroll`, `.statistics-table-scroll` o `.table-scroll`. Son las clases que excluye el chequeo `layout()` de `apps/web/e2e/cancha.e2e.ts`, que falla si cualquier otro elemento sale del viewport (incluso recortado por `overflow: hidden`).
 4. **Grillas**: usa columnas `minmax(0, 1fr)` y `min-width: 0` en los hijos que contienen tablas o texto largo; sin eso, una tabla ancha empuja la página.
 5. **Sin cambios de texto ni de roles por estilo**: las pruebas buscan por rol y nombre accesible. No uses `text-transform` en encabezados ni botones con nombre que las pruebas consulten.
+
+## Títulos
+
+- **Un `h1` visible por pantalla.** Inicio (`HomeScreen`), «Resumen» (`TournamentSummary`) y «Crear torneo» (el asistente: «Crea tu torneo», con sus pasos como `h2`) tienen el suyo. En las demás pantallas lo pone `app.tsx` en `.page-title` (`#page-title`), debajo de las pestañas del torneo:
+  - Biblioteca: «Mis torneos». La biblioteca sólo muestra su `h2` «Biblioteca de torneos» en el inicio, donde es una sección más (`TournamentLibrary showHeading`); en «Mis torneos» no hay `h2` y la región se llama «Mis torneos».
+  - Torneo: el nombre del torneo va como contexto (`.page-title-context`, en Inter) y el título es la sección («Partidos», «Tabla»…). En herramientas el `h1` es «Herramientas» y cada herramienta lleva su `h2` («Decisiones deportivas», etc.). El nombre accesible sigue siendo «Torneo · Sección».
+  - Sin títulos ocultos que repitan uno visible, y sin títulos repetidos: el tablero del torneo ya no repite su nombre y el inicio de herramientas no repite «Herramientas» (sus grupos son `h2` y cada herramienta `h3`).
+- **Escala** (en `base.css`, para todo el sitio): `h1` 32–48 px, `h2` 26 px y `h3` 21 px, en Barlow Condensed; `h4`–`h6` en Inter 15 px negrita. Las pantallas sólo ajustan márgenes y color de sus títulos, nunca tamaño ni familia.
+- **Barlow Condensed sólo en `h1`–`h3` y cifras** (`--font-num`: puntos, marcadores, contadores, años). Lo demás va en Inter, incluidos nombres de clubes y etiquetas. Única excepción: la marca «cancha.» de la barra superior.
+- Los títulos que reciben el foco por código al cambiar de pantalla (`tabindex="-1"`) no muestran el anillo: no son controles.
+
+## Etiquetas superiores (eyebrow)
+
+- Como máximo **una `.eyebrow` por sección**, encima de su título. Su texto ya está en mayúsculas en el código; no imites la etiqueta con `text-transform` en otros elementos.
+- El contexto de una tarjeta dentro de una sección (país, categoría, temporada) usa `.card-context`, sin mayúsculas: tarjetas del archivo histórico y del panel del universo, y tarjeta de campeón.
+- Se quitaron «TORNEO ACTIVO · CALENDARIO» del tablero del torneo y «TUS COMPETICIONES» de «Mis torneos» (sigue en el inicio, junto al `h2` de la biblioteca). El tipo de torneo de cada tarjeta de la biblioteca (`.tournament-type`) ya no va en mayúsculas.
+
+## Botones
+
+Tres niveles. Cada pantalla tiene **como máximo un primario**.
+
+| Nivel | Clases | Aspecto | Uso |
+| --- | --- | --- | --- |
+| Primario | `.primary-button`, `.small-action.primary-library-action`, `.library-create-button` | Relleno `--primary`, texto `--on-primary` | La acción principal de la pantalla: «Probar con un ejemplo», «Continuar con…», «Crear o importar torneo», «Simular», «Siguiente» del asistente, confirmar en un diálogo. |
+| Secundario | `.btn-secondary` (junto a `.small-action` en los compactos), `.next-match-button`, `.home-country-option`, `.library-create-button-secondary`, botones de los centros sin `.small-action` y todo `.small-action[type="submit"]` | Contorno `--line-strong` sobre fondo transparente; al pasar el puntero, borde `--primary` y fondo `--surface-3` (nunca relleno verde) | Acciones que guardan, confirman o revisan dentro de una sección: «Guardar» de cada partido, «Simular fecha», «Volver al torneo activo» o «Abrir» en la tarjeta de la biblioteca, «Revisar…», «Confirmar…», «Guardar…». |
+| Terciario | `.small-action` (por defecto), `.small-action.secondary-action` (en `--fg-soft`) y `.text-button` | Sólo texto `--accent-fg`, sin borde; al pasar el puntero, fondo `--surface-3` | Navegar, abrir otra herramienta, cancelar, cerrar, filtros y menús. |
+
+- Peligro: `.small-action.danger-library-action` es un secundario con los colores `--danger-*`.
+- Un terciario con `aria-pressed` o `aria-expanded` en `true` se marca con fondo `--surface-3` y borde `--line-strong`.
+- La barra superior usa terciarios sobre `--top-bg`. Las pestañas del torneo (`.tournament-route-nav`) son texto con subrayado `--primary` en la actual; ya no son pastillas.
+- Al agregar un botón: terciario por defecto. Súbelo a secundario si guarda o confirma algo, y a primario sólo si es *la* acción de la pantalla y no hay otro primario visible. `apps/web/e2e/cancha.e2e.ts` comprueba que hay una sola `.primary-button` en el inicio y en el resumen.
+
+## Espaciado y cajas
+
+- Entre secciones de una pantalla, `--section-gap` (`.workspace`); entre bloques de una sección, `--stack-gap` (tablero, resumen y barra de herramientas del torneo).
+- **Una caja por nivel.** El panel del torneo (`.workspace > .preview-panel`) ya no tiene borde ni fondo: sus secciones (simulación, fecha, tabla) son las tarjetas. Dentro de una tarjeta, los grupos se separan con espacio o una línea, no con otra caja: `.fixture-list-controls` y `.matchday-navigation` no tienen caja, y «Acceso rápido» (`.next-match-navigation`) es sólo una barra lateral.
+
+## Contraste del amarillo sobre verde
+
+| Par | Oscuro | Claro | Resultado |
+| --- | --- | --- | --- |
+| Anillo `--focus` directo sobre `--primary` (antes) | 1,49:1 | 1,02:1 | No cumplía 3:1 |
+| Anillo `--focus` sobre `--focus-gap` | 12,5:1 | 4,9:1 | Cumple |
+| `--focus-gap` sobre `--primary` | 8,4:1 | 5,0:1 | Cumple |
+| `--floodlight` sobre `--pitch-light` / `--pitch-dark` (ilustraciones) | 5,4:1 / 6,9:1 | igual | Cumple |
+| `--highlight-fg` sobre `--surface-3` (tinte verde) | 9,5:1 | 5,9:1 | Cumple |
+
+- El foco es doble (`base.css`): una sombra de 2 px en `--focus-gap` y, por fuera, el anillo de 2 px en `--focus`, así se ve también sobre los botones verdes. Las pantallas ya no redefinen el foco.
+- «Ir al partido» dejó el relleno amarillo (`--highlight`) porque competía con el primario verde; ahora es secundario. El amarillo queda para marcar (barra de «Acceso rápido» y de «Próximo paso», columna de puntos, zona de campeón), no para acciones.
 
 ## Inicio
 

@@ -101,7 +101,7 @@ export function SportsUniverseDashboard({
               >
                 <header>
                   <div>
-                    <span className="eyebrow">{item.territory} · {item.category}</span>
+                    <span className="card-context">{item.territory} · {item.category}</span>
                     <h5>{item.competition} · {item.tournament.season ?? "Temporada sin año"}</h5>
                   </div>
                   <strong className="universe-dashboard-status">{item.status}</strong>

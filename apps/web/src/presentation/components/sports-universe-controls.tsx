@@ -185,7 +185,7 @@ export function SportsUniverseControls({
                       ))}
                     </fieldset>
                     <button
-                      className="small-action"
+                      className="small-action btn-secondary"
                       disabled={selectedAddIds.length === 0}
                       onClick={() => setPendingAction({
                         kind: "assign",
@@ -213,7 +213,7 @@ export function SportsUniverseControls({
                     ))}
                   </fieldset>
                   <button
-                    className="small-action"
+                    className="small-action btn-secondary"
                     disabled={selectedRemoveIds.length === 0}
                     onClick={() => setPendingAction({
                       kind: "assign",

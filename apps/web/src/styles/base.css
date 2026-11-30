@@ -23,7 +23,13 @@ body {
   color: var(--fg);
 }
 
-h1, h2, h3, h4, h5 { color: var(--fg); text-wrap: balance; }
+/* Escala de títulos: Barlow Condensed sólo en h1-h3 (y cifras); h4-h6 en Inter. */
+h1, h2, h3, h4, h5, h6 { color: var(--fg); text-wrap: balance; overflow-wrap: anywhere; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: var(--fw-heading); line-height: var(--lh-heading); letter-spacing: 0; }
+h1 { font-size: var(--fs-h1); font-weight: 800; }
+h2 { font-size: var(--fs-h2); }
+h3 { font-size: var(--fs-h3); }
+h4, h5, h6 { font-family: var(--font-body); font-size: var(--fs-md); font-weight: 700; line-height: 1.3; }
 p, li, dd { text-wrap: pretty; }
 
 a { color: var(--accent-fg); text-underline-offset: 2px; }
@@ -45,7 +51,9 @@ button:disabled { cursor: not-allowed; }
 input[type="checkbox"], input[type="radio"] { accent-color: var(--primary); }
 select option { background: var(--surface); color: var(--fg); }
 
-:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; box-shadow: 0 0 0 2px var(--focus-gap); }
+/* Los títulos reciben el foco por código al cambiar de pantalla (lectores de pantalla); no son controles. */
+:where(h1, h2, h3, h4, h5, h6)[tabindex="-1"]:focus { outline: none; box-shadow: none; }
 
 table { font-variant-numeric: tabular-nums; }
 code, pre { font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; }

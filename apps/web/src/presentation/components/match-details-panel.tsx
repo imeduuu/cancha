@@ -289,7 +289,7 @@ export function MatchDetailsPanel({
         </div>
         {scheduleError && <p className="error-message" role="alert">{scheduleError}</p>}
         <div className="match-schedule-actions">
-          <button className="small-action" type="button" onClick={() => saveSchedule(createMatchSchedule({
+          <button className="small-action btn-secondary" type="button" onClick={() => saveSchedule(createMatchSchedule({
             date: scheduleDate, time: scheduleTime, venue: scheduleVenue, logisticsNotes: scheduleNotes,
           }))}>Guardar programación</button>
           {fixture.schedule && (
@@ -377,7 +377,7 @@ export function MatchDetailsPanel({
           );
         })}
       </div>
-      <button className="small-action" type="button" onClick={saveLineups}>
+      <button className="small-action btn-secondary" type="button" onClick={saveLineups}>
         Guardar alineaciones (se permite incompleta)
       </button>
       <section className="match-substitution-editor" aria-label="Sustituciones">
@@ -414,7 +414,7 @@ export function MatchDetailsPanel({
           <label><span>Ventana (opcional)</span><input aria-label="Ventana de sustitución" type="number"
             min="1" max="30" value={substitutionWindow}
             onChange={(event) => setSubstitutionWindow(event.target.value)} /></label>
-          <button className="small-action" type="button" disabled={!playerOutId || !playerInId}
+          <button className="small-action btn-secondary" type="button" disabled={!playerOutId || !playerInId}
             onClick={saveSubstitution}>Registrar cambio</button>
         </div>
         <ol className="match-event-list">
@@ -439,7 +439,7 @@ export function MatchDetailsPanel({
           />
           Lista de eventos completa y revisada
         </label>
-        <button className="small-action" type="button" onClick={async () => {
+        <button className="small-action btn-secondary" type="button" onClick={async () => {
           try { await runWrite(() => {
             const coverage = eventsVerified ? "complete" : "unverified";
             onSave(fixture.id, { eventsCoverage: coverage });
@@ -492,7 +492,7 @@ export function MatchDetailsPanel({
             <option value="extra-time">Prórroga</option>
             <option value="penalties">Penales</option>
           </select></label>
-          <button className="small-action" type="button" disabled={!eventPlayerId && !eventPlayerName.trim()}
+          <button className="small-action btn-secondary" type="button" disabled={!eventPlayerId && !eventPlayerName.trim()}
             onClick={addEvent}>{editingEventId ? "Guardar cambios" : "Agregar evento"}</button>
           {editingEventId && <button className="small-action secondary-action" type="button"
             onClick={() => { setEditingEventId(null); setEventPlayerId(""); setEventPlayerName(""); setEventMinute(""); }}>

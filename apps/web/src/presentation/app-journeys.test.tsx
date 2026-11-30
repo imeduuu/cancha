@@ -74,7 +74,7 @@ function upload(text: string) {
 }
 async function setup() {
   fireEvent.click(await screen.findByRole("button", { name: "Crear torneo" }));
-  return screen.findByRole("heading", { level: 2, name: "Crea tu torneo" });
+  return screen.findByRole("heading", { level: 1, name: "Crea tu torneo" });
 }
 /** Paso 1 del asistente: elegir el país muestra sus ligas. */
 function chooseCountry(name = "Chile") {
@@ -250,7 +250,7 @@ describe("complete application journeys with isolated browser storage", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("JSON válido");
     expect(new LocalStorageTournamentRepository(false).findAll()).toEqual(before);
     view.unmount(); localStorage.clear(); view = await renderApplication(<App />);
-    click("Biblioteca"); await screen.findByRole("heading", { name: "Biblioteca de torneos" });
+    click("Biblioteca"); await screen.findByRole("heading", { level: 1, name: "Mis torneos" });
     openSaveRecoveryCenter(); click("Restaurar respaldo"); upload(text);
     fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Reemplazar biblioteca" }));
     await waitFor(() => expect(new LocalStorageTournamentRepository(false).findAll()).toEqual(backup.tournaments));
@@ -503,7 +503,7 @@ describe("complete application journeys with isolated browser storage", () => {
     await renderApplication(<App />);
     click("Biblioteca");
     openLibraryTools();
-    await screen.findByRole("heading", { name: "Biblioteca de torneos" });
+    await screen.findByRole("heading", { level: 1, name: "Mis torneos" });
     click("Panel principal del universo");
     const dashboard = await screen.findByRole("region", { name: "Panel del universo deportivo" });
     expect(within(dashboard).getByRole("heading", {
@@ -529,7 +529,7 @@ describe("complete application journeys with isolated browser storage", () => {
     await renderApplication(<App />);
     click("Biblioteca");
     openLibraryTools();
-    await screen.findByRole("heading", { name: "Biblioteca de torneos" });
+    await screen.findByRole("heading", { level: 1, name: "Mis torneos" });
     click("Panel principal del universo");
     let dashboard = await screen.findByRole("region", { name: "Panel del universo deportivo" });
     expect(within(dashboard).getByRole("article", { name: /Liga recorrido 2026/ })).toBeInTheDocument();

@@ -204,7 +204,7 @@ export function PlayerRosterPanel({ tournament, onSave }: PlayerRosterPanelProps
             <input aria-label="Número de camiseta" type="number" min="1" max="99" step="1"
               value={shirtNumber} onChange={(event) => setShirtNumber(event.target.value)} />
           </label>
-          <button className="small-action" disabled={!registrationPlayerId} onClick={addToSquad}
+          <button className="small-action btn-secondary" disabled={!registrationPlayerId} onClick={addToSquad}
             type="button">
             {selectedRegistration && selectedRegistration.teamId !== teamId
               ? "Transferir en esta temporada"

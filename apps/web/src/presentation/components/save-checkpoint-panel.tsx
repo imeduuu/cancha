@@ -137,7 +137,7 @@ export function SaveCheckpointPanel({service, suggestedName = "", onReturn}: {
       <h5>{creation.checkpoint.name}</h5>
       <p>Biblioteca completa · {creation.checkpoint.tournamentCount} torneos · {creation.checkpoint.universeCount} universos · {creation.checkpoint.activityCount} eventos · {size(creation.checkpoint.sizeBytes)}</p>
       <p>Fecha: {date(creation.checkpoint.createdAt)}</p>
-      <button type="button" className="small-action" disabled={busy} onClick={() => void act(async () => {
+      <button type="button" className="small-action btn-secondary" disabled={busy} onClick={() => void act(async () => {
         try {
           const record = await service.confirmCreation(creation, true);setCreation(null);await changed(record);
           setMessage(`Punto «${record.name}» guardado y verificado. No se modificó la biblioteca deportiva.`);

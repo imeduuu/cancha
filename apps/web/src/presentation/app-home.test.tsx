@@ -82,7 +82,7 @@ describe("inicio en la primera visita", () => {
     await renderApplication(<App />, { start: "home" });
     fireEvent.click(screen.getByRole("button", { name: homeCopy.restoreAction }));
 
-    expect(await screen.findByRole("heading", { name: "Biblioteca de torneos" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Mis torneos" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^Copias y recuperación$/ })).toBeInTheDocument();
   });
 });

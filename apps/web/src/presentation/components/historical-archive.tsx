@@ -45,7 +45,7 @@ export function HistoricalArchive(props: Props) {
   function card(row:Row) {
     const t=row.tournament,e=row.closure;
     return <article key={t.id} className="archive-season" aria-label={`Ficha histórica de ${t.name}`}>
-      <header><span className="eyebrow">{row.country} · {row.category}</span><h4>{t.name}</h4><p>{edition(t.season)} · {row.type} · {t.archived?"Archivada administrativamente":"Sin archivar"}</p></header>
+      <header><span className="card-context">{row.country} · {row.category}</span><h4>{t.name}</h4><p>{edition(t.season)} · {row.type} · {t.archived?"Archivada administrativamente":"Sin archivar"}</p></header>
       <p className="archive-badge">{e.state}</p><p>{e.overview.status} · {e.overview.played}/{e.overview.total} partidos acreditados</p>
       <p>{row.titleStatus}</p>{row.champion && <p className="archive-champion">Campeón: {name(row,row.champion.teamId)}</p>}
       {row.runner && <p>Subcampeón: {name(row,row.runner.teamId)}</p>}
