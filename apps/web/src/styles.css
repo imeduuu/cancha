@@ -150,7 +150,7 @@
 .tournament-tool-card .small-action { margin-top: var(--space-2); }
 .tournament-data-diagnostics { max-width: var(--page-max); overflow-wrap: anywhere; }
 .tournament-data-diagnostics h2 { margin-top: 0; font: 700 var(--fs-xl) var(--font-display); }
-.page-shell > h1.sr-only:focus { position: fixed; z-index: 20; top: calc(var(--space-10) + var(--space-6)); left: var(--page-gutter); width: auto; max-width: calc(100vw - 2 * var(--page-gutter)); height: auto; margin: 0; padding: var(--space-2) var(--space-3); overflow: visible; border: 1px solid var(--line); border-radius: var(--radius-sm); outline: 2px solid var(--focus); outline-offset: 2px; background: var(--surface-2); box-shadow: var(--shadow-md); clip: auto; clip-path: none; white-space: normal; }
+.page-shell > h1.sr-only:focus { position: fixed; z-index: 20; top: calc(var(--space-10) + var(--space-6)); left: var(--page-gutter); width: auto; max-width: calc(100vw - 2 * var(--page-gutter)); height: auto; margin: 0; padding: var(--space-2) var(--space-3); overflow: visible; border: 1px solid var(--line); border-radius: var(--radius-sm); outline: 2px solid var(--focus); outline-offset: 2px; background: var(--surface-2); box-shadow: var(--shadow-md); clip: auto; clip-path: none; white-space: normal; pointer-events: none; }
 .active-tournament-label { color: var(--accent-fg); font-family: var(--font-label); font-size: var(--fs-2xs); font-weight: 600; letter-spacing: var(--tracking-label); }
 
 /* Área de trabajo: una columna a todo el ancho; cada pantalla organiza su propio contenido. */

@@ -268,13 +268,28 @@ async function createScreen(page: Page) {
   await expect(page.getByRole("region", { name: "Importar campeonatos" })).toBeVisible();
 }
 function game(page: Page) { return page.getByRole("group", { name: / contra / }).first(); }
+/** Al abrir un torneo se llega a «Resumen»; los partidos editables viven en «Partidos». */
+async function leaveSummaryForMatches(page: Page) {
+  const summary = page.getByRole("navigation", { name: "Secciones del torneo", exact: true })
+    .getByRole("button", { name: "Resumen", exact: true });
+  if (await summary.isVisible() && await summary.getAttribute("aria-current") === "page") await openSection(page, "Partidos");
+}
 async function openFixtureDetails(fixture:Locator){
+  await leaveSummaryForMatches(fixture.page());
   const panel = fixture.locator(".fixture-detail-panel").first();
   if (!(await panel.isVisible())) {
     await fixture.getByRole("button", { name: /^Acciones del partido:/ }).click();
     await fixture.getByRole("button", { name: "Detalle", exact: true }).click();
   }
   await expect(panel).toBeVisible();
+}
+/**
+ * Guarda el marcador de la fila. En móvil la hoja de detalle ocupa toda la pantalla y tapa la fila,
+ * así que, como haría una persona, se cierra antes de pulsar «Guardar».
+ */
+async function saveFixtureScore(fixture: Locator) {
+  await closeFixtureDetails(fixture.page());
+  await fixture.getByRole("button", { name: "Guardar", exact: true }).click();
 }
 async function simulateFixture(fixture: Locator) {
   await fixture.getByRole("button", { name: /^Acciones del partido:/ }).click();
@@ -578,7 +593,7 @@ test("fallo HTTP de un chunk aísla el panel y permite recuperar con las accione
   await openFixtureDetails(game(page));
   await game(page).getByRole("spinbutton").nth(0).fill("4");
   await game(page).getByRole("spinbutton").nth(1).fill("1");
-  await game(page).getByRole("button", { name: "Guardar", exact: true }).click();
+  await saveFixtureScore(game(page));
   await expect(page.getByText("Resultado guardado.", { exact: true })).toBeVisible();
   await layout(page, info, "failed-panel");
   await closeFixtureDetails(page);
@@ -591,7 +606,11 @@ test("fallo HTTP de un chunk aísla el panel y permite recuperar con las accione
     // A popup link in WebKit can reuse the failed document's module cache.
     recovered = await page.context().newPage();
     await recovered.goto(page.url());
-  } else await page.getByRole("button", { name: "Recargar la aplicación", exact: true }).click();
+  } else {
+    // El aviso del panel fallido vive en Estadísticas: fuera de esa sección queda oculto.
+    await openSection(page, "Estadísticas");
+    await page.getByRole("button", { name: "Recargar la aplicación", exact: true }).click();
+  }
   await expect(recovered.getByRole("region", { name: "Estadísticas del campeonato" })).toBeVisible();
   expect((await saved(recovered))[0].matchdays[0].fixtures[0].result).toEqual({ homeGoals: 4, awayGoals: 1 });
   if (recovered !== page) await recovered.close();
@@ -733,7 +752,7 @@ test("historial de clubes desde el centro conserva borradores y separa identidad
  expect((await saved(page)).find(t=>t.id===first.id)?.matchdays).toEqual(first.matchdays);
  await page.getByRole("region",{name:"Historial deportivo de clubes"}).getByRole("button",{name:"Abrir torneo de origen",exact:true}).first().click();
  await openFixtureDetails(game(page));
- await game(page).getByRole("button",{name:"Guardar",exact:true}).click();
+ await saveFixtureScore(game(page));
  await expect(page.getByText("Resultado guardado.",{exact:true})).toBeVisible();await library(page);
  const updated=page.getByRole("region",{name:"Historial deportivo de clubes"});
  await expect(updated.getByRole("article").first().getByText(/6 puntos/)).toBeVisible();
@@ -809,7 +828,7 @@ test("rendimiento de clubes grafica temporadas y compara actuación general sin 
  await panel.getByRole("button",{name:"Abrir origen del rendimiento",exact:true}).first().click();await openFixtureDetails(game(page));await expect(game(page).getByRole("spinbutton").nth(0)).toHaveValue("7");await library(page);
  await expect(panel.getByRole("checkbox").first()).toBeChecked();await expect(panel.getByRole("combobox",{name:"Segundo club para comparar rendimiento",exact:true})).not.toHaveValue("");
  expect((await saved(page)).map(t=>t.matchdays)).toEqual([t,next].map(t=>t.matchdays));
- await panel.getByRole("button",{name:"Abrir origen del rendimiento",exact:true}).first().click();await openFixtureDetails(game(page));await game(page).getByRole("button",{name:"Guardar",exact:true}).click();await expect(page.getByText("Resultado guardado.",{exact:true})).toBeVisible();await library(page);
+ await panel.getByRole("button",{name:"Abrir origen del rendimiento",exact:true}).first().click();await openFixtureDetails(game(page));await saveFixtureScore(game(page));await expect(page.getByText("Resultado guardado.",{exact:true})).toBeVisible();await library(page);
  await expect(panel.getByText(/Promedio de goles a favor por partido: 2,00 · En contra: 2,33/)).toBeVisible();await expect(panel.getByRole("alert")).toContainText("incompatibles");
  expect((await saved(page)).find(saved=>saved.id===next.id)?.matchdays).toEqual(next.matchdays);
 
@@ -948,7 +967,7 @@ test("puntos de control: IndexedDB real, recarga, descarga, restauración y elim
 test("puntos de control: simulación conserva contexto y rechaza contenido corrupto", async ({page}, info) => {
   const t: Tournament = {...league(), format: "round-robin", competitionRules: {season: 2026, verification: {standings: "verified", placements: "verified"}}};
   await seed(page, [t]);await openTools(page);
-  await page.getByRole("button", {name: "Simular temporadas", exact: true}).click();
+  await page.getByRole("article", {name: "Simular temporadas", exact: true}).getByRole("button", {name: "Abrir", exact: true}).click();
   const simulation = page.getByRole("region", {name: "Simular temporadas", exact: true});
   await simulation.getByRole("combobox", {name: "Alcance", exact: true}).selectOption("0");await simulation.getByRole("button", {name: "Revisar simulación", exact: true}).click();
   await simulation.getByRole("button", {name: "Crear punto de control antes de simular", exact: true}).click();
@@ -1014,8 +1033,10 @@ test("puntos de control: pestañas simultáneas y restauración invalidada por e
 
 async function readyEditor(page: Page) {
   await expect(page.locator("main")).toHaveAttribute("aria-busy", "false");
+  await leaveSummaryForMatches(page);
   await expect(game(page)).toBeVisible();
-  await openFixtureDetails(game(page));
+  // Sólo hace falta el marcador de la fila: con la hoja de detalle abierta, en móvil quedaría tapado.
+  await expect(game(page).getByRole("spinbutton").first()).toBeVisible();
   return game(page);
 }
 
@@ -1088,7 +1109,11 @@ async function openTools(page:Page){
   const back=page.getByRole("button",{name:"Volver a herramientas",exact:true});
   if(await back.isVisible()) await back.click();
   else {
-    const tournamentId = await page.getByLabel("Cambiar torneo activo").inputValue();
+    const selector = page.getByLabel("Cambiar torneo activo");
+    // Tras cambiar de universo en la biblioteca no queda torneo activo: se abre el primero disponible.
+    if (!(await selector.isVisible()))
+      await page.getByRole("button", { name: /^(Abrir torneo|Volver al torneo activo)$/ }).first().click();
+    const tournamentId = await selector.inputValue();
     await page.goto(`/torneos/${tournamentId}/herramientas`);
   }
   await expect(page.locator("main.page-shell")).toHaveAttribute("aria-busy","false");
@@ -1179,8 +1204,10 @@ test("archivo histórico: anuarios, filtros combinados y navegación conservan l
   await expect(card.getByRole("table")).toBeVisible();expect(await sportsStorage(page)).toEqual(before);
   await card.getByRole("button",{name:"Calendario",exact:true}).click();await expect(page.getByRole("region",{name:`Calendario de ${current.name}`,exact:true})).toBeVisible();
   expect(await sportsStorage(page)).toEqual(before);
+  // Se reabre desde Herramientas (pasando por «Volver a herramientas»): ese es el contexto anterior.
   const reopened=await historicalArchive(page);await reopened.getByRole("button",{name:"Volver al contexto anterior",exact:true}).click();
-  await expect(page.getByRole("region",{name:`Calendario de ${current.name}`,exact:true})).toBeVisible();
+  await expect(page.getByRole("region",{name:"Herramientas del torneo",exact:true})).toBeVisible();
+  await expect(page.getByLabel("Cambiar torneo activo")).toHaveValue(current.id);
 });
 test("archivo histórico: cambios externos actualizan cierres y cambiar universo descarta filtros",async({page,context})=>{
   const current={...closureLeague("archive-closed"),name:"Liga histórica visible"},hidden={...closureLeague("archive-hidden"),name:"Liga del universo rival"};
@@ -1211,7 +1238,7 @@ async function drawCenter(page:Page){await expect(page.locator("main")).toHaveAt
 
 async function associationsManager(page:Page){
   await openTools(page);
-  await page.getByRole("button",{name:"Asociaciones y afiliaciones",exact:true}).first().click();
+  await page.locator("#open-club-associations").click();
 
   const manager=page.getByRole("region",{name:"Administración de asociaciones y afiliaciones",exact:true});await expect(manager).toBeVisible();return manager;
 }
@@ -1400,7 +1427,7 @@ test("decisiones deportivas: penales pendientes navegan al editor y el cálculo 
   await seed(page,[t]);let center=await sportsDecisions(page,t.id);const before=await sportsStorage(page);
   const pending=center.getByRole("article",{name:"Cruce sin ganador acreditado",exact:true});await expect(pending).toHaveCount(1);await expect(center.getByRole("button",{name:"Confirmar resolución deportiva",exact:true})).toHaveCount(0);
   await pending.getByRole("button",{name:"Abrir encuentro final",exact:true}).click();const calendar=page.getByRole("region",{name:`Calendario de ${t.name}`,exact:true});await expect(calendar).toBeVisible();expect(await sportsStorage(page)).toEqual(before);
-  const final=calendar.locator("#calendar-fixture-final");await openFixtureDetails(final);await final.getByRole("spinbutton").nth(0).fill("2");await final.getByRole("spinbutton").nth(1).fill("0");await final.getByRole("button",{name:"Guardar",exact:true}).click();
+  const final=calendar.locator("#calendar-fixture-final");await openFixtureDetails(final);await final.getByRole("spinbutton").nth(0).fill("2");await final.getByRole("spinbutton").nth(1).fill("0");await saveFixtureScore(final);
   await expect.poll(async()=>(await saved(page))[0].matchdays.at(-1)!.fixtures[0].result?.homeGoals).toBe(2);center=await sportsDecisions(page,t.id);await expect(center.getByRole("article",{name:"Ganador calculado",exact:true})).toHaveCount(3);await expect(center.getByRole("article",{name:"Cruce sin ganador acreditado",exact:true})).toHaveCount(0);
   await center.getByRole("button",{name:"Simular temporadas",exact:true}).click();await expect(page.getByRole("region",{name:"Simular temporadas",exact:true})).toBeVisible();
 });

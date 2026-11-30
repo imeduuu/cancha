@@ -37,15 +37,29 @@ function seed(tournaments: Tournament[], active = tournaments[0].id) {
   const repository = new LocalStorageTournamentRepository(false);
   tournaments.forEach(t => repository.save(t)); repository.setActiveTournamentId(active); return repository;
 }
+/**
+ * Con las ligas de Argentina, Estadísticas tiene un DOM muy grande y en jsdom cada consulta por rol o
+ * etiqueta sobre toda la página tarda segundos. Las consultas se acotan al contenedor que las incluye.
+ */
+function container(selector: string): HTMLElement {
+  const element = document.querySelector<HTMLElement>(selector);
+  if (!element) throw new Error(`No se encontró ${selector}.`);
+  return element;
+}
+const sectionNav = () => within(container('nav[aria-label="Secciones del torneo"]'));
+function divisionPanel() {
+  return waitFor(() => container('section[aria-label="Ascensos y descensos"]'), { timeout: 10000 });
+}
 function click(name: string | RegExp) {
-  fireEvent.click(screen.getByRole("button", { name: name === "Biblioteca" ? "Mis torneos" : name }));
+  if (name === "Biblioteca") fireEvent.click(within(container(".topbar")).getByRole("button", { name: "Mis torneos" }));
+  else fireEvent.click(screen.getByRole("button", { name }));
 }
 async function openSection(name: string) {
-  const button = screen.getByRole("button", { name });
+  const button = sectionNav().getByRole("button", { name });
   if (button.getAttribute("aria-current") !== "page") {
     fireEvent.click(button);
     await waitFor(() =>
-      expect(screen.getByRole("button", { name })).toHaveAttribute("aria-current", "page"),
+      expect(sectionNav().getByRole("button", { name })).toHaveAttribute("aria-current", "page"),
     );
   }
 }
@@ -64,7 +78,7 @@ describe("competition journeys through the actual App and persistence", () => {
     const original = divisionFixture(kind); const repository = seed([original]);
     const view = await renderApplication(<App />);
     await openSection("Estadísticas");
-    await screen.findByRole("region", { name: "Ascensos y descensos" }, { timeout: 10000 });
+    await divisionPanel();
     await simulate();
     await openSection("Estadísticas");
     await waitFor(() => expect(getDivisionOutcome(repository.findAll()[0]).complete).toBe(true));
@@ -73,11 +87,11 @@ describe("competition journeys through the actual App and persistence", () => {
     expect(getDivisionOutcome(final).relegated).toHaveLength(4);
     expect(final.matchdays.filter(d => d.phaseName === "Fase regular")).toEqual(original.matchdays);
     expect(validateTournamentIntegrity(final)).toEqual([]);
-    const outcome = screen.getByRole("region", { name: "Ascensos y descensos" });
+    const outcome = container('section[aria-label="Ascensos y descensos"]');
     expect(within(outcome).getByText(/Ascendidos confirmados:/)).not.toHaveTextContent("Pendiente");
     view.unmount(); await renderApplication(<App />);
     await openSection("Estadísticas");
-    await screen.findByRole("region", { name: "Ascensos y descensos" }, { timeout: 10000 });
+    await divisionPanel();
     expect(getDivisionOutcome(repository.findAll()[0]).complete).toBe(true);
   }, 20000);
   it.each(["argentina", "brasil"] as const)("simulates the national cup in %s through its configured final", async country => {
@@ -108,16 +122,19 @@ describe("competition journeys through the actual App and persistence", () => {
     const repository = seed([upper, ...history, lower], lower.id); await renderApplication(<App />); await simulate();
     await openSection("Estadísticas");
     const before = repository.findAll();
-    fireEvent.click(await screen.findByText("Conectar divisiones y planificar la próxima temporada"));
-    fireEvent.change(screen.getByLabelText("Ascendidos desde categorías inferiores (un club por línea)"), { target: { value: "Nuevo 1\nNuevo 2\nNuevo 3\nNuevo 4" } });
-    fireEvent.change(screen.getByLabelText("Fuente de esos ascensos"), { target: { value: documentaryUrl } });
-    click("Biblioteca"); click(/Volver al torneo activo/);
+    let panel = within(await divisionPanel());
+    fireEvent.click(panel.getByText("Conectar divisiones y planificar la próxima temporada"));
+    fireEvent.change(panel.getByLabelText("Ascendidos desde categorías inferiores (un club por línea)"), { target: { value: "Nuevo 1\nNuevo 2\nNuevo 3\nNuevo 4" } });
+    fireEvent.change(panel.getByLabelText("Fuente de esos ascensos"), { target: { value: documentaryUrl } });
+    click("Biblioteca");
+    fireEvent.click(within(container(".tournament-library")).getByRole("button", { name: /Volver al torneo activo/ }));
     await openSection("Estadísticas");
-    fireEvent.click(await screen.findByText("Conectar divisiones y planificar la próxima temporada"));
-    expect(screen.getByLabelText("Fuente de esos ascensos")).toHaveValue(documentaryUrl);
-    expect(screen.getByLabelText("Ascendidos desde categorías inferiores (un club por línea)")).toHaveValue("Nuevo 1\nNuevo 2\nNuevo 3\nNuevo 4");
-    click("Revisar nuevas temporadas");
-    const review = await screen.findByRole("dialog", { name: "Planificar temporadas 2027" });
+    panel = within(await divisionPanel());
+    fireEvent.click(panel.getByText("Conectar divisiones y planificar la próxima temporada"));
+    expect(panel.getByLabelText("Fuente de esos ascensos")).toHaveValue(documentaryUrl);
+    expect(panel.getByLabelText("Ascendidos desde categorías inferiores (un club por línea)")).toHaveValue("Nuevo 1\nNuevo 2\nNuevo 3\nNuevo 4");
+    fireEvent.click(panel.getByRole("button", { name: "Revisar nuevas temporadas" }));
+    const review = await panel.findByRole("dialog", { name: "Planificar temporadas 2027" });
     expect(review).toHaveTextContent(`Primera (${upper.teams.length})`); expect(review).toHaveTextContent(`Segunda (${lower.teams.length})`);
     expect(repository.findAll()).toHaveLength(before.length);
     fireEvent.click(within(review).getByRole("button", { name: "Crear ambas temporadas" }));
@@ -178,13 +195,16 @@ describe("competition journeys through the actual App and persistence", () => {
   it("keeps an Argentine official draw blocked and retains its unfinished documentary reference", async () => {
     const source = seedTie(); const repository = seed([source]); await renderApplication(<App />);
     await openSection("Estadísticas");
-    await screen.findByRole("region", { name: "Resoluciones oficiales" }, { timeout: 10000 });
-    fireEvent.click(screen.getByText(/Sorteo de ordenamiento · Reducido · Primera fase · Quintos · Pendiente/));
-    fireEvent.change(screen.getByLabelText("URL oficial de la publicación"), { target: { value: "https://www.afa.com.ar/boletines" } });
-    click("Biblioteca"); click(/Volver al torneo activo/);
+    const resolutions = () => waitFor(() => container('section[aria-label="Resoluciones oficiales"]'), { timeout: 10000 });
+    let manager = within(await resolutions());
+    fireEvent.click(manager.getByText(/Sorteo de ordenamiento · Reducido · Primera fase · Quintos · Pendiente/));
+    fireEvent.change(manager.getByLabelText("URL oficial de la publicación"), { target: { value: "https://www.afa.com.ar/boletines" } });
+    click("Biblioteca");
+    fireEvent.click(within(container(".tournament-library")).getByRole("button", { name: /Volver al torneo activo/ }));
     await openSection("Estadísticas");
-    fireEvent.click(await screen.findByText(/Sorteo de ordenamiento · Reducido · Primera fase · Quintos · Pendiente/));
-    expect(screen.getByLabelText("URL oficial de la publicación")).toHaveValue("https://www.afa.com.ar/boletines");
+    manager = within(await resolutions());
+    fireEvent.click(manager.getByText(/Sorteo de ordenamiento · Reducido · Primera fase · Quintos · Pendiente/));
+    expect(manager.getByLabelText("URL oficial de la publicación")).toHaveValue("https://www.afa.com.ar/boletines");
     expect(getDivisionOutcome(repository.findAll()[0]).complete).toBe(false);
     expect(repository.findAll()[0].officialResolutions ?? []).toEqual([]);
   }, 20000);

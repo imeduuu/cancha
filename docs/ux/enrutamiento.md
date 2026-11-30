@@ -14,5 +14,7 @@ La web usa la History API del navegador para gestionar rutas del lado del client
 
 Las secciones de tabla, estadísticas y plantel todavía forman parte del tablero existente; sus rutas preservan el torneo y permiten abrir directamente la vista actual. Esta conexión no cambia su composición visual.
 
-Cada cambio de ruta actualiza el título del documento y lleva el foco al `h1` de la página. Vercel conserva las reglas de proxy para API y fuentes oficiales antes de la reescritura general de rutas a `index.html`.
+Cada cambio de ruta actualiza el título del documento y lleva el foco al `h1` de la página. Si ese `h1` es solo para lectores de pantalla, al recibir el foco se muestra sobre la página para quien usa teclado, pero no intercepta toques ni clics (`pointer-events: none`): en móvil quedaba sobre las pestañas del torneo.
+
+«Revisar y cerrar temporada» y «Archivo histórico» recuerdan la ruta desde la que se abrieron (por ejemplo, el calendario) y «Volver al contexto anterior» regresa a ella. Si se abrieron desde la tarjeta de Herramientas, vuelven a Herramientas. El origen se olvida en cuanto se navega a otra ruta. Vercel conserva las reglas de proxy para API y fuentes oficiales antes de la reescritura general de rutas a `index.html`.
 

@@ -59,3 +59,21 @@ it("scopes the selector and confirmation to the active universe", async () => {
   expect(repo.findAll().find(t=>t.id==="two")).toEqual(two);
   expect(repo.findActivity().find(e=>e.action==="season-closure-confirmed")?.universeId).toBe("u1");
 });
+it("«Volver al contexto anterior» regresa al calendario si el cierre se abrió desde ahí, y a Herramientas si no", async () => {
+  const league = closureLeague();
+  new LocalStorageTournamentRepository(false).save(league);
+  await renderApplication(<App/>);
+  fireEvent.click(screen.getByRole("button",{name:"Herramientas"}));
+  fireEvent.click(within(screen.getByRole("article",{name:"Ver calendario"})).getByRole("button",{name:"Abrir"}));
+  const calendar = await screen.findByRole("region",{name:`Calendario de ${league.name}`});
+  fireEvent.click(within(calendar).getByRole("button",{name:"Revisar cierre de temporada"}));
+  let center = await screen.findByRole("region",{name:"Revisar y cerrar temporada"});
+  fireEvent.click(within(center).getByRole("button",{name:"Volver al contexto anterior"}));
+  expect(await screen.findByRole("region",{name:`Calendario de ${league.name}`})).toBeInTheDocument();
+  expect(window.location.pathname).toBe(`/torneos/${league.id}/herramientas/calendario`);
+
+  center = await open();
+  fireEvent.click(within(center).getByRole("button",{name:"Volver al contexto anterior"}));
+  expect(await screen.findByRole("region",{name:"Herramientas del torneo"})).toBeInTheDocument();
+  expect(window.location.pathname).toBe(`/torneos/${league.id}/herramientas`);
+});

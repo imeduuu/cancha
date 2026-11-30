@@ -395,7 +395,20 @@ function Application({ libraryBackend }: AppProps) {
   const closureTrigger = useRef<HTMLElement | null>(null);
   function openDecisions(target?:Tournament){if (target) navigate(tournamentPath(target.id, "herramientas/decisiones"));setDecisionsTargetId(target?.id);setDecisionsOpen(true);setDrawOpen(false);setArchiveOpen(false);setClosureOpen(false);setSimulationCenterOpen(false);setH2HFocus(null);setActivityFocus(null);}
   function openDraws(target?:Tournament){if (target) navigate(tournamentPath(target.id, "herramientas/sorteos"));setAffiliationRequest(undefined);setDecisionsOpen(false);setDrawTargetId(target?.id);setDrawOpen(true);setArchiveOpen(false);setClosureOpen(false);setSimulationCenterOpen(false);setH2HFocus(null);setActivityFocus(null);}
+  /** Ruta desde la que se abrió el cierre o el archivo, para «Volver al contexto anterior». */
+  const overlayReturnPath = useRef<string | null>(null);
+  function rememberOverlayOrigin() {
+    const current = window.location.pathname;
+    overlayReturnPath.current = /\/herramientas\/(cierre|archivo)$/.test(current) ? overlayReturnPath.current : current;
+  }
+  function returnFromOverlay() {
+    const origin = overlayReturnPath.current;
+    overlayReturnPath.current = null;
+    if (origin) navigate(origin);
+    else returnToTools();
+  }
   function openArchive() {
+    rememberOverlayOrigin();
     if (tournament) navigate(tournamentPath(tournament.id, "herramientas/archivo"));
     setDecisionsOpen(false);setDrawOpen(false);
     setArchiveOpen(true);setClosureOpen(false);setSimulationCenterOpen(false);setH2HFocus(null);setActivityFocus(null);
@@ -406,6 +419,7 @@ function Application({ libraryBackend }: AppProps) {
   }
   function openClosure(target?: Tournament) {
     const routeTournament = target ?? tournament;
+    rememberOverlayOrigin();
     if (routeTournament) navigate(tournamentPath(routeTournament.id, "herramientas/cierre"));
     setDecisionsOpen(false);setDrawOpen(false);setArchiveOpen(false);
     const active = document.activeElement;
@@ -417,7 +431,7 @@ function Application({ libraryBackend }: AppProps) {
   }
   function closeClosure() {
     setDecisionsOpen(false);setDrawOpen(false);setArchiveOpen(false);setClosureOpen(false);
-    returnToTools();
+    returnFromOverlay();
     requestAnimationFrame(() => closureTrigger.current?.isConnected && closureTrigger.current.focus());
   }
   function closurePlanning(target: Tournament) {
@@ -1431,6 +1445,9 @@ function Application({ libraryBackend }: AppProps) {
     document.title = `${route.title} · Cancha`;
     if (libraryLoading) return;
     const [root, id, section, subSection] = route.parts;
+    // El origen recordado sólo vale mientras el cierre o el archivo siguen abiertos.
+    if (!(root === "torneos" && section === "herramientas" && (subSection === "cierre" || subSection === "archivo")))
+      overlayReturnPath.current = null;
     if (pathname === "/") {
       setScreen("home");
       setDecisionsOpen(false);setDrawOpen(false);setArchiveOpen(false);setClosureOpen(false);setSimulationCenterOpen(false);
@@ -1681,7 +1698,7 @@ function Application({ libraryBackend }: AppProps) {
         /></DeferredPanel> : archiveOpen ? <DeferredPanel fallback={<p role="status">Cargando archivo histórico…</p>}><HistoricalArchive
           key={universeLibrary.activeUniverseId ?? "unassigned"}
           read={() => ({tournaments:repository.findAll(),activity:repository.findActivity(),library:repository.getSportsUniverseLibrary()})}
-          onClose={() => {setDecisionsOpen(false);setDrawOpen(false);setArchiveOpen(false);returnToTools();}}
+          onClose={() => {setDecisionsOpen(false);setDrawOpen(false);setArchiveOpen(false);returnFromOverlay();}}
           onOpen={selected => {setDecisionsOpen(false);setDrawOpen(false);setArchiveOpen(false);if(openTournament(selected))setProgrammingView(false);}}
           onCalendar={selected => {setDecisionsOpen(false);setDrawOpen(false);setArchiveOpen(false);openTournamentCalendar(selected);}}
           onClosure={openClosure} onPlanning={selected=>archiveFlow("planning",selected)}
