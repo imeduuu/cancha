@@ -44,8 +44,7 @@ describe("centro de guardado con sesión (fase 5H)", () => {
 
     await renderApplication(<App />);
     expect((await screen.findAllByText("Liga de la cuenta")).length).toBeGreaterThan(0);
-    const library = screen.queryByRole("button", { name: "Biblioteca" });
-    if (library) fireEvent.click(library);
+    fireEvent.click(screen.getByRole("button", { name: "Mis torneos" }));
     fireEvent.click(await screen.findByRole("button", { name: "Copias y recuperación" }));
     const panel = await screen.findByRole("region", { name: "Puntos de control manuales" });
 

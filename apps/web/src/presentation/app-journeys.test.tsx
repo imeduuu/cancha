@@ -73,7 +73,7 @@ function upload(text: string) {
   fireEvent.change(screen.getByLabelText("Archivo JSON de respaldo"), { target: { files: [file] } });
 }
 async function setup() {
-  fireEvent.click(await screen.findByRole("button", { name: "Crear o importar torneo" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Crear torneo" }));
   return screen.findByRole("region", { name: "Importar campeonatos" });
 }
 async function importChile() {
@@ -206,7 +206,7 @@ describe("complete application journeys with isolated browser storage", () => {
     const text = await readExport(); const backup = parseTournamentBackupWithActivity(text);
     expect(backup.tournaments).toEqual([]); expect(backup.activity).toHaveLength(2);
     view.unmount(); localStorage.clear(); view = await renderApplication(<App />);
-    openSaveRecoveryCenter(); click("Restaurar respaldo");
+    click("Biblioteca"); openSaveRecoveryCenter(); click("Restaurar respaldo");
     upload(text);
     fireEvent.click(within(await screen.findByRole("dialog", { name: "Restaurar respaldo" })).getByRole("button", { name: "Reemplazar biblioteca" }));
     await waitFor(() => expect(listSourceIncidents(new LocalStorageTournamentRepository(false))[0]?.status).toBe("verified"));
@@ -234,7 +234,7 @@ describe("complete application journeys with isolated browser storage", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("JSON válido");
     expect(new LocalStorageTournamentRepository(false).findAll()).toEqual(before);
     view.unmount(); localStorage.clear(); view = await renderApplication(<App />);
-    await screen.findByRole("heading", { name: "Biblioteca de torneos" });
+    click("Biblioteca"); await screen.findByRole("heading", { name: "Biblioteca de torneos" });
     openSaveRecoveryCenter(); click("Restaurar respaldo"); upload(text);
     fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Reemplazar biblioteca" }));
     await waitFor(() => expect(new LocalStorageTournamentRepository(false).findAll()).toEqual(backup.tournaments));
@@ -421,6 +421,7 @@ describe("complete application journeys with isolated browser storage", () => {
 
   it("assigns newly created tournaments to the active universe", async () => {
     await renderApplication(<App />);
+    click("Biblioteca");
     openLibraryTools();
     fireEvent.click(screen.getByText("Crear universo"));
     fireEvent.change(screen.getAllByLabelText("Nombre")[0], { target: { value: "Escenario activo" } });

@@ -35,6 +35,10 @@ Estilos de `apps/web`. Todo valor visual sale de tokens; las pantallas sólo com
 4. **Grillas**: usa columnas `minmax(0, 1fr)` y `min-width: 0` en los hijos que contienen tablas o texto largo; sin eso, una tabla ancha empuja la página.
 5. **Sin cambios de texto ni de roles por estilo**: las pruebas buscan por rol y nombre accesible. No uses `text-transform` en encabezados ni botones con nombre que las pruebas consulten.
 
+## Inicio
+
+`HomeScreen` (`components/home-screen.tsx`, textos en `homeCopy` de `copy.ts`) reemplaza la antigua portada `.hero`. Bienvenida: `.home-intro` (único `h1`), `.home-paths` (tres `.home-path`; el de ejemplo, `.home-path-featured`, lleva la única `.primary-button`) y `.home-steps` con ilustraciones SVG (`.home-step-art`) pintadas con los tokens de cancha (`--pitch-*`, `--chalk*`, `--floodlight`), iguales en ambos temas. Regreso: `.home-continue` con «Continuar con…» como acción primaria; el botón «Crear o importar torneo» de la biblioteca pasa a secundario (`.library-create-button-secondary`).
+
 ## Layout del torneo
 
 La ruta inicial del torneo es «Resumen»: muestra el título, datos básicos, el próximo paso, avance, una tabla compacta y los últimos resultados y próximos partidos. La tabla completa vive en «Tabla». Los controles de simulación y los editores de partidos viven en «Partidos»; «Herramientas → Ver calendario» mantiene la vista de calendario.

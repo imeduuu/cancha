@@ -17,7 +17,7 @@ describe("App con un backend de biblioteca inyectado (fase 5E)", () => {
 
     await renderApplication(<App libraryBackend={backend} />);
 
-    expect(await screen.findByRole("heading", { name: "Biblioteca de torneos" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Arma tu campeonato y juégalo fecha a fecha" })).toBeInTheDocument();
     expect(read).toHaveBeenCalled();
     // Sin torneos guardados no hay nada que preparar al abrir: ninguna escritura.
     expect(coordinate).not.toHaveBeenCalled();

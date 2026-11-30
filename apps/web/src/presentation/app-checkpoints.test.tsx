@@ -98,7 +98,7 @@ it("Biblioteca → crear, descargar, editar y eliminar conserva toda la partida 
 it("Simulación → crear punto → volver conserva alcance y revisión sin simular ni escribir actividad", async () => {
   const repo = await start(true);const before = rawLibrary();
   fireEvent.click(screen.getByRole("button", {name: "Herramientas"}));
-  fireEvent.click(await screen.findByRole("button", {name: "Simular temporadas"}));
+  fireEvent.click(within(await screen.findByRole("article", {name: "Simular temporadas"})).getByRole("button", {name: "Abrir"}));
   let simulation = screen.getByRole("region", {name: "Simular temporadas"});
   fireEvent.change(within(simulation).getByRole("combobox", {name: "Alcance"}), {target: {value: "0"}});
   fireEvent.click(within(simulation).getByRole("button", {name: "Revisar simulación"}));
@@ -171,7 +171,7 @@ it("expone el fallo de guardado sin marcar el punto como disponible", async () =
 });
 
 it("el dashboard abre el Centro y cambiar de universo mantiene visibles los puntos de la biblioteca completa", async () => {
-  const repo = await start();fireEvent.click(screen.getByRole("button", {name: "Biblioteca"}));
+  const repo = await start();fireEvent.click(screen.getByRole("button", {name: "Mis torneos"}));
   fireEvent.click(screen.getByText("Más herramientas de biblioteca"));
   fireEvent.click(screen.getByRole("button", {name: "Panel principal del universo"}));
   const dashboard = await screen.findByRole("region", {name: "Panel del universo deportivo"});

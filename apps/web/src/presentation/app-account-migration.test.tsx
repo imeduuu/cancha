@@ -75,9 +75,9 @@ describe("migrar la biblioteca de este navegador a la cuenta (fase 5I)", () => {
     expect(JSON.parse(localStorage.getItem(marker)!)).toMatchObject({ mode: "merge", tournaments: 2, added: 2, skipped: 0 });
 
     await user.click(within(region).getByRole("button", { name: "Abrir la biblioteca de mi cuenta" }));
-    // Con torneos, la aplicación termina abriendo el torneo activo (su botón "Biblioteca" lo confirma):
-    // se espera ese estado final y se vuelve a la biblioteca, en vez de leer la pantalla intermedia.
-    await user.click(await screen.findByRole("button", { name: "Biblioteca" }));
+    // Con torneos, el inicio ofrece «Continuar con…»: se espera ese estado final y se va a la biblioteca.
+    await screen.findByRole("button", { name: /^Continuar con / });
+    await user.click(screen.getByRole("button", { name: "Mis torneos" }));
     expect((await screen.findAllByText("Liga local A")).length).toBeGreaterThan(0);
     expect(screen.getAllByText("Liga local B").length).toBeGreaterThan(0);
   });

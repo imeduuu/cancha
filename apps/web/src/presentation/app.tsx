@@ -102,7 +102,10 @@ function getInitialTournamentLeg(tournament: Tournament): number {
 }
 
 import { secondDivisionKind } from "@cancha/core/domain/services/second-division-rules";
-import { toolNames } from "./copy";
+import { homeCopy, toolNames } from "./copy";
+import { HomeScreen } from "./components/home-screen";
+import type { CountryId } from "./components/import-official-tournament";
+import { createSampleTournament } from "@cancha/core/application/use-cases/create-sample-tournament";
 
 const SeasonPreparationPanel = lazy(() => import("./components/season-preparation-panel").then(module => ({ default: module.SeasonPreparationPanel })));
 const ChampionCards = lazy(() => import("./components/champion-card").then(module => ({ default: module.ChampionCards })));
@@ -345,7 +348,10 @@ function Application({ libraryBackend }: AppProps) {
   const [tournament, setTournament] = useState<Tournament | null>(null);
   const activeCompetition = tournament ? groupCompetitions([tournament])[0] : null;
   const [savedTournaments, setSavedTournaments] = useState<readonly Tournament[]>([]);
-  const [screen, setScreen] = useState<"library" | "setup" | "tournament">("library");
+  const [screen, setScreen] = useState<"home" | "library" | "setup" | "tournament">(
+    () => typeof window !== "undefined" && window.location.pathname === "/" ? "home" : "library");
+  const [setupEntry, setSetupEntry] = useState<{country: CountryId; focus: "import" | "custom" | null; request: number}>({country: "chile", focus: null, request: 0});
+  const [sampleState, setSampleState] = useState<{busy: boolean; error: string}>({busy: false, error: ""});
   const clearSessionDrafts = useClearSessionDrafts();
   const [libraryRevision, setLibraryRevision] = useState(0);
   const [saveRecoveryRequest, setSaveRecoveryRequest] = useState<SaveRecoveryRequest | null>(null);
@@ -645,7 +651,8 @@ function Application({ libraryBackend }: AppProps) {
         setTournament(preparedTournament);
         setSavedTournaments(repository.findAll());
         setSelectedLeg(getInitialTournamentLeg(preparedTournament));
-        setScreen("tournament");
+        // En el inicio se ofrece «Continuar con…»; las demás rutas abren el torneo.
+        if (window.location.pathname !== "/") setScreen("tournament");
       } else {
         repository.setActiveTournamentId(null);
       }
@@ -681,16 +688,23 @@ function Application({ libraryBackend }: AppProps) {
       return;
     }
 
-    const frame = window.requestAnimationFrame(() => {
+    // La lista de partidos se carga en diferido: se reintenta unos cuadros hasta que el partido exista.
+    let frame = 0;
+    let attempts = 0;
+    const focusFixture = () => {
       const target = document.getElementById(
         `${calendarView ? "calendar-fixture" : "fixture"}-${pendingScrollFixtureId}`,
       );
       if (target) {
         target.scrollIntoView?.({ behavior: "smooth", block: "center" });
         target.focus({ preventScroll: true });
+      } else if (++attempts < 60) {
+        frame = window.requestAnimationFrame(focusFixture);
+        return;
       }
       setPendingScrollFixtureId(null);
-    });
+    };
+    frame = window.requestAnimationFrame(focusFixture);
 
     return () => window.cancelAnimationFrame(frame);
   }, [calendarView, pendingScrollFixtureId, visibleMatchdays]);
@@ -1418,6 +1432,8 @@ function Application({ libraryBackend }: AppProps) {
     if (libraryLoading) return;
     const [root, id, section, subSection] = route.parts;
     if (pathname === "/") {
+      setScreen("home");
+      setDecisionsOpen(false);setDrawOpen(false);setArchiveOpen(false);setClosureOpen(false);setSimulationCenterOpen(false);
       account?.setPanelOpen(false);
     } else if (pathname === "/torneos") {
       setScreen("library");
@@ -1466,15 +1482,114 @@ function Application({ libraryBackend }: AppProps) {
     return () => cancelAnimationFrame(frame);
   }, [pathname, route, libraryLoading, repository, account]);
 
+  useEffect(() => {
+    if (screen !== "setup" || setupEntry.focus !== "custom") return;
+    let inner = 0;
+    // Dos cuadros: después del foco que la ruta pone en el título de la página.
+    const outer = requestAnimationFrame(() => {
+      inner = requestAnimationFrame(() => {
+        const heading = document.getElementById("custom-tournament-heading");
+        heading?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+        heading?.focus({ preventScroll: true });
+      });
+    });
+    return () => { cancelAnimationFrame(outer); cancelAnimationFrame(inner); };
+  }, [screen, setupEntry]);
+
+  function openLibrary() {
+    navigate("/torneos");setDecisionsOpen(false);setDrawOpen(false);setArchiveOpen(false);setClosureOpen(false);setScreen("library");
+  }
+
+  function openSetup(country: CountryId, focus: "import" | "custom" | null) {
+    navigate("/torneos/nuevo");setLoadError("");
+    setSetupEntry(entry => ({country, focus, request: entry.request + 1}));
+    setDecisionsOpen(false);setDrawOpen(false);setArchiveOpen(false);setClosureOpen(false);setScreen("setup");
+  }
+
+  async function createSample() {
+    setSampleState({busy: true, error: ""});
+    try {
+      await runWrite(() => createTournament(createSampleTournament(repository)));
+      setFeedback(homeCopy.sampleCreated);
+      setSampleState({busy: false, error: ""});
+    } catch (error) {
+      setSampleState({busy: false, error: error instanceof Error ? error.message : "No se pudo crear la liga de ejemplo."});
+    }
+  }
+
   function readRawTournamentDataForRecovery() {
     return repository.readRawTournamentDataForRecovery();
   }
+
+  const showWelcome = savedTournaments.length === 0 && !loadError && !recoveryWarning;
+  const homeTournament = scopedTournaments.find(item => item.id === tournament?.id) ?? scopedTournaments[0];
+  const homeHasHeading = screen === "home" && !libraryLoading && (showWelcome || Boolean(homeTournament));
+  const libraryContent = (
+    <>
+      {loadError && <p className="error-message" role="alert">{loadError}</p>}
+      <TournamentLibrary
+        planningNavigationRequest={closurePlanningRequest}
+        onPlanningNavigationHandled={() => setClosurePlanningRequest(undefined)}
+        key={universeLibrary.activeUniverseId ?? "unassigned"}
+        onReviewContinental={input => reviewContinentalEdition(input,scopedRepository)}
+        onConfirmContinental={review => {
+          const saved=confirmContinentalEdition(review,scopedRepository,true);
+          assignNewTournaments([saved.id]);
+          setSavedTournaments(repository.findAll());
+          return saved;
+        }}
+        activeTournamentId={tournament?.id ?? null}
+        backupUnavailableReason={recoveryWarning || loadError}
+        recoverySnapshotAvailable={recoverySnapshotAvailable}
+        activityEvents={scopedActivityEvents}
+        allActivityEvents={activityEvents}
+        loading={libraryLoading}
+        tournaments={scopedTournaments}
+        allTournaments={savedTournaments}
+        universeLibrary={universeLibrary}
+        onSelectUniverse={handleSelectUniverse}
+        onCreateUniverse={handleCreateUniverse}
+        onRenameUniverse={handleRenameUniverse}
+        onDeleteUniverse={handleDeleteUniverse}
+        onAssignTournaments={handleAssignTournaments}
+        onOpen={openTournament}
+        onOpenCalendar={openTournamentCalendar}
+        onConfirmCalendarProgramming={handleConfirmCalendarProgramming}
+        onOpenAlerts={(selectedTournament) => {
+          if (openTournament(selectedTournament, "herramientas/pendientes")) setAlertsView(true);
+        }}
+        onOpenActivity={(selectedTournament) => {
+          activityReturnToLibrary.current = true;
+          navigate(tournamentPath(selectedTournament.id, "herramientas/actividad"));
+          setActivityFocus({ tournamentId: selectedTournament.id });
+        }}
+        onRejectedImport={(reason) => {
+          recordRejectedImport(repository, reason);
+          setSavedTournaments(repository.findAll());
+        }}
+        onCreate={() => openSetup("chile", null)}
+        createButtonVariant={screen === "home" ? "secondary" : "primary"}
+        onDuplicate={handleDuplicate}
+        onCreateSeason={handleCreateSeason}
+        onRegisterCupRegulation={(sourceId,input)=>{const saved=registerNationalCupRegulation(sourceId,input,scopedRepository,true);setSavedTournaments(repository.findAll());refreshSourceActivity();return saved;}}
+        onReviewPlanning={input=>reviewSeasonPlanning(input,scopedRepository)}
+        onConfirmPlanning={review=>{try{const created=confirmSeasonPlanning(review,scopedRepository,true);assignNewTournaments(created.map(({id})=>id));setSavedTournaments(repository.findAll());refreshSourceActivity();setPersistenceStatus("saved");return created;}catch(e){setPersistenceStatus("error");throw e;}}}
+        onSetArchived={handleSetArchived}
+        onRename={handleRename}
+        onDelete={handleDelete}
+        onImportTournament={handleImportTournament}
+        onRestoreBackup={handleRestoreBackup}
+        onRestoreRecoverySnapshot={handleRestoreRecoverySnapshot}
+        onExportRecoveryData={readRawTournamentDataForRecovery}
+      />
+    </>
+  );
 
   return (
     <ClubAssociationsNavigation.Provider value={{universeId:universeLibrary.activeUniverseId,open:(target,teamId)=>{openDraws(target);setAffiliationRequest({teamId,request:++affiliationRequestSerial.current});}}}><SportsDecisionsNavigation.Provider value={openDecisions}><DrawCenterNavigation.Provider value={openDraws}><HistoricalArchiveNavigation.Provider value={openArchive}><SeasonClosureNavigation.Provider value={openClosure}><LibraryWriteContext.Provider value={runWrite}><SaveRecoveryNavigation.Provider value={{service: checkpointService, open: openSaveRecovery, request: saveRecoveryRequest,
       acknowledge: () => setSaveRecoveryRequest(null), returnToOrigin: saveOrigin ? returnFromSaveRecovery : undefined}}>
     <SeasonSimulationNavigation.Provider value={target => {setSimulationTargetId(target?.id);setSimulationCenterOpen(true);}}><main className="page-shell" aria-busy={libraryLoading}>
-      {!isTournamentSummary && (
+      {!isTournamentSummary && !homeHasHeading && (
         <h1 className="sr-only" tabIndex={-1}>{tournament && route.parts[0] === "torneos" ? `${tournament.name} · ${route.title}` : route.title}</h1>
       )}
       {feedback && screen !== "tournament" && <p role="status">{feedback}</p>}
@@ -1485,20 +1600,17 @@ function Application({ libraryBackend }: AppProps) {
           <span>cancha<span className="brand-period">.</span></span>
         </a>
         <div className="topbar-actions">
-          <button className="topbar-nav" disabled={libraryLoading} onClick={() => {navigate("/torneos");setDecisionsOpen(false);setDrawOpen(false);setArchiveOpen(false);setClosureOpen(false);setScreen("library");}} type="button">
+          <button className="topbar-nav" disabled={libraryLoading} onClick={openLibrary} type="button">
             Mis torneos
           </button>
-          <button className="topbar-nav" disabled={libraryLoading} onClick={() => {
-            navigate("/torneos/nuevo");setLoadError("");
-            setDecisionsOpen(false);setDrawOpen(false);setArchiveOpen(false);setClosureOpen(false);setScreen("setup");
-          }} type="button">
+          <button className="topbar-nav" disabled={libraryLoading} onClick={() => openSetup("chile", null)} type="button">
             Crear torneo
           </button>
           <AccountAccess />
         </div>
       </header>
 
-      {tournament && activeCompetition && (
+      {tournament && activeCompetition && screen !== "home" && (
         <section className="active-tournament-bar" aria-label="Torneo activo">
           <label className="active-tournament-selector">Torneo activo
             <select aria-label="Cambiar torneo activo" value={tournament.id} onChange={event => {
@@ -1521,21 +1633,6 @@ function Application({ libraryBackend }: AppProps) {
           )}
         </section>
       )}
-      {!tournament && <section className="hero">
-        <div className="hero-copy">
-          <span className="eyebrow hero-eyebrow">FÚTBOL CHILENO · TEMPORADA 2026</span>
-          <h1>El campeonato<br />lo armas <em>tú.</em></h1>
-          <p>Define los equipos, el formato y las reglas. Nosotros ponemos la cancha.</p>
-          <div className="hero-footnote"><span>01</span> CONFIGURA TU CAMPEONATO</div>
-        </div>
-        <div className="hero-art" aria-hidden="true">
-          <div className="art-sun" />
-          <div className="art-ball">◉</div>
-          <div className="art-label">90′<br /><span>DE PURA PASIÓN</span></div>
-          <div className="art-line art-line-one" />
-          <div className="art-line art-line-two" />
-        </div>
-      </section>}
 
       <section key={libraryRevision} className={`workspace${decisionsOpen || drawOpen || archiveOpen || closureOpen || screen !== "tournament" ? " workspace-setup" : ""}`}>
         {h2hFocus && <div id="head-to-head-calendar" tabIndex={-1}>
@@ -1597,68 +1694,20 @@ function Application({ libraryBackend }: AppProps) {
           onCalendar={selected => {setDecisionsOpen(false);setDrawOpen(false);setArchiveOpen(false);setClosureOpen(false);openTournamentCalendar(selected);}}
           onAlerts={selected => {setDecisionsOpen(false);setDrawOpen(false);setArchiveOpen(false);setClosureOpen(false);if(openTournament(selected))setAlertsView(true);}}
           onEdit={selected => {setDecisionsOpen(false);setDrawOpen(false);setArchiveOpen(false);setClosureOpen(false);openTournament(selected);}} onPlanning={closurePlanning}
-        /></DeferredPanel> : screen === "library" ? (
-          <>
-            {loadError && <p className="error-message" role="alert">{loadError}</p>}
-            <TournamentLibrary
-              planningNavigationRequest={closurePlanningRequest}
-              onPlanningNavigationHandled={() => setClosurePlanningRequest(undefined)}
-              key={universeLibrary.activeUniverseId ?? "unassigned"}
-              onReviewContinental={input => reviewContinentalEdition(input,scopedRepository)}
-              onConfirmContinental={review => {
-                const saved=confirmContinentalEdition(review,scopedRepository,true);
-                assignNewTournaments([saved.id]);
-                setSavedTournaments(repository.findAll());
-                return saved;
-              }}
-              activeTournamentId={tournament?.id ?? null}
-              backupUnavailableReason={recoveryWarning || loadError}
-              recoverySnapshotAvailable={recoverySnapshotAvailable}
-              activityEvents={scopedActivityEvents}
-              allActivityEvents={activityEvents}
-              loading={libraryLoading}
-              tournaments={scopedTournaments}
-              allTournaments={savedTournaments}
-              universeLibrary={universeLibrary}
-              onSelectUniverse={handleSelectUniverse}
-              onCreateUniverse={handleCreateUniverse}
-              onRenameUniverse={handleRenameUniverse}
-              onDeleteUniverse={handleDeleteUniverse}
-              onAssignTournaments={handleAssignTournaments}
-              onOpen={openTournament}
-              onOpenCalendar={openTournamentCalendar}
-              onConfirmCalendarProgramming={handleConfirmCalendarProgramming}
-              onOpenAlerts={(selectedTournament) => {
-                if (openTournament(selectedTournament, "herramientas/pendientes")) setAlertsView(true);
-              }}
-              onOpenActivity={(selectedTournament) => {
-                activityReturnToLibrary.current = true;
-                navigate(tournamentPath(selectedTournament.id, "herramientas/actividad"));
-                setActivityFocus({ tournamentId: selectedTournament.id });
-              }}
-              onRejectedImport={(reason) => {
-                recordRejectedImport(repository, reason);
-                setSavedTournaments(repository.findAll());
-              }}
-              onCreate={() => {
-                navigate("/torneos/nuevo");
-                setLoadError("");
-                setDecisionsOpen(false);setDrawOpen(false);setArchiveOpen(false);setClosureOpen(false);setScreen("setup");
-              }}
-              onDuplicate={handleDuplicate}
-              onCreateSeason={handleCreateSeason}
-              onRegisterCupRegulation={(sourceId,input)=>{const saved=registerNationalCupRegulation(sourceId,input,scopedRepository,true);setSavedTournaments(repository.findAll());refreshSourceActivity();return saved;}}
-              onReviewPlanning={input=>reviewSeasonPlanning(input,scopedRepository)}
-              onConfirmPlanning={review=>{try{const created=confirmSeasonPlanning(review,scopedRepository,true);assignNewTournaments(created.map(({id})=>id));setSavedTournaments(repository.findAll());refreshSourceActivity();setPersistenceStatus("saved");return created;}catch(e){setPersistenceStatus("error");throw e;}}}
-              onSetArchived={handleSetArchived}
-              onRename={handleRename}
-              onDelete={handleDelete}
-              onImportTournament={handleImportTournament}
-              onRestoreBackup={handleRestoreBackup}
-              onRestoreRecoverySnapshot={handleRestoreRecoverySnapshot}
-              onExportRecoveryData={readRawTournamentDataForRecovery}
-            />
-          </>
+        /></DeferredPanel> : screen === "home" && !libraryLoading ? (
+          showWelcome || homeTournament ? <HomeScreen
+            lastTournament={showWelcome ? undefined : homeTournament}
+            library={libraryContent}
+            sampleBusy={sampleState.busy}
+            sampleError={sampleState.error}
+            onImport={country => openSetup(country, "import")}
+            onCreate={() => openSetup("chile", "custom")}
+            onSample={() => void createSample()}
+            onContinue={selected => openTournament(selected)}
+            onOpenLibrary={openLibrary}
+          /> : libraryContent
+        ) : screen === "library" || screen === "home" ? (
+          libraryContent
         ) : isCreatingTournament ? (
           <div className="setup-screen">
             <div className="setup-screen-heading">
@@ -1674,15 +1723,17 @@ function Application({ libraryBackend }: AppProps) {
                   <p>Trae equipos y partidos de una competición disponible.</p>
                 </div>
                 <DeferredPanel fallback={<p role="status">Cargando competiciones…</p>}><ImportOfficialTournament
+                  key={`import:${setupEntry.request}`}
+                  initialCountry={setupEntry.country}
                   repository={scopedRepository}
                   onImported={createTournament}
                   onActivityChanged={refreshSourceActivity}
                 /></DeferredPanel>
               </section>
-              <section className="setup-option-panel custom-tournament-panel">
+              <section className="setup-option-panel custom-tournament-panel" id="custom-tournament-panel">
                 <div className="setup-option-heading">
                   <span className="eyebrow">OPCIÓN 02</span>
-                  <h3>Crear campeonato personalizado</h3>
+                  <h3 id="custom-tournament-heading" tabIndex={-1}>Crear campeonato personalizado</h3>
                   <p>Elige participantes, cantidad de ruedas y orden de desempate.</p>
                 </div>
                 <SetupTournamentForm

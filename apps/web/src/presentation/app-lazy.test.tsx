@@ -11,14 +11,14 @@ beforeEach(()=>{
   installTestWebLocks();localStorage.clear();vi.clearAllMocks();});
 afterEach(cleanup);
 describe("application deferred screens",()=>{
- it("starts in the library, loads the import screen on navigation and imports only on request",async()=>{
+ it("starts at home, loads the import screen on navigation and imports only on request",async()=>{
    const fetchSeason=vi.fn(async()=>({id:"demo-import-2026",name:"Importación de prueba",season:2026,sourceUrl:"https://espn.com/",
      teams:[{name:"Club A"},{name:"Club B"}],matchdays:[{number:1,matches:[{id:"demo-match",homeTeamName:"Club A",awayTeamName:"Club B"}]}]}));
    vi.mocked(loadOfficialLeagueSource).mockResolvedValue({fetchSeason});
    const user=userEvent.setup();await renderApplication(<App/>);
-   expect(await screen.findByRole("heading",{name:"Biblioteca de torneos"})).toBeInTheDocument();
+   expect(await screen.findByRole("heading",{level:1,name:"Arma tu campeonato y juégalo fecha a fecha"})).toBeInTheDocument();
    expect(loadOfficialLeagueSource).not.toHaveBeenCalled();
-   await user.click(await screen.findByRole("button",{name:"Crear o importar torneo"}));
+   await user.click(await screen.findByRole("button",{name:"Crear torneo"}));
    const importer=await screen.findByRole("region",{name:"Importar campeonatos"});
    expect(loadOfficialLeagueSource).not.toHaveBeenCalled();
    await user.click(within(importer).getByRole("button",{name:"Argentina"}));

@@ -70,6 +70,8 @@ npm install
 npm run dev
 ```
 
+La primera visita abre el inicio con tres caminos: **Importar una liga real** (Chile, Argentina, Brasil o Conmebol), **Crear mi propio torneo** y **Probar con un ejemplo**, que guarda una liga ficticia de 8 equipos con 4 fechas ya jugadas. Cuando ya hay torneos, el inicio ofrece **Continuar con [último torneo]** junto a la biblioteca.
+
 ## Arquitectura
 
 El repositorio es un monorepo con npm workspaces. Las órdenes `npm` se ejecutan desde la raíz.

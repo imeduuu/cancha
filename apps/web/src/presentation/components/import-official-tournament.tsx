@@ -162,7 +162,7 @@ const officialLeagues = [
 }>;
 
 type OfficialLeague = (typeof officialLeagues)[number];
-type CountryId = "chile" | "argentina" | "brasil" | "continental";
+export type CountryId = "chile" | "argentina" | "brasil" | "continental";
 
 const countryNames: Readonly<Record<CountryId, string>> = {
   chile: "Chile",
@@ -205,15 +205,18 @@ interface ImportOfficialTournamentProps {
   repository: TournamentRepository;
   onImported: (tournament: Tournament) => void;
   onActivityChanged?: () => void;
+  /** País o categoría elegido al llegar (por ejemplo, desde el inicio). */
+  initialCountry?: CountryId;
 }
 
 export function ImportOfficialTournament({
   repository,
   onImported,
   onActivityChanged,
+  initialCountry = "chile",
 }: ImportOfficialTournamentProps) {
   const runWrite = useLibraryWrite();
-  const [selectedCountry, setSelectedCountry] = useState<CountryId>("chile");
+  const [selectedCountry, setSelectedCountry] = useState<CountryId>(initialCountry);
   const [loadingLeague, setLoadingLeague] = useState<OfficialLeagueId | null>(null);
   const [choosingZoneFor, setChoosingZoneFor] = useState<OfficialLeagueId | null>(null);
   const [errors, setErrors] = useState<Partial<Record<OfficialLeagueId, string>>>({});

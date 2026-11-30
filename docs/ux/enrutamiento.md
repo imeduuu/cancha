@@ -4,7 +4,7 @@ La web usa la History API del navegador para gestionar rutas del lado del client
 
 ## Rutas conectadas
 
-- `/`: entrada actual de la app (torneo activo o biblioteca si no hay uno abierto).
+- `/`: inicio. Sin torneos guardados muestra la bienvenida (qué es Cancha, tres caminos —«Importar una liga real», «Crear mi propio torneo», «Probar con un ejemplo»— y los tres pasos). Con torneos muestra «Continuar con [último torneo]» y la biblioteca; el torneo ya no se abre solo al recargar. Si la biblioteca no se pudo leer, muestra la biblioteca con sus herramientas de recuperación.
 - `/torneos`: biblioteca.
 - `/torneos/nuevo`: creación de torneo.
 - `/torneos/:id` y `/torneos/:id/resumen`: torneo activo.

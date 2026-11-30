@@ -150,6 +150,8 @@ interface TournamentLibraryProps extends SeasonPlanningActions {
   planningNavigationRequest?: {request: number; tournamentId: string; kind?: "planning" | "qualification" | "competitions"};
   onPlanningNavigationHandled?: () => void;
   onCreate: () => void;
+  /** En el inicio, la acción principal es «Continuar con…»: el botón de crear pasa a secundario. */
+  createButtonVariant?: "primary" | "secondary";
   onDuplicate: (tournament: Tournament, mode: DuplicateResultsMode) => void;
   onRename: (tournament: Tournament, name: string) => void;
   onDelete: (tournament: Tournament) => void;
@@ -213,6 +215,7 @@ export function TournamentLibrary({
   onOpenActivity,
   onRejectedImport,
   onCreate,
+  createButtonVariant = "primary",
   planningNavigationRequest,
   onPlanningNavigationHandled,
   onDuplicate,
@@ -577,7 +580,7 @@ export function TournamentLibrary({
           <h2 id="library-heading">Biblioteca de torneos</h2>
           <p>Abre un campeonato o administra copias independientes.</p>
         </div>
-        <button className="library-create-button" onClick={onCreate} type="button">
+        <button className={createButtonVariant === "primary" ? "library-create-button" : "library-create-button library-create-button-secondary"} onClick={onCreate} type="button">
           Crear o importar torneo
         </button>
       </div>

@@ -70,6 +70,17 @@ function league(id = "e2e-league", name = "Liga de navegador"): Tournament {
   return { id, name, season: 2026, teams, legs: 2, tieBreakers: ["goalDifference", "goalsFor"],
     createdAt: "2026-01-01T00:00:00.000Z", matchdays: generateRoundRobinSchedule(teams, 2) };
 }
+/** Entra por el inicio y, si hay torneos, pulsa «Continuar con…» como quien vuelve. */
+async function openHome(page: Page, { resume = true } = {}) {
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: "Cancha, inicio" })).toBeVisible();
+  await expect(page.locator("main.page-shell")).toHaveAttribute("aria-busy", "false");
+  const continueButton = page.locator(".home-continue-action");
+  if (resume && await continueButton.count()) {
+    await continueButton.click();
+    await expect(page.getByRole("region", { name: "Torneo activo", exact: true })).toBeVisible();
+  }
+}
 async function seed(page: Page, tournaments: Tournament[], activity: unknown[] = [], universes?: SportsUniverseLibrary) {
   await page.goto("/__e2e_storage");
   await page.evaluate(({ tournaments, activity, universes }) => {
@@ -77,9 +88,7 @@ async function seed(page: Page, tournaments: Tournament[], activity: unknown[] =
     if (activity.length) localStorage.setItem("cancha.activity", JSON.stringify(activity));
     if (universes) localStorage.setItem("cancha.sportsUniverses", JSON.stringify(universes));
   }, { tournaments, activity, universes });
-  await page.goto("/");
-  await expect(page.getByRole("link", { name: "Cancha, inicio" })).toBeVisible();
-  await expect(page.locator("main.page-shell")).toHaveAttribute("aria-busy", "false");
+  await openHome(page);
   const matches = page.getByRole("button", { name: "Partidos", exact: true });
   if (await matches.isVisible()) {
     await matches.click();
@@ -145,7 +154,7 @@ test("Resumen es la vista inicial y reúne el estado de la temporada", async ({ 
       : matchday),
   };
   await seed(page, [tournament]);
-  await page.goto("/");
+  await openHome(page);
 
   const summary = page.getByRole("region", { name: "Resumen del torneo", exact: true });
   await expect(summary).toBeVisible();
@@ -255,7 +264,7 @@ async function library(page: Page) {
     await page.getByText("Más herramientas de biblioteca",{exact:true}).click();
 }
 async function createScreen(page: Page) {
-  await page.getByRole("button", { name: "Crear o importar torneo", exact: true }).click();
+  await page.getByRole("button", { name: "Crear torneo", exact: true }).click();
   await expect(page.getByRole("region", { name: "Importar campeonatos" })).toBeVisible();
 }
 function game(page: Page) { return page.getByRole("group", { name: / contra / }).first(); }
@@ -282,9 +291,36 @@ async function closeFixtureDetails(page:Page){
   }
 }
 
+test("primera visita: inicio con tres caminos y una liga de ejemplo; al volver, «Continuar con…»", async ({ page }, info) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1, name: "Arma tu campeonato y juégalo fecha a fecha" })).toBeVisible();
+  for (const name of ["Importar una liga real", "Crear mi propio torneo", "Probar con un ejemplo"])
+    await expect(page.getByRole("heading", { level: 3, name, exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Cómo funciona", exact: true }).getByRole("listitem")).toHaveCount(3);
+  await expect(page.locator(".primary-button")).toHaveCount(1);
+  await expect(page.locator("h1")).toHaveCount(1);
+  await layout(page, info, "home");
+  await page.setViewportSize({ width: 360, height: 800 });
+  await layout(page, info, "home-360");
+
+  await page.getByRole("button", { name: "Probar con un ejemplo", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Liga de ejemplo" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Resumen del torneo", exact: true }).getByRole("progressbar", { name: "Avance de la temporada" })).toBeVisible();
+
+  await page.goto("/");
+  const resume = page.getByRole("button", { name: "Continuar con Liga de ejemplo", exact: true });
+  await expect(resume).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Biblioteca de torneos" })).toBeVisible();
+  await expect(page.locator(".primary-button")).toHaveCount(1);
+  await layout(page, info, "home-returning-360");
+  await resume.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { level: 1, name: "Liga de ejemplo" })).toBeVisible();
+});
+
 test("creación, participantes, resultados, tabla y simulaciones desde la interfaz", async ({ page }, info) => {
-  await page.goto("/"); await expect(page.getByRole("heading", { name: "Biblioteca de torneos" })).toBeVisible();
-  await layout(page, info, "library"); await createScreen(page);
+  await page.goto("/"); await expect(page.getByRole("heading", { level: 1, name: "Arma tu campeonato y juégalo fecha a fecha" })).toBeVisible();
+  await layout(page, info, "home"); await createScreen(page);
   await page.getByLabel("Nombre del campeonato").fill("Liga visual");
   await page.getByRole("button", { name: "+ Agregar equipo", exact: true }).click();
   await page.getByLabel("Equipo 5", { exact: true }).fill("Club agregado");
@@ -941,7 +977,7 @@ test("puntos de control: simulación conserva contexto y rechaza contenido corru
 
 test("puntos de control: pestañas simultáneas y restauración invalidada por edición", async ({page, context}) => {
   await seed(page, [league()]);const first = await checkpointPanel(page);
-  const secondPage = await context.newPage();await secondPage.goto("/");const second = await checkpointPanel(secondPage);
+  const secondPage = await context.newPage();await openHome(secondPage);const second = await checkpointPanel(secondPage);
   for (const panel of [first, second]) {await panel.getByLabel("Nombre del punto", {exact: true}).fill("Mismo nombre");await panel.getByRole("button", {name: "Revisar punto de control", exact: true}).click();}
   for (const current of [page, secondPage]) await current.evaluate(() => {
     document.documentElement.dataset.checkpointClicks = "0";
@@ -985,7 +1021,7 @@ async function readyEditor(page: Page) {
 
 test("coordinación entre pestañas: dos ediciones simultáneas conservan una sola confirmación", async ({page, context}) => {
   await seed(page, [league()]);const first = await readyEditor(page);
-  const other = await context.newPage();await other.goto("/");const second = await readyEditor(other);
+  const other = await context.newPage();await openHome(other);const second = await readyEditor(other);
   await first.getByRole("spinbutton").nth(0).fill("2");await first.getByRole("spinbutton").nth(1).fill("1");
   await second.getByRole("spinbutton").nth(0).fill("7");await second.getByRole("spinbutton").nth(1).fill("0");
   const saves = [first, second].map(editor => editor.getByRole("button", {name: "Guardar", exact: true}));
@@ -1004,7 +1040,7 @@ test("coordinación entre pestañas: dos ediciones simultáneas conservan una so
 
 test("coordinación entre pestañas: simulación invalida un borrador y actualizar conserva los resultados", async ({page, context}, info) => {
   await seed(page, [league()]);
-  const other = await context.newPage();await other.goto("/");const editor = await readyEditor(other);
+  const other = await context.newPage();await openHome(other);const editor = await readyEditor(other);
   await editor.getByRole("spinbutton").nth(0).fill("9");await editor.getByRole("spinbutton").nth(1).fill("8");
   await closeFixtureDetails(page);
   await page.getByRole("button", {name: "Simular fecha", exact: true}).first().click();
@@ -1034,7 +1070,7 @@ test("coordinación entre pestañas: restaurar un punto invalida la edición pen
   await panel.getByRole("button", {name: "Revisar punto de control", exact: true}).click();
   await panel.getByRole("button", {name: "Confirmar creación del punto", exact: true}).click();
   await expect(panel.getByText(/guardado y verificado/)).toBeVisible();
-  const other = await context.newPage();await other.goto("/");const editor = await readyEditor(other);
+  const other = await context.newPage();await openHome(other);const editor = await readyEditor(other);
   await editor.getByRole("spinbutton").nth(0).fill("6");await editor.getByRole("spinbutton").nth(1).fill("5");
   await panel.getByRole("article", {name: "Punto: Antes de editar en otra pestaña", exact: true}).getByRole("button", {name: "Revisar restauración", exact: true}).click();
   await page.getByRole("dialog", {name: "Restaurar punto de control", exact: true}).getByRole("button", {name: "Confirmar reemplazo por el punto", exact: true}).click();
@@ -1086,7 +1122,7 @@ test("cierre deportivo: revisión, confirmación, planificación y modificación
 });
 test("cierre deportivo: dos pestañas no duplican una confirmación revisada",async({page,context})=>{
   const t=closureLeague();await seed(page,[t]);await readyEditor(page);const first=await closureCenter(page);
-  const other=await context.newPage();await other.goto("/");await readyEditor(other);const second=await closureCenter(other);
+  const other=await context.newPage();await openHome(other);await readyEditor(other);const second=await closureCenter(other);
   for(const center of [first,second])await center.getByRole("button",{name:"Revisar cierre deportivo",exact:true}).click();
   await first.getByRole("button",{name:"Confirmar cierre deportivo",exact:true}).click();
   await expect(first.getByRole("status").filter({hasText:"Estado:"})).toContainText("Cierre confirmado");
@@ -1154,7 +1190,7 @@ test("archivo histórico: cambios externos actualizan cierres y cambiar universo
   const before=await sportsStorage(page);await expect(archive.getByText("Campeón con cierre vigente",{exact:true})).toHaveCount(2);
   await expect(archive.getByText(hidden.name,{exact:true})).toHaveCount(0);expect(await sportsStorage(page)).toEqual(before);
   await archive.getByRole("searchbox",{name:"Buscar clubes y competiciones",exact:true}).fill("Alfa");
-  const other=await context.newPage();await other.goto("/");const editor=await readyEditor(other);
+  const other=await context.newPage();await openHome(other);const editor=await readyEditor(other);
   await editor.getByRole("spinbutton").nth(0).fill("8");await editor.getByRole("spinbutton").nth(1).fill("1");await editor.getByRole("button",{name:"Guardar",exact:true}).click();
   await expect.poll(async()=>(await saved(other)).find(t=>t.id===current.id)!.matchdays[0].fixtures[0].result?.homeGoals).toBe(8);
   await expect(archive.getByText("Cierre desactualizado",{exact:true})).toHaveCount(2);
@@ -1200,7 +1236,7 @@ test("afiliaciones: restricción explícita rechaza grupos manuales y permite ge
 });
 
 test("afiliaciones: dos pestañas conservan una sola corrección y rechazan revisión obsoleta",async({page,context})=>{
-  const s=clubAssociationScenario(false);await seed(page,[s.t],s.state.activity);const first=await associationsManager(page),other=await context.newPage(),before=await sportsStorage(page);await other.goto("/");const second=await associationsManager(other);
+  const s=clubAssociationScenario(false);await seed(page,[s.t],s.state.activity);const first=await associationsManager(page),other=await context.newPage(),before=await sportsStorage(page);await openHome(other);const second=await associationsManager(other);
   for(const manager of [first,second]){await manager.getByRole("button",{name:"Registrar o revisar afiliación de temporada",exact:true}).click();await manager.getByRole("combobox",{name:"Estado de la relación",exact:true}).selectOption("unknown");await manager.getByRole("combobox",{name:"Procedencia de la afiliación",exact:true}).selectOption("local");await manager.getByRole("button",{name:"Revisar registro de asociación o afiliación",exact:true}).click();}
   await first.getByRole("button",{name:"Confirmar registro de asociación o afiliación",exact:true}).click();const after=await sportsStorage(page);expect(after).not.toEqual(before);
   await expect(second.getByRole("button",{name:"Confirmar registro de asociación o afiliación",exact:true})).toHaveCount(0);expect(await sportsStorage(other)).toEqual(after);expect((await saved(page))[0]).toEqual(s.t);await other.close();
@@ -1244,7 +1280,7 @@ test("generador local: demuestra imposibilidad sin escribir ni habilitar confirm
 });
 
 test("generador local: dos pestañas rechazan la confirmación obsoleta",async({page,context})=>{
-  const s=generatorScenario();await seed(page,[s.t],s.state.activity);const first=await drawCenter(page),other=await context.newPage();await other.goto("/");const second=await drawCenter(other);
+  const s=generatorScenario();await seed(page,[s.t],s.state.activity);const first=await drawCenter(page),other=await context.newPage();await openHome(other);const second=await drawCenter(other);
   for(const center of [first,second]){await center.getByRole("button",{name:"Revisar Grupos registrados",exact:true}).click();const generator=center.getByRole("region",{name:"Generación local de grupos",exact:true});await generator.getByRole("button",{name:"Generar distribución local",exact:true}).click();await generator.getByRole("button",{name:"Revisar distribución",exact:true}).click();}
   await first.getByRole("button",{name:"Confirmar distribución y cruces",exact:true}).click();await expect(first.getByRole("status").filter({hasText:"Distribución confirmada."})).toBeVisible();const after=await sportsStorage(page);
   await second.getByRole("button",{name:"Confirmar distribución y cruces",exact:true}).click();await expect(second.getByRole("status").filter({hasText:"La biblioteca cambió"})).toBeVisible();expect(await sportsStorage(other)).toEqual(after);await other.close();
@@ -1255,7 +1291,7 @@ test("generador local: cambiar universo invalida la revisión y no comparte bomb
   const universes:SportsUniverseLibrary={version:1,activeUniverseId:"u1",universes:[{id:"u1",name:"Generación local"},{id:"u2",name:"Universo sin configuración"}],assignments:{[s.t.id]:"u1",[otherSeason.id]:"u2"}};
   s.configuration.universeId="u1";s.configuration.foundation=drawFoundation(s.t,"u1",[s.t,otherSeason],s.state.activity);
   await seed(page,[s.t,otherSeason],s.state.activity,universes);const center=await drawCenter(page);await center.getByRole("button",{name:"Revisar Grupos registrados",exact:true}).click();const generator=center.getByRole("region",{name:"Generación local de grupos",exact:true});await generator.getByRole("button",{name:"Generar distribución local",exact:true}).click();await generator.getByRole("button",{name:"Revisar distribución",exact:true}).click();
-  const other=await context.newPage();await other.goto("/");await library(other);await other.getByRole("combobox",{name:"Universo activo",exact:true}).selectOption("u2");await expect(center.getByRole("button",{name:"Confirmar distribución y cruces",exact:true})).toHaveCount(0);
+  const other=await context.newPage();await openHome(other);await library(other);await other.getByRole("combobox",{name:"Universo activo",exact:true}).selectOption("u2");await expect(center.getByRole("button",{name:"Confirmar distribución y cruces",exact:true})).toHaveCount(0);
   const second=await drawCenter(other);await expect(second.getByRole("option",{name:/Grupos del otro universo/})).toHaveCount(1);await second.getByRole("button",{name:"Revisar Grupos registrados",exact:true}).click();await expect(second.getByRole("button",{name:"Generar distribución local",exact:true})).toBeDisabled();expect((await saved(page)).find(t=>t.id===otherSeason.id)).toEqual(otherSeason);await other.close();
 });
 
@@ -1277,7 +1313,7 @@ test("bombos y restricciones: revisión accesible, rechazo incompatible y confir
 });
 
 test("bombos y restricciones: dos pestañas rechazan revisiones obsoletas",async({page,context})=>{
-  const t=drawGroups();await seed(page,[t]);const other=await context.newPage();await other.goto("/");
+  const t=drawGroups();await seed(page,[t]);const other=await context.newPage();await openHome(other);
   for(const tab of [page,other]){const center=await drawCenter(tab),editor=center.getByRole("region",{name:"Bombos y restricciones",exact:true});await editor.getByRole("button",{name:"Configurar bombos y restricciones",exact:true}).click();await editor.getByRole("button",{name:"Revisar bombos y restricciones",exact:true}).click();}
   await page.getByRole("button",{name:"Confirmar bombos y restricciones",exact:true}).click();await expect(page.getByText(/Configuración registrada\. Se conservaron/)).toBeVisible();
   await other.getByRole("button",{name:"Confirmar bombos y restricciones",exact:true}).click();await expect(other.getByText(/obsoleta|cambió|cambiado/i).first()).toBeVisible();
@@ -1322,7 +1358,7 @@ test("sorteos y cruces: grupos documentados conservan fuente y programan sin sim
 test("sorteos y cruces: dos pestañas rechazan confirmaciones incompatibles y respetan universos",async({page,context})=>{
   const t=drawCup(),otherUniverse={...drawGroups(),name:"Grupos del universo rival"};
   const universes:SportsUniverseLibrary={version:1,activeUniverseId:"u1",universes:[{id:"u1",name:"Partida de cruces"},{id:"u2",name:"Otra partida"}],assignments:{[t.id]:"u1",[otherUniverse.id]:"u2"}};
-  await seed(page,[t,otherUniverse],[],universes);const first=await drawCenter(page),other=await context.newPage();await other.goto("/");const second=await drawCenter(other);
+  await seed(page,[t,otherUniverse],[],universes);const first=await drawCenter(page),other=await context.newPage();await openHome(other);const second=await drawCenter(other);
   await expect(first.getByRole("option",{name:/universo rival/})).toHaveCount(0);
   await manualPairs(first,t);await manualPairs(second,t);await first.getByRole("button",{name:"Confirmar distribución y cruces",exact:true}).click();await expect(first.getByRole("status").filter({hasText:"Distribución confirmada."})).toBeVisible();
   const after=await sportsStorage(page);await second.getByRole("button",{name:"Confirmar distribución y cruces",exact:true}).click();await expect(second.getByRole("status").filter({hasText:"La biblioteca cambió"})).toBeVisible();
@@ -1353,7 +1389,7 @@ test("decisiones deportivas: publicación revisada conserva partidos y conecta s
 test("decisiones deportivas: dos pestañas no duplican publicaciones ni cruzan universos",async({page,context})=>{
   const small=closureLeague("decision-small"),t=decisionTie(),hidden={...closureLeague("decision-hidden"),name:"Otra partida oculta"};
   const universes:SportsUniverseLibrary={version:1,activeUniverseId:"u1",universes:[{id:"u1",name:"Decisiones de la partida"},{id:"u2",name:"Otra partida"}],assignments:{[small.id]:"u1",[t.id]:"u1",[hidden.id]:"u2"}};
-  await seed(page,[small,t,hidden],[],universes);const first=await sportsDecisions(page,t.id),other=await context.newPage();await other.goto("/");const second=await sportsDecisions(other,t.id);await expect(first.getByRole("option",{name:/Otra partida oculta/})).toHaveCount(0);
+  await seed(page,[small,t,hidden],[],universes);const first=await sportsDecisions(page,t.id),other=await context.newPage();await openHome(other);const second=await sportsDecisions(other,t.id);await expect(first.getByRole("option",{name:/Otra partida oculta/})).toHaveCount(0);
   const original=(await saved(page)).find(s=>s.id===t.id)!;await documentaryReview(first,original);await documentaryReview(second,original);await first.getByRole("button",{name:"Confirmar resolución deportiva",exact:true}).click();await expect(first.getByRole("status").filter({hasText:"Resolución registrada."})).toBeVisible();
   const after=await sportsStorage(page);await second.getByRole("button",{name:"Confirmar resolución deportiva",exact:true}).click();await expect(second.getByRole("status").filter({hasText:"La biblioteca cambió"})).toBeVisible();expect(await sportsStorage(other)).toEqual(after);
   expect((await saved(page)).find(s=>s.id===hidden.id)).toEqual(hidden);expect((await saved(page)).find(s=>s.id===t.id)!.matchdays).toEqual(original.matchdays);

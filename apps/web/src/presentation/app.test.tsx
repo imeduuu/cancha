@@ -351,9 +351,9 @@ describe("simulator UI integration", () => {
     const user = userEvent.setup();
     await renderApplication(<App />);
 
-    expect(await screen.findByRole("heading", { name: "Aún no tienes torneos guardados" }))
+    expect(await screen.findByRole("heading", { level: 1, name: "Arma tu campeonato y juégalo fecha a fecha" }))
       .toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Crear o importar torneo" }));
+    await user.click(screen.getByRole("button", { name: "Crear mi propio torneo" }));
     const nameInput = screen.getByRole("textbox", { name: /Nombre del campeonato/ });
     await user.clear(nameInput);
     await user.type(nameInput, "Campeonato UI");

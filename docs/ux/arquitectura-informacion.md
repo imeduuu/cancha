@@ -12,8 +12,10 @@
 
 ## Mapa de navegación
 
+El inicio (`/`) es la entrada: en la primera visita ofrece tres caminos (importar una liga real de Chile, Argentina, Brasil o Conmebol; crear un torneo propio; probar con una liga de ejemplo) y explica el recorrido en tres pasos; al volver ofrece «Continuar con [último torneo]» sobre la biblioteca.
+
 ```text
-/
+/                                                  Inicio
 ├── /torneos                                      Mis torneos (biblioteca)
 │   ├── /torneos/competiciones                    Competiciones y temporadas
 │   ├── /torneos/universos/:universoId             Panel del universo

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sessionHintKey } from "../infrastructure/api/session-hint";
@@ -54,6 +54,8 @@ describe("cuenta en la web (fase 5F)", () => {
   it("sin la pista de sesión no hace ninguna petición y la biblioteca sigue disponible", async () => {
     const api = fakeApi();
     await renderApplication(<App />);
+    expect(await screen.findByRole("heading", { level: 1, name: "Arma tu campeonato y juégalo fecha a fecha" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Mis torneos" }));
     expect(await screen.findByRole("heading", { name: "Biblioteca de torneos" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Cuenta" })).toHaveAttribute("aria-expanded", "false");
     expect(api.fetch).not.toHaveBeenCalled();
