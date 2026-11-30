@@ -344,6 +344,51 @@ test("primera visita: inicio con tres caminos y una liga de ejemplo; al volver, 
   await expect(page.getByRole("heading", { level: 1, name: "Liga de ejemplo" })).toBeVisible();
 });
 
+test("primera visita: ejemplo, simular la siguiente fecha, ver la tabla y volver con Atrás", async ({ page }, info) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1, name: "Arma tu campeonato y juégalo fecha a fecha" })).toBeVisible();
+  await page.getByRole("button", { name: "Probar con un ejemplo", exact: true }).click();
+
+  // La liga de ejemplo trae 8 equipos a dos ruedas (56 partidos) con 4 fechas ya jugadas.
+  const summary = page.getByRole("region", { name: "Resumen del torneo", exact: true });
+  await expect(page).toHaveURL(/\/torneos\/[^/]+\/resumen$/);
+  await expect(summary.getByRole("heading", { level: 1, name: "Liga de ejemplo" })).toBeVisible();
+  await expect(summary.getByText("16 de 56 partidos disputados", { exact: true })).toBeVisible();
+
+  // «Ingresar resultado» lleva a Partidos en la próxima fecha pendiente.
+  await summary.getByRole("button", { name: /Ingresar resultado/ }).click();
+  await expect(page).toHaveURL(/\/torneos\/[^/]+\/partidos$/);
+  const picker = page.getByRole("combobox", { name: "Seleccionar fecha", exact: true });
+  await expect(picker.locator("option:checked")).toHaveText("Rueda 1 · Fecha 05");
+  await closeFixtureDetails(page);
+  await expect(picker).toBeInViewport();
+  // A 360 px los nombres no deben quedar comprimidos al punto de partirse letra por letra.
+  for (const name of await game(page).locator(".fixture-compact-row > .fixture > span").all())
+    expect((await name.boundingBox())!.width).toBeGreaterThan(100);
+  await page.getByRole("button", { name: "Simular fecha", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Se simularon 4 partidos." })).toBeVisible();
+  expect((await saved(page))[0].matchdays[4].fixtures.every(fixture => fixture.result)).toBe(true);
+  await layout(page, info, "first-visit-matches");
+
+  await openSection(page, "Tabla");
+  const table = page.getByRole("region", { name: "Tabla de posiciones", exact: true });
+  await expect(table).toBeVisible();
+  const rows = table.locator("tbody tr");
+  await expect(rows).toHaveCount(8);
+  const teams = await saved(page).then(([tournament]) => tournament.teams.map(({ name }) => name));
+  for (const name of teams) await expect(rows.filter({ hasText: name })).toHaveCount(1);
+  await layout(page, info, "first-visit-standings");
+
+  // Atrás vuelve por la historia del navegador: primero Partidos, después Resumen con el avance nuevo.
+  await page.goBack();
+  await expect(page).toHaveURL(/\/torneos\/[^/]+\/partidos$/);
+  await expect(page.getByRole("button", { name: "Partidos", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(game(page)).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/torneos\/[^/]+\/resumen$/);
+  await expect(summary.getByText("20 de 56 partidos disputados", { exact: true })).toBeVisible();
+});
+
 test("creación, participantes, resultados, tabla y simulaciones desde la interfaz", async ({ page }, info) => {
   await page.goto("/"); await expect(page.getByRole("heading", { level: 1, name: "Arma tu campeonato y juégalo fecha a fecha" })).toBeVisible();
   await layout(page, info, "home"); await createScreen(page);

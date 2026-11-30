@@ -408,6 +408,21 @@
 .fixture-detail-heading { display: flex; flex-direction: column; gap: var(--space-1); margin: 0 48px var(--space-4) 0; }
 .fixture-detail-heading h3 { margin: 0; }
 @media (max-width: 560px) { .fixture-compact-row { gap: 5px; } .fixture-compact-row .fixture { gap: 5px; font-size: var(--fs-xs); } .fixture-detail-panel { padding: var(--space-3); } .fixture-list-controls { padding: var(--space-2); } }
+/* Pantallas angostas: los nombres van en su propia fila y el marcador debajo, a todo el ancho.
+   En tres columnas, el editor y el menú dejaban ~20 px a cada nombre y se partían letra por letra.
+   La lista no usa scroll interno: dentro de la pantalla escondía el selector de fecha y cortaba las filas. */
+@media (max-width: 560px) {
+  .fixture-list { max-height: none; overflow: visible; padding-right: 0; }
+  .fixture-list-controls .matchday-navigation { flex-wrap: nowrap; gap: var(--space-1); }
+  .fixture-list-controls .matchday-navigation label { flex: 1 1 0; }
+  .fixture-list-controls .matchday-navigation select { padding: 0 var(--space-1) 0 var(--space-2); font-size: var(--fs-xs); }
+  .fixture-list-controls .matchday-navigation > button { flex: none; padding-inline: var(--space-2); }
+  .fixture-compact-row .fixture { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "home away" "score score"; row-gap: var(--space-2); }
+  .fixture-compact-row .fixture > span:first-child { grid-area: home; }
+  .fixture-compact-row .fixture > span:last-child { grid-area: away; }
+  .fixture-compact-row .fixture-score-editor { grid-area: score; justify-content: center; margin: 0; }
+  .fixture-compact-row .fixture > span { overflow-wrap: break-word; }
+}
 .fixture { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--space-3); font-size: var(--fs-sm); font-weight: 600; }
 .fixture > span:last-child { text-align: right; }
 .fixture-score-editor { flex-wrap: nowrap; gap: var(--space-1); margin: 0; }

@@ -26,6 +26,7 @@
     "lint": "eslint .",
     "preview": "npm run preview -w @cancha/web",
     "analyze:bundle": "npm run analyze:bundle -w @cancha/web",
+    "screenshots": "npm run screenshots -w @cancha/web",
     "verify:live": "npm run verify:live -w @cancha/web",
     "dev:public": "npm run dev:public -w @cancha/web"
   },

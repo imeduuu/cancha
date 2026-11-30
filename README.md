@@ -12,11 +12,15 @@ Esta es la primera versión estable, **v1.0.0**. El resumen de las diez fases y 
 
 ### Diseño «Estadio nocturno»
 
-Capturas de la interfaz en tema oscuro, reproducibles con `npm run screenshots` desde `apps/web` (con Chromium de Playwright instalado):
+Capturas de la interfaz en tema oscuro (escritorio 1440 × 900 y móvil 360 × 800), reproducibles con `npm run screenshots` desde la raíz o desde `apps/web` (con Chromium de Playwright instalado). El script compila la web, abre la liga de ejemplo con resultados fijos y reemplaza todas las imágenes de `docs/screenshots`:
 
-| Escritorio | Móvil |
-| --- | --- |
-| ![Cancha en escritorio, diseño Estadio nocturno](docs/screenshots/estadio-nocturno-desktop.png) | ![Cancha en móvil, diseño Estadio nocturno](docs/screenshots/estadio-nocturno-mobile.png) |
+| Pantalla | Escritorio | Móvil |
+| --- | --- | --- |
+| Inicio | ![Inicio en escritorio](docs/screenshots/inicio-desktop.png) | ![Inicio en móvil](docs/screenshots/inicio-mobile.png) |
+| Resumen | ![Resumen del torneo en escritorio](docs/screenshots/resumen-desktop.png) | ![Resumen del torneo en móvil](docs/screenshots/resumen-mobile.png) |
+| Partidos | ![Partidos en escritorio](docs/screenshots/partidos-desktop.png) | ![Partidos en móvil](docs/screenshots/partidos-mobile.png) |
+| Tabla | ![Tabla de posiciones en escritorio](docs/screenshots/tabla-desktop.png) | ![Tabla de posiciones en móvil](docs/screenshots/tabla-mobile.png) |
+| Crear torneo | ![Crear torneo en escritorio](docs/screenshots/crear-torneo-desktop.png) | ![Crear torneo en móvil](docs/screenshots/crear-torneo-mobile.png) |
 
 ### Arquitectura
 
