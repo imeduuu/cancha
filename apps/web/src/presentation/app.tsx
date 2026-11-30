@@ -2020,7 +2020,8 @@ function Application({ libraryBackend }: AppProps) {
               <div className="board-fixtures" hidden={routeSection !== "partidos"}>
               {feedback && <p className="simulation-feedback" role="status">{feedback}</p>}
               <DeferredPanel fallback={<p role="status">Cargando partidos…</p>}><FixtureList
-                matchdays={visibleMatchdays}
+                focusFixtureId={pendingScrollFixtureId}
+                matchdays={tournament.matchdays}
                 teams={tournament.teams}
                 allMatchdays={tournament.matchdays}
                 competitionType={tournament.competitionType}

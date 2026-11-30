@@ -1,5 +1,5 @@
 import { useLibraryWrite } from "../library-write-context";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSessionDraft } from "../session-drafts";
 import type {
   CompetitionType,
@@ -32,6 +32,8 @@ import { MatchDetailsPanel } from "./match-details-panel";
 
 export interface FixtureListProps {
   idPrefix?: string;
+  focusFixtureId?: string | null;
+  showMatchdayControls?: boolean;
   matchdays: readonly Matchday[];
   teams: readonly Team[];
   allMatchdays: readonly Matchday[];
@@ -62,6 +64,8 @@ export interface FixtureListProps {
 
 export function FixtureList({
   idPrefix = "fixture",
+  focusFixtureId,
+  showMatchdayControls = true,
   matchdays,
   teams,
   allMatchdays,
@@ -80,6 +84,22 @@ export function FixtureList({
   playerRegistrations,
   otherTournaments,
 }: FixtureListProps) {
+  const [selectedMatchdayKey, setSelectedMatchdayKey] = useState<string | null>(null);
+  const [matchFilter, setMatchFilter] = useState<"all" | "pending" | "played">("all");
+  const selectedMatchday = matchdays.find((matchday) =>
+    getMatchdayKey(matchday) === selectedMatchdayKey) ?? matchdays[0];
+  const selectedMatchdayIndex = selectedMatchday
+    ? matchdays.indexOf(selectedMatchday)
+    : -1;
+  const displayedMatchdays = showMatchdayControls
+    ? selectedMatchday ? [selectedMatchday] : []
+    : matchdays;
+  useEffect(() => {
+    if (!focusFixtureId) return;
+    const matchday = matchdays.find(({ fixtures }) =>
+      fixtures.some(({ id }) => id === focusFixtureId));
+    if (matchday) setSelectedMatchdayKey(getMatchdayKey(matchday));
+  }, [focusFixtureId, matchdays]);
   const teamsById = new Map(teams.map((team) => [team.id, team.name]));
   const teamNameCounts = new Map<string, number>();
   for (const team of teams) teamNameCounts.set(team.name.normalize("NFKD").toLocaleLowerCase(), (teamNameCounts.get(team.name.normalize("NFKD").toLocaleLowerCase()) ?? 0) + 1);
@@ -90,7 +110,78 @@ export function FixtureList({
 
   return (
     <div className="fixture-list">
-      {matchdays.map((matchday) => (
+      {showMatchdayControls && matchdays.length > 0 && (
+        <div className="fixture-list-controls">
+          <div className="matchday-navigation">
+            <button
+              aria-label="Fecha anterior"
+              className="small-action secondary-action"
+              disabled={selectedMatchdayIndex <= 0}
+              type="button"
+              onClick={() => {
+                const matchday = matchdays[selectedMatchdayIndex - 1];
+                if (matchday) {
+                  setSelectedMatchdayKey(getMatchdayKey(matchday));
+                }
+              }}
+            >
+              Anterior
+            </button>
+            <label>
+              <span className="sr-only">Seleccionar fecha</span>
+              <select
+                aria-label="Seleccionar fecha"
+                value={selectedMatchday ? getMatchdayKey(selectedMatchday) : ""}
+                onChange={(event) => {
+                  const matchday = matchdays.find((candidate) =>
+                    getMatchdayKey(candidate) === event.target.value);
+                  if (matchday) {
+                    setSelectedMatchdayKey(getMatchdayKey(matchday));
+                  }
+                }}
+              >
+                {matchdays.map((matchday) => (
+                  <option key={getMatchdayKey(matchday)} value={getMatchdayKey(matchday)}>
+                    {matchdaySelectLabel(matchday, competitionType)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              aria-label="Fecha siguiente"
+              className="small-action secondary-action"
+              disabled={selectedMatchdayIndex < 0 || selectedMatchdayIndex >= matchdays.length - 1}
+              type="button"
+              onClick={() => {
+                const matchday = matchdays[selectedMatchdayIndex + 1];
+                if (matchday) {
+                  setSelectedMatchdayKey(getMatchdayKey(matchday));
+                }
+              }}
+            >
+              Siguiente
+            </button>
+          </div>
+          <div aria-label="Filtrar partidos" className="match-filter" role="group">
+            {([
+              ["all", "Todos"],
+              ["pending", "Pendientes"],
+              ["played", "Jugados"],
+            ] as const).map(([filter, label]) => (
+              <button
+                aria-pressed={matchFilter === filter}
+                className="small-action secondary-action"
+                key={filter}
+                type="button"
+                onClick={() => setMatchFilter(filter)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {displayedMatchdays.map((matchday) => (
         <section
           className="matchday"
           key={`${matchday.phaseName ?? "leg"}-${matchday.leg}-${matchday.number}`}
@@ -127,7 +218,10 @@ export function FixtureList({
             )}
           </div>
           <div className="matchday-fixtures">
-            {matchday.fixtures.map((fixture) => {
+            {matchday.fixtures
+              .filter((fixture) => matchFilter === "all"
+                || (matchFilter === "played" ? Boolean(fixture.result) : !fixture.result))
+              .map((fixture) => {
               const homeTeam = teamsById.get(fixture.homeTeamId);
               const awayTeam = teamsById.get(fixture.awayTeamId);
               if (!homeTeam || !awayTeam) {
@@ -181,13 +275,18 @@ export function FixtureList({
                   otherTournaments={otherTournaments}
                 />
               );
-            })}
+              })}
             {matchday.fixtures.length === 0 && (
               <p className="muted">
                 {competitionType === "cup"
                   ? "Los cruces de esta etapa se definirán al completar la ronda anterior."
                   : "Fecha libre para todos los equipos."}
               </p>
+            )}
+            {matchday.fixtures.length > 0
+              && !matchday.fixtures.some((fixture) => matchFilter === "all"
+                || (matchFilter === "played" ? Boolean(fixture.result) : !fixture.result)) && (
+              <p className="muted" role="status">No hay partidos en esta fecha con ese filtro.</p>
             )}
           </div>
         </section>
@@ -292,6 +391,8 @@ function FixtureRow({
     result?.penalties?.awayGoals.toString() ?? "",
   );
   const [resultError, setResultError] = useState("");
+  const [actionsOpen, setActionsOpen] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const [goalScorerDrafts, setGoalScorerDrafts] = useDraft<GoalScorerDraft[]>("goalScorerDrafts", () =>
     (fixture.goalScorers ?? []).map((scorer) => ({
       teamId: scorer.teamId,
@@ -529,18 +630,88 @@ function FixtureRow({
       <div className="fixture-compact-row">
         <div className="fixture">
           <span>{homeTeam}</span>
-          <span className="versus">{result ? `${displayedHomeGoals}–${displayedAwayGoals}` : "vs"}</span>
+          <div className="result-editor fixture-score-editor">
+            <label>
+              <span className="sr-only">Goles de {homeTeam}</span>
+              <input
+                aria-label={`Goles de ${homeTeam}`}
+                type="number"
+                min="0"
+                max="99"
+                step="1"
+                value={homeGoals}
+                onChange={(event) => setHomeGoals(event.target.value)}
+              />
+            </label>
+            <span className="versus">—</span>
+            <label>
+              <span className="sr-only">Goles de {awayTeam}</span>
+              <input
+                aria-label={`Goles de ${awayTeam}`}
+                type="number"
+                min="0"
+                max="99"
+                step="1"
+                value={awayGoals}
+                onChange={(event) => setAwayGoals(event.target.value)}
+              />
+            </label>
+            <button className="small-action" type="button" onClick={saveResult}>Guardar</button>
+          </div>
           <span>{awayTeam}</span>
         </div>
-        <button className="small-action secondary-action" disabled={simulationBlocked} type="button" onClick={onSimulate}>
-          {simulationBlocked ? "No simulable" : "Simular"}
-        </button>
-        <details className="fixture-detail-disclosure">
-          <summary aria-label={`Detalle de ${homeTeam} contra ${awayTeam}`}>Detalle</summary>
-          <section className="fixture-detail-panel" role="region" aria-label={`Detalle del partido: ${homeTeam} contra ${awayTeam}`}>
+        <div className="fixture-actions-menu">
+          <button
+            aria-expanded={actionsOpen}
+            aria-label={`Acciones del partido: ${homeTeam} contra ${awayTeam}`}
+            className="fixture-actions-trigger"
+            type="button"
+            onClick={() => setActionsOpen((open) => !open)}
+          >
+            •••
+          </button>
+          <div className="fixture-actions-options" hidden={!actionsOpen}>
+            <button
+              className="small-action secondary-action"
+              disabled={simulationBlocked}
+              type="button"
+              onClick={() => {
+                setActionsOpen(false);
+                onSimulate();
+              }}
+            >
+              {simulationBlocked ? "No simulable" : "Simular"}
+            </button>
+            <button
+              className="small-action secondary-action"
+              type="button"
+              onClick={() => {
+                setActionsOpen(false);
+                setDetailsOpen(true);
+              }}
+            >
+              Detalle
+            </button>
+          </div>
+        </div>
+      </div>
+      <section
+        aria-label={`Detalle del partido: ${homeTeam} contra ${awayTeam}`}
+        className="fixture-detail-panel"
+        hidden={!detailsOpen}
+        role="region"
+      >
             <header className="fixture-detail-heading">
               <h3>Detalle del partido</h3>
               <p>{homeTeam} · {displayedHomeGoals ?? "–"}–{displayedAwayGoals ?? "–"} · {awayTeam}</p>
+              <button
+                aria-label={`Cerrar detalle de ${homeTeam} contra ${awayTeam}`}
+                className="small-action secondary-action"
+                type="button"
+                onClick={() => setDetailsOpen(false)}
+              >
+                Cerrar
+              </button>
             </header>
       <span className={`fixture-status${fixtureStatus === "Datos inválidos" ? " invalid" : ""}`}>
         {fixtureStatus}
@@ -597,42 +768,6 @@ function FixtureRow({
           {aggregateScore.awayGoals + result.awayGoals}
         </p>
       )}
-      <div className="result-editor">
-        <label>
-          <span className="sr-only">Goles de {homeTeam}</span>
-          <input
-            aria-label={`Goles de ${homeTeam}`}
-            type="number"
-            min="0"
-            max="99"
-            step="1"
-            value={homeGoals}
-            onChange={(event) => setHomeGoals(event.target.value)}
-          />
-        </label>
-        <span className="versus">—</span>
-        <label>
-          <span className="sr-only">Goles de {awayTeam}</span>
-          <input
-            aria-label={`Goles de ${awayTeam}`}
-            type="number"
-            min="0"
-            max="99"
-            step="1"
-            value={awayGoals}
-            onChange={(event) => setAwayGoals(event.target.value)}
-          />
-        </label>
-        <button className="small-action" type="button" onClick={saveResult}>Guardar</button>
-        <button
-          className="small-action secondary-action"
-          disabled={simulationBlocked}
-          type="button"
-          onClick={onSimulate}
-        >
-          {simulationBlocked ? "No simulable en este estado" : result ? "Simular de nuevo" : "Simular partido"}
-        </button>
-      </div>
       <div className="operational-state-editor">
         <label>
           <span>Estado operativo</span>
@@ -952,11 +1087,21 @@ function FixtureRow({
         onSaveSchedule={onSaveSchedule}
       />
       {resultError && <p className="field-error result-error" role="alert">{resultError}</p>}
-          </section>
-        </details>
-      </div>
+      </section>
     </div>
   );
+}
+
+function getMatchdayKey(matchday: Matchday): string {
+  return JSON.stringify([matchday.phaseName ?? "", matchday.leg, matchday.number]);
+}
+
+function matchdaySelectLabel(matchday: Matchday, competitionType?: CompetitionType): string {
+  const title = competitionType === "cup" && matchday.phaseName
+    ? matchday.phaseName
+    : `Rueda ${matchday.leg}`;
+  const round = competitionType === "cup" ? "Jornada" : "Fecha";
+  return `${title} · ${round} ${String(matchday.number).padStart(2, "0")}`;
 }
 
 function parseGoal(value: string): number | undefined {

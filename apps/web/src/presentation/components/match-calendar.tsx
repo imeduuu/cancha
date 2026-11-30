@@ -347,6 +347,7 @@ export function MatchCalendar({
                     idPrefix="calendar-fixture"
                     key={matchdayKey(matchday)}
                     matchdays={[{ ...matchday, fixtures }]}
+                    showMatchdayControls={false}
                     teams={teams}
                     allMatchdays={matchdays}
                     tournament={tournament}

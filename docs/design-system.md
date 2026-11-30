@@ -41,6 +41,8 @@ La ruta inicial del torneo es «Resumen»: muestra el título, datos básicos, e
 
 `app.tsx` agrupa las secciones de tabla, partidos y herramientas en `.tournament-board` (`.board-controls`, `.board-extra`, `.board-standings` y `.board-fixtures`, sólo `div` con clase). Cada sección ocupa el ancho disponible; la vista inicial de resumen usa `.tournament-summary` y su grilla adaptable.
 
+En «Partidos», `.fixture-list-controls` permite recorrer una fecha a la vez y filtrar todos, pendientes o jugados. Cada fila conserva los nombres de local y visita junto al ingreso directo del marcador; «Simular» y «Detalle» quedan dentro del menú de acciones del encuentro.
+
 ## Agregar una zona de clasificación
 
 1. Agrega `--zone-<zona>`, `--zone-<zona>-tint` y `--zone-<zona>-fg` en los tres bloques de `tokens.css`.

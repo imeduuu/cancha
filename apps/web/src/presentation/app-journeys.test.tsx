@@ -32,6 +32,10 @@ async function findMatches(name: string | RegExp) {
   if (section.getAttribute("aria-current") !== "page") fireEvent.click(section);
   return screen.findAllByRole("group", { name });
 }
+function openMatchDetails(fixture: HTMLElement) {
+  fireEvent.click(within(fixture).getByRole("button", { name: /^Acciones del partido:/ }));
+  fireEvent.click(within(fixture).getByRole("button", { name: "Detalle" }));
+}
 function openLibraryTools() { fireEvent.click(screen.getByText("Más herramientas de biblioteca")); }
 function openSaveRecoveryCenter() {
   const button = screen.getByRole("button", { name: /^Centro de guardado y recuperación$/ });
@@ -255,15 +259,15 @@ describe("complete application journeys with isolated browser storage", () => {
     localStorage.setItem("cancha.tournaments", JSON.stringify([saved]));
     const view = await renderApplication(<App />);
     const fixture = await findMatch("Club A contra Club B");
-    fireEvent.click(within(fixture).getByText("Detalle"));
+    openMatchDetails(fixture);
     fireEvent.change(await screen.findByLabelText("Estadio del partido Club A contra Club B"), { target: { value: "Recinto sin guardar" } });
     click("Biblioteca"); click(/Volver al torneo activo/);
     const returned = await findMatch("Club A contra Club B");
-    fireEvent.click(within(returned).getByText("Detalle"));
+    openMatchDetails(returned);
     expect(await screen.findByLabelText("Estadio del partido Club A contra Club B")).toHaveValue("Recinto sin guardar");
     view.unmount(); await renderApplication(<App />);
     const reloaded = await findMatch("Club A contra Club B");
-    fireEvent.click(within(reloaded).getByText("Detalle"));
+    openMatchDetails(reloaded);
     expect(await screen.findByLabelText("Estadio del partido Club A contra Club B")).toHaveValue("");
     expect(new LocalStorageTournamentRepository(false).findAll()[0].matchdays[0].fixtures[0].schedule).toBeUndefined();
   });
@@ -293,7 +297,8 @@ describe("complete application journeys with isolated browser storage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Tabla" }));
     await waitFor(() => expect(within(within(table).getByRole("row", { name: new RegExp(home) })).getAllByRole("cell").slice(-1)[0]).toHaveTextContent("2"));
     fireEvent.click(screen.getByRole("button", { name: "Partidos" }));
-    fireEvent.click(screen.getAllByRole("button", { name: "Simular fecha" })[1]);
+    fireEvent.click(screen.getByRole("button", { name: "Fecha siguiente" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Simular fecha" })[0]);
     await waitFor(() => expect(new LocalStorageTournamentRepository(false).findAll()[0].matchdays.every(d => d.fixtures[0].result)).toBe(true));
     const stored = new LocalStorageTournamentRepository(false).findAll()[0];
     expect(stored.teams.map(t => t.name)).toEqual(["Equipo Alfa", "Equipo Beta"]);
@@ -302,6 +307,34 @@ describe("complete application journeys with isolated browser storage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Estadísticas" }));
     expect(await screen.findByRole("region", { name: "Estadísticas del campeonato" })).toBeInTheDocument();
   }, 15000);
+
+  it("navigates matchdays and filters played and pending matches", async () => {
+    const twoMatchdays: Tournament = {
+      ...saved,
+      legs: 2,
+      matchdays: [
+        saved.matchdays[0],
+        {
+          ...saved.matchdays[0],
+          number: 1,
+          leg: 2,
+          fixtures: [{ id: "return-game", homeTeamId: "b", awayTeamId: "a" }],
+        },
+      ],
+    };
+    localStorage.setItem("cancha.tournaments", JSON.stringify([twoMatchdays]));
+    await renderApplication(<App />);
+    await findMatch("Club A contra Club B");
+    expect(screen.getByRole("combobox", { name: "Seleccionar fecha" })).toHaveValue(
+      JSON.stringify(["", 1, 1]),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Fecha siguiente" }));
+    expect(await screen.findByRole("group", { name: "Club B contra Club A" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Jugados" }));
+    expect(screen.getByRole("status")).toHaveTextContent("No hay partidos en esta fecha");
+    fireEvent.click(screen.getByRole("button", { name: "Pendientes" }));
+    expect(screen.getByRole("group", { name: "Club B contra Club A" })).toBeInTheDocument();
+  });
 
   it("simulates the next round-robin leg without changing completed matches", async () => {
     const twoLegs: Tournament = { ...saved, legs: 2, matchdays: [

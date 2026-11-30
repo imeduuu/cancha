@@ -83,8 +83,13 @@ function getFixtureGroup(): HTMLElement {
     candidate.getAttribute("aria-label")?.includes(" contra "),
   );
   if (!group) throw new Error("No se encontró un grupo accesible de partido.");
-  fireEvent.click(within(group).getByText("Detalle"));
+  openMatchDetails(group);
   return group;
+}
+
+function openMatchDetails(group: HTMLElement) {
+  fireEvent.click(within(group).getByRole("button", { name: /^Acciones del partido:/ }));
+  fireEvent.click(within(group).getByRole("button", { name: "Detalle" }));
 }
 
 function getMatch(name: string): HTMLElement {
@@ -363,10 +368,17 @@ describe("simulator UI integration", () => {
 
     expect(await screen.findByRole("heading", { name: "Campeonato UI" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Partidos" }));
+    fireEvent.change(screen.getByRole("combobox", { name: "Seleccionar fecha" }), {
+      target: { value: JSON.stringify(["", 1, 3]) },
+    });
     expect(screen.getByRole("heading", { name: "Fecha 03" })).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("combobox", { name: "Seleccionar fecha" }), {
+      target: { value: JSON.stringify(["", 1, 1]) },
+    });
     expect(screen.getByText(/Desempates: Puntos.*Diferencia de goles → Goles a favor/))
       .toBeInTheDocument();
     const fixture = getFixtureGroup();
+    fireEvent.click(within(fixture).getByRole("button", { name: /^Acciones del partido:/ }));
     await user.click(within(fixture).getByRole("button", { name: "Simular" }));
     await waitFor(() => expect(within(fixture).getByText(/\d+ — \d+/)).toBeInTheDocument());
 
@@ -610,8 +622,9 @@ describe("simulator UI integration", () => {
 
     await screen.findByRole("heading", { name: "Copa UI" });
     fireEvent.click(screen.getByRole("button", { name: "Partidos" }));
-    const phaseSelector = screen.getByRole("combobox", { name: "Etapa" });
-    expect(phaseSelector).toHaveValue("2");
+    fireEvent.change(screen.getByRole("combobox", { name: "Seleccionar fecha" }), {
+      target: { value: JSON.stringify(["Copa UI · Semifinales", 2, 1]) },
+    });
     const semifinal = getMatch("Club A contra Club C");
     const semifinalScores = within(semifinal).getAllByRole("spinbutton");
     await user.clear(semifinalScores[0]);
@@ -621,11 +634,9 @@ describe("simulator UI integration", () => {
     await user.click(within(semifinal).getByRole("button", { name: "Guardar" }));
     expect(await screen.findByRole("status")).toHaveTextContent("Resultado guardado.");
 
-    await user.selectOptions(phaseSelector, "3");
-    expect(await screen.findByText("Los cruces de esta etapa se definirán al completar la ronda anterior."))
-      .toBeInTheDocument();
-
-    await user.selectOptions(phaseSelector, "1");
+    fireEvent.change(screen.getByRole("combobox", { name: "Seleccionar fecha" }), {
+      target: { value: JSON.stringify(["Copa UI · Cuartos", 1, 1]) },
+    });
     const quarterfinal = getMatch("Club A contra Club B");
     const qfScores = within(quarterfinal).getAllByRole("spinbutton");
     await user.clear(qfScores[0]);
@@ -635,7 +646,9 @@ describe("simulator UI integration", () => {
     await user.click(within(quarterfinal).getByRole("button", { name: "Guardar" }));
     expect(await screen.findByRole("status")).toHaveTextContent("Resultado guardado.");
 
-    await user.selectOptions(phaseSelector, "2");
+    fireEvent.change(screen.getByRole("combobox", { name: "Seleccionar fecha" }), {
+      target: { value: JSON.stringify(["Copa UI · Semifinales", 2, 1]) },
+    });
     const rebuiltSemifinal = await findMatch("Club B contra Club C");
     expect(within(rebuiltSemifinal).getByRole("spinbutton", { name: "Goles de Club B" }))
       .toHaveValue(null);
@@ -963,6 +976,7 @@ describe("simulator UI integration", () => {
 
     await screen.findByRole("heading", { name: "Liga Uno" });
     const fixture = getMatch("Club A contra Club B");
+    openMatchDetails(fixture);
     await user.selectOptions(
       within(fixture).getByRole("combobox", { name: "Estado operativo de Club A contra Club B" }),
       "suspended",
@@ -992,6 +1006,7 @@ describe("simulator UI integration", () => {
     await user.click(screen.getByRole("button", { name: "Centro de calendario" }));
     const calendar = await screen.findByRole("region", { name: "Calendario de Liga Uno" });
     const fixture = within(calendar).getByRole("group", { name: "Club A contra Club B" });
+    openMatchDetails(fixture);
     await user.click(within(fixture).getByText("Alineaciones y eventos"));
     await user.click(within(fixture).getByText("Programación del partido"));
     fireEvent.change(within(fixture).getByLabelText("Fecha del partido Club A contra Club B"), {

@@ -260,11 +260,16 @@ async function createScreen(page: Page) {
 }
 function game(page: Page) { return page.getByRole("group", { name: / contra / }).first(); }
 async function openFixtureDetails(fixture:Locator){
-  const details = fixture.locator(".fixture-detail-disclosure").first();
-  if (!(await details.evaluate(element => (element as HTMLDetailsElement).open)))
-    await details.locator("summary").first().press("Enter");
-  await expect(details).toHaveJSProperty("open", true);
-  await expect(details.locator(".fixture-detail-panel")).toBeVisible();
+  const panel = fixture.locator(".fixture-detail-panel").first();
+  if (!(await panel.isVisible())) {
+    await fixture.getByRole("button", { name: /^Acciones del partido:/ }).click();
+    await fixture.getByRole("button", { name: "Detalle", exact: true }).click();
+  }
+  await expect(panel).toBeVisible();
+}
+async function simulateFixture(fixture: Locator) {
+  await fixture.getByRole("button", { name: /^Acciones del partido:/ }).click();
+  await fixture.getByRole("button", { name: "Simular", exact: true }).click();
 }
 async function closeFixtureDetails(page:Page){
   while (true) {
@@ -272,7 +277,7 @@ async function closeFixtureDetails(page:Page){
     const count = await panels.count();
     if (count === 0) return;
     const panel = panels.nth(count - 1);
-    await panel.locator("xpath=..").locator("summary").first().press("Enter");
+    await panel.getByRole("button", { name: /^Cerrar detalle de/ }).click();
     await expect(panel).toBeHidden();
   }
 }
@@ -293,7 +298,6 @@ test("creación, participantes, resultados, tabla y simulaciones desde la interf
   await page.getByRole("button", { name: /Crear campeonato/ }).click();
   await openSection(page, "Partidos");
   await expect(game(page)).toBeVisible();
-  await openFixtureDetails(game(page));
   let inputs = game(page).getByRole("spinbutton");
   await inputs.nth(0).fill("3"); await inputs.nth(1).fill("1");
   await game(page).getByRole("button", { name: "Guardar", exact: true }).click();
@@ -306,9 +310,13 @@ test("creación, participantes, resultados, tabla y simulaciones desde la interf
   await openSection(page, "Partidos");
   await inputs.nth(0).fill("0"); await inputs.nth(1).fill("2");
   await game(page).getByRole("button", { name: "Guardar", exact: true }).click();
+  await openSection(page, "Tabla");
   await expect(row.locator(".standing-points")).toHaveText("0");
-  await game(page).getByRole("button", { name: /^Simular (partido|de nuevo)$/ }).click();
-  await game(page).getByText("Detalle",{exact:true}).click();
+  await openSection(page, "Partidos");
+  await game(page).getByRole("button", { name: /^Acciones del partido:/ }).click();
+  await game(page).getByRole("button", { name: "Simular", exact: true }).click();
+  await openFixtureDetails(game(page));
+  await closeFixtureDetails(page);
   await page.getByRole("button", { name: "Simular fecha", exact: true }).first().click();
   await openSection(page, "Estadísticas");
   await expect(page.getByRole("region", { name: "Estadísticas del campeonato" })).toBeVisible();
@@ -428,22 +436,29 @@ test("descarga y restauración JSON v7, confirmación nativa y teclado", async (
 
 test("grupos y eliminatorias reales en componentes diferidos", async ({ page }, info) => {
   const cup = continentalCup("libertadores"); await seed(page, [cup]);
-  await page.getByRole("combobox", { name: "Etapa", exact: true }).selectOption({ label: "Copa Libertadores · Fase de grupos" });
-  await openSection(page, "Tabla");
-  await expect(page.getByRole("region", { name: "Tabla de posiciones", exact: true })).toHaveCount(8);
+  await openSection(page, "Partidos");
+  const datePicker = page.getByRole("combobox", { name: "Seleccionar fecha", exact: true });
+  const groupDate = page.getByRole("option").filter({ hasText: "Fase de grupos" }).nth(1);
+  const groupDateValue = await groupDate.getAttribute("value");
+  if (!groupDateValue) throw new Error("No se encontró la primera fecha de grupos.");
+  await datePicker.selectOption(groupDateValue);
+  await expect(game(page)).toBeVisible();
   await layout(page, info, "groups");
   await openSection(page, "Partidos");
-  await page.getByRole("combobox", { name: "Etapa", exact: true }).selectOption({ label: "Copa Libertadores · Octavos de final · Ida" });
-  await expect(game(page)).toBeVisible(); await openFixtureDetails(game(page));
-  await game(page).getByRole("button", { name: /^Simular (partido|de nuevo)$/ }).click();
+  const knockoutDate = page.getByRole("option").filter({ hasText: "Octavos de final · Ida" }).first();
+  const knockoutDateValue = await knockoutDate.getAttribute("value");
+  if (!knockoutDateValue) throw new Error("No se encontró la fecha de ida de octavos.");
+  await datePicker.selectOption(knockoutDateValue);
+  await expect(game(page)).toBeVisible();
+  await simulateFixture(game(page)); await openFixtureDetails(game(page));
   await layout(page, info, "knockout");
 });
 
 test("copas nacionales de ida y vuelta y partido único", async ({ page }, info) => {
   for (const kind of ["argentina", "brasil"] as const) {
     const cup = nationalCup(kind); await seed(page, [cup]);
-    await expect(game(page)).toBeVisible(); await openFixtureDetails(game(page));
-    await game(page).getByRole("button", { name: /^Simular (partido|de nuevo)$/ }).click();
+    await expect(game(page)).toBeVisible(); await simulateFixture(game(page));
+    await openFixtureDetails(game(page));
     await closeFixtureDetails(page);
     await page.getByRole("button", { name: "Centro de calendario", exact: true }).click();
     await expect(page.getByRole("region", { name: `Calendario de ${cup.name}` })).toBeVisible();
@@ -597,7 +612,6 @@ test("diálogo de simulación sigue utilizable con poca altura", async ({ page }
 
 test("guardar un resultado mantiene el panel en su columna", async ({ page }) => {
   await seed(page, [league()]);
-  await openFixtureDetails(game(page));
   const panel = page.locator(".preview-panel"); const before = (await panel.boundingBox())!;
   await game(page).getByRole("spinbutton").nth(0).fill("2");
   await game(page).getByRole("spinbutton").nth(1).fill("0");
