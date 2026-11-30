@@ -35,9 +35,12 @@ describe("App con la biblioteca de la cuenta (fase 5G)", () => {
     expect((await screen.findAllByText("Liga de la cuenta")).length).toBeGreaterThan(0);
 
     await user.click(screen.getByRole("button", { name: "Crear torneo" }));
+    await user.click(screen.getByRole("button", { name: "Crear desde cero" }));
     const nameInput = screen.getByRole("textbox", { name: /Nombre del campeonato/ });
     await user.clear(nameInput);
     await user.type(nameInput, "Campeonato con sesión");
+    await user.click(screen.getByRole("button", { name: "Siguiente" }));
+    await user.click(screen.getByRole("button", { name: "Siguiente" }));
     await user.click(screen.getByRole("button", { name: /Crear campeonato/ }));
     expect(await screen.findByRole("heading", { name: "Campeonato con sesión" })).toBeInTheDocument();
 

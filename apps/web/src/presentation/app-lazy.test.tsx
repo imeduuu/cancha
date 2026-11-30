@@ -19,9 +19,9 @@ describe("application deferred screens",()=>{
    expect(await screen.findByRole("heading",{level:1,name:"Arma tu campeonato y juégalo fecha a fecha"})).toBeInTheDocument();
    expect(loadOfficialLeagueSource).not.toHaveBeenCalled();
    await user.click(await screen.findByRole("button",{name:"Crear torneo"}));
+   await user.click(within(await screen.findByRole("group",{name:"País o categoría"})).getByRole("button",{name:"Argentina"}));
    const importer=await screen.findByRole("region",{name:"Importar campeonatos"});
    expect(loadOfficialLeagueSource).not.toHaveBeenCalled();
-   await user.click(within(importer).getByRole("button",{name:"Argentina"}));
    const card=within(importer).getByRole("heading",{name:"Primera Nacional Argentina 2026"}).closest("article")!;
    await user.click(within(card).getByRole("button",{name:"Importar / actualizar"}));
    expect(await screen.findByRole("heading",{name:"Importación de prueba 2026"})).toBeInTheDocument();

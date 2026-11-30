@@ -63,7 +63,9 @@ describe("inicio en la primera visita", () => {
     fireEvent.click(within(screen.getByRole("group", { name: homeCopy.importGroup })).getByRole("button", { name: "Conmebol" }));
 
     const importer = await screen.findByRole("region", { name: "Importar campeonatos" });
-    expect(within(importer).getByRole("button", { name: "Continentales" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(screen.getByRole("group", { name: "País o categoría" })).getByRole("button", { name: "Conmebol" }))
+      .toHaveAttribute("aria-pressed", "true");
+    expect(within(importer).getByRole("heading", { name: "Conmebol · Temporada 2026" })).toBeInTheDocument();
     expect(window.location.pathname).toBe("/torneos/nuevo");
   });
 
@@ -72,7 +74,8 @@ describe("inicio en la primera visita", () => {
     fireEvent.click(screen.getByRole("button", { name: homeCopy.createAction }));
 
     expect(screen.getByRole("textbox", { name: /Nombre del campeonato/ })).toBeInTheDocument();
-    await waitFor(() => expect(document.activeElement).toHaveTextContent("Crear campeonato personalizado"));
+    await waitFor(() => expect(document.activeElement).toHaveTextContent("Equipos"));
+    expect(screen.getByRole("listitem", { current: "step" })).toHaveTextContent("Equipos");
   });
 
   it("ofrece restaurar una copia de seguridad desde la biblioteca", async () => {

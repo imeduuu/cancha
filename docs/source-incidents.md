@@ -9,12 +9,12 @@ La auditoría encontró que `validateOfficialSeason` ya rechazaba la repetición
 - `import-official-tournament.ts`: aplica correcciones antes de la validación y ejecuta íntegramente las comprobaciones deportivas existentes. También registra rechazos de integridad posteriores a la normalización.
 - `import-planned-season-calendar.ts`: su repositorio temporal consulta y registra incidencias en la biblioteca real cuando se le proporciona el repositorio; nunca guarda un torneo durante la previsualización.
 - Infraestructura: reutiliza las escrituras del historial, su tratamiento de errores y su exportación/restauración.
-- Presentación: panel de incidencias en la importación y en la preparación de temporadas futuras. El estado de edición se conserva durante los rerenders.
+- Presentación: el panel (`source-incidents-panel.tsx`) vive sólo en **Herramientas → Diagnóstico de datos** (`tournament-data-diagnostics.tsx`, dentro de «Más información», abierto si hay incidencias). Si una importación falla, «Crear torneo» muestra una línea que indica dónde revisarlas; la preparación de temporadas futuras enlaza a esa herramienta. El estado de edición se conserva durante los rerenders y al navegar. Como la herramienta es de un torneo, hace falta tener al menos uno guardado para abrirla.
 
 ## Uso
 
 1. Intentar importar normalmente. Un calendario rechazado con un sobre identificable registra una incidencia automática, aunque no exista un torneo guardado.
-2. Abrir **Incidencias de fuentes externas**. Consultar competición, año, proveedor, URL, motivo, encuentros originales, jornada/fase, estado y correcciones previas.
+2. Abrir un torneo y entrar en **Herramientas → Diagnóstico de datos → Más información** (**Incidencias de fuentes externas**). Consultar competición, año, proveedor, URL, motivo, encuentros originales, jornada/fase, estado y correcciones previas.
 3. Seleccionar expresamente el encuentro y escribir los equipos y, si corresponde, los goles corregidos. El formulario empieza con los datos originales: no propone ganadores ni invierte marcadores. No modifica IDs, fechas, fases, prórrogas ni penales.
 4. Añadir URL documental HTTPS, referencia y motivo. Confirmar expresamente la revisión. Sin la casilla de contraste documental queda provisional y no se aplica. Cancha valida la coherencia de datos y conserva la afirmación de verificación del usuario; no descarga ni certifica la fuente. ESPN sigue siendo un proveedor externo, sin carácter oficial por este registro.
 5. Volver a importar. Una revisión verificada solo se aplica al mismo ID de competición, año, proveedor, URL, ID de encuentro, jornada, fase y contenido publicado. La validación deportiva final sigue pudiendo rechazar el calendario.

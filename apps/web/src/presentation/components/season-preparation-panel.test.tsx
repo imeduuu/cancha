@@ -20,6 +20,14 @@ describe("SeasonPreparationPanel",()=>{
    expect(button).toBeEnabled();fireEvent.click(button);await waitFor(()=>expect(onChange).toHaveBeenCalledOnce());
    expect(repository.save).toHaveBeenCalledOnce();
  });
+ it("links to data diagnostics instead of embedding the source incidents panel",()=>{
+   render(<SeasonPreparationPanel tournament={t} repository={memoryRepository(t)} source={{fetchPublishedSeason:vi.fn()}} onChange={vi.fn()}/>);
+   expect(screen.queryByRole("region",{name:"Incidencias de fuentes externas"})).not.toBeInTheDocument();
+   const link=screen.getByRole("link",{name:"Ver incidencias en Herramientas → Diagnóstico de datos"});
+   expect(link).toHaveAttribute("href","/torneos/future/herramientas/diagnostico");
+   fireEvent.click(link);
+   expect(window.location.pathname).toBe("/torneos/future/herramientas/diagnostico");
+ });
  it("does not render annual editing for historical 2026",()=>{
    render(<SeasonPreparationPanel tournament={{...t,season:2026}} repository={memoryRepository(t)} source={{fetchPublishedSeason:vi.fn()}} onChange={vi.fn()}/>);
    expect(screen.queryByRole("heading",{name:/Calendario y reglamento/})).not.toBeInTheDocument();

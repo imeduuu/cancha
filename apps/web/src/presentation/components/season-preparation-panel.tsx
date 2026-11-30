@@ -1,6 +1,7 @@
 import { useLibraryWrite } from "../library-write-context";
 import { useSessionDraft } from "../session-drafts";
-import { SourceIncidentsPanel } from "./source-incidents-panel";
+import { navigate, tournamentPath } from "../client-routing";
+import { toolNames } from "../copy";
 import { useState } from "react";
 import type { Tournament, RulesVerificationStatus } from "@cancha/core/domain/entities/tournament";
 import type { TournamentRepository } from "@cancha/core/application/ports/tournament-repository";
@@ -37,7 +38,10 @@ export function SeasonPreparationPanel({ tournament: t, repository, source, onCh
   const fail = (e: unknown) => setError(e instanceof Error ? e.message : "No se pudo completar la operación.");
   return <section aria-label="Preparación de temporada"><h3>Calendario y reglamento · {t.season}</h3>
     <p>Clasificaciones provisionales hasta verificar el reglamento anual. Las reglas de 2026 no se trasladan. La programación local solo se habilita con reglamento verificado y formatos compatibles.</p>
-    <SourceIncidentsPanel repository={repository} onActivityChanged={onActivityChanged} />
+    <p className="season-preparation-incidents">Si la fuente publicó datos dudosos:{" "}
+      <a href={tournamentPath(t.id, "herramientas/diagnostico")} onClick={event => {
+        event.preventDefault(); navigate(tournamentPath(t.id, "herramientas/diagnostico"));
+      }}>Ver incidencias en Herramientas → {toolNames.diagnostics}</a></p>
     <details><summary>Consultar calendario y comparar participantes</summary>
       <p>Participantes planificados: {(t.seasonPreparation?.plannedParticipants ?? t.teams.map(team => team.name)).join(", ")}.</p>
       <button type="button" disabled={busy} onClick={async () => {

@@ -405,7 +405,7 @@ La [verificación de importadores](docs/live-importers-verification.md) registra
 
 ## Incidencias de fuentes externas
 
-Las importaciones rechazadas por inconsistencias identificables conservan un expediente en **Incidencias de fuentes externas**. Permite documentar y confirmar correcciones de equipos o marcadores para encuentros concretos; solo las verificadas manualmente se aplican antes de repetir toda la validación deportiva. No se invierten localías ni resultados automáticamente. Si cambia el registro del proveedor, su corrección queda inactiva.
+Las importaciones rechazadas por inconsistencias identificables conservan un expediente en **Incidencias de fuentes externas**, que se abre desde **Herramientas → Diagnóstico de datos** de cualquier torneo (es el único lugar donde está el panel; «Crear torneo» y la preparación de temporada sólo enlazan ahí). Permite documentar y confirmar correcciones de equipos o marcadores para encuentros concretos; solo las verificadas manualmente se aplican antes de repetir toda la validación deportiva. No se invierten localías ni resultados automáticamente. Si cambia el registro del proveedor, su corrección queda inactiva.
 
 Los originales y las revisiones se guardan en el historial incluido en los respaldos de biblioteca JSON v7, incluso sin torneo guardado. Registrar una revisión no modifica temporadas existentes ni evita las confirmaciones de reimportación. [Funcionamiento, límites y verificación real](docs/source-incidents.md).
 

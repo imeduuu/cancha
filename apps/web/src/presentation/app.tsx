@@ -72,7 +72,7 @@ import type { CheckpointService } from "../infrastructure/persistence/checkpoint
 import { StandingsTable } from "./components/standings-table";
 import { TournamentSummary } from "./components/tournament-summary";
 import { MatchSimulationDialog, type MatchSimulationScope } from "./components/match-simulation-dialog";
-import { SetupTournamentForm } from "./components/setup-tournament-form";
+import { CreateTournamentWizard, createWizardStepHeadingId } from "./components/create-tournament-wizard";
 import { TournamentLibrary } from "./components/tournament-library";
 import { TournamentDataDiagnostics } from "./components/tournament-data-diagnostics";
 import { CompetitionAlertCenter } from "./components/competition-alert-center";
@@ -261,7 +261,7 @@ const tournamentToolGroups = [
   {
     name: toolNames.diagnostics,
     tools: [
-      {name: "Revisar datos", description: "Comprueba la coherencia de los datos de este torneo.", route: "diagnostico"},
+      {name: "Revisar datos", description: "Comprueba la coherencia de los datos de este torneo y revisa ligas importadas con datos dudosos.", route: "diagnostico"},
     ],
   },
 ] as const;
@@ -1505,7 +1505,7 @@ function Application({ libraryBackend }: AppProps) {
     // Dos cuadros: después del foco que la ruta pone en el título de la página.
     const outer = requestAnimationFrame(() => {
       inner = requestAnimationFrame(() => {
-        const heading = document.getElementById("custom-tournament-heading");
+        const heading = document.getElementById(createWizardStepHeadingId);
         heading?.scrollIntoView?.({ behavior: "smooth", block: "start" });
         heading?.focus({ preventScroll: true });
       });
@@ -1726,42 +1726,24 @@ function Application({ libraryBackend }: AppProps) {
         ) : screen === "library" || screen === "home" ? (
           libraryContent
         ) : isCreatingTournament ? (
-          <div className="setup-screen">
-            <div className="setup-screen-heading">
-              <span className="eyebrow">CONFIGURACIÓN DEL CAMPEONATO</span>
-              <h2>Crea tu torneo</h2>
-              <p>Importa una competición o define equipos, formato y desempates a tu medida.</p>
-            </div>
-            <div className="setup-screen-grid">
-              <section className="setup-option-panel">
-                <div className="setup-option-heading">
-                  <span className="eyebrow">OPCIÓN 01</span>
-                  <h3>Importar campeonato</h3>
-                  <p>Trae equipos y partidos de una competición disponible.</p>
-                </div>
+          <>
+            <CreateTournamentWizard
+              repository={repository}
+              onCreated={createTournament}
+              draftScope={`setup:${universeLibrary.activeUniverseId ?? "unassigned"}`}
+              entry={setupEntry}
+              renderImporter={country => (
                 <DeferredPanel fallback={<p role="status">Cargando competiciones…</p>}><ImportOfficialTournament
-                  key={`import:${setupEntry.request}`}
-                  initialCountry={setupEntry.country}
+                  key={`import:${country}`}
+                  country={country}
                   repository={scopedRepository}
                   onImported={createTournament}
                   onActivityChanged={refreshSourceActivity}
                 /></DeferredPanel>
-              </section>
-              <section className="setup-option-panel custom-tournament-panel" id="custom-tournament-panel">
-                <div className="setup-option-heading">
-                  <span className="eyebrow">OPCIÓN 02</span>
-                  <h3 id="custom-tournament-heading" tabIndex={-1}>Crear campeonato personalizado</h3>
-                  <p>Elige participantes, cantidad de ruedas y orden de desempate.</p>
-                </div>
-                <SetupTournamentForm
-                  repository={repository}
-                  onCreated={createTournament}
-                  draftScope={`setup:${universeLibrary.activeUniverseId ?? "unassigned"}`}
-                />
-              </section>
-            </div>
+              )}
+            />
             {loadError && <p className="error-message" role="alert">{loadError}</p>}
-          </div>
+          </>
         ) : tournament ? (
           <>
           {routeSection === "herramientas" && !routeTool && <section className="tournament-tools-home" aria-label="Herramientas del torneo">
@@ -1796,7 +1778,7 @@ function Application({ libraryBackend }: AppProps) {
             </div>
           </section>}
           {routeTool === "diagnostico" ? (
-            <TournamentDataDiagnostics tournament={tournament} />
+            <TournamentDataDiagnostics tournament={tournament} repository={scopedRepository} onActivityChanged={refreshSourceActivity} />
           ) : (
           <aside className="preview-panel">
               <div className="preview-topline">

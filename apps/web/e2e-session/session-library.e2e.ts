@@ -8,9 +8,12 @@ const password = "una-contraseña-de-prueba";
 
 async function createTournament(page: Page, name: string) {
   await page.getByRole("button", { name: "Crear torneo" }).click();
+  await page.getByRole("button", { name: "Crear desde cero" }).click();
   const nameInput = page.getByRole("textbox", { name: /Nombre del campeonato/ });
   await nameInput.fill(name);
+  await page.getByRole("button", { name: "Siguiente" }).click();
   await page.getByRole("spinbutton", { name: "Ruedas (veces que se enfrentan entre sí)" }).fill("1");
+  await page.getByRole("button", { name: "Siguiente" }).click();
   await page.getByRole("button", { name: /Crear campeonato/ }).click();
   await expect(page.getByRole("heading", { name })).toBeVisible();
 }

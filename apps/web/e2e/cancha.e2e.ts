@@ -265,7 +265,18 @@ async function library(page: Page) {
 }
 async function createScreen(page: Page) {
   await page.getByRole("button", { name: "Crear torneo", exact: true }).click();
-  await expect(page.getByRole("region", { name: "Importar campeonatos" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Pasos para crear el torneo" })).toBeVisible();
+}
+/** Herramientas → Diagnóstico de datos («Revisar datos») del torneo activo; ahí viven las incidencias de fuentes. */
+async function openDataDiagnostics(page: Page) {
+  // Navegación dentro de la aplicación (no `openTools`, que recarga): los borradores viven en memoria.
+  await closeFixtureDetails(page);
+  await page.getByRole("navigation", { name: "Secciones del torneo", exact: true })
+    .getByRole("button", { name: "Herramientas", exact: true }).click();
+  await page.getByRole("region", { name: "Herramientas del torneo", exact: true })
+    .getByRole("article", { name: "Revisar datos", exact: true })
+    .getByRole("button", { name: "Abrir", exact: true }).dispatchEvent("click");
+  await expect(page).toHaveURL(/\/herramientas\/diagnostico$/);
 }
 function game(page: Page) { return page.getByRole("group", { name: / contra / }).first(); }
 /** Al abrir un torneo se llega a «Resumen»; los partidos editables viven en «Partidos». */
@@ -336,15 +347,28 @@ test("primera visita: inicio con tres caminos y una liga de ejemplo; al volver, 
 test("creación, participantes, resultados, tabla y simulaciones desde la interfaz", async ({ page }, info) => {
   await page.goto("/"); await expect(page.getByRole("heading", { level: 1, name: "Arma tu campeonato y juégalo fecha a fecha" })).toBeVisible();
   await layout(page, info, "home"); await createScreen(page);
+  await expect(page.getByRole("heading", { name: "¿Cómo quieres empezar?" })).toBeVisible();
+  await page.getByRole("group", { name: "País o categoría" }).getByRole("button", { name: "Argentina", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Importar campeonatos" })).toBeVisible();
+  await layout(page, info, "setup-start");
+  await page.getByRole("button", { name: "Crear desde cero", exact: true }).click();
   await page.getByLabel("Nombre del campeonato").fill("Liga visual");
   await page.getByRole("button", { name: "+ Agregar equipo", exact: true }).click();
   await page.getByLabel("Equipo 5", { exact: true }).fill("Club agregado");
   await page.getByRole("button", { name: "Quitar equipo 5", exact: true }).click();
   for (const [i, name] of ["Alfa", "Beta", "Gamma", "Delta"].entries()) await page.getByLabel(`Equipo ${i + 1}`, { exact: true }).fill(name);
+  await layout(page, info, "setup-teams");
+  await page.getByRole("button", { name: "Siguiente", exact: true }).click();
   await page.getByLabel("Ruedas (veces que se enfrentan entre sí)").fill("2");
   await page.getByLabel("Puntos por victoria").fill("5");
+  await layout(page, info, "setup-format");
   await library(page); await createScreen(page);
+  await expect(page.getByLabel("Puntos por victoria")).toHaveValue("5");
+  await page.getByRole("button", { name: "Atrás", exact: true }).click();
   await expect(page.getByLabel("Nombre del campeonato")).toHaveValue("Liga visual");
+  await page.getByRole("button", { name: "Siguiente", exact: true }).click();
+  await page.getByRole("button", { name: "Siguiente", exact: true }).click();
+  await expect(page.getByText("Victoria 5 · Empate 1 · Derrota 0", { exact: true })).toBeVisible();
   await layout(page, info, "setup");
   await page.getByRole("button", { name: /Crear campeonato/ }).click();
   await openSection(page, "Partidos");
@@ -556,16 +580,18 @@ test("expediente de proveedor conserva datos originales y formulario navegable",
     matchdays: [1, 2].map(number => ({ number, matches: [{ id: `game-${number}`, homeTeamName: "Comunal", awayTeamName: "Aguará" }] }))
   }, "Localía duplicada de prueba");
   expect(activity).toHaveLength(1);
-  await seed(page, [], activity); await createScreen(page);
+  await seed(page, [league()], activity); await createScreen(page);
+  await expect(page.getByRole("region", { name: "Incidencias de fuentes externas" })).toHaveCount(0);
+  await openDataDiagnostics(page);
   const panel = page.getByRole("region", { name: "Incidencias de fuentes externas" });
   await panel.getByText(/Proveedor sintético · 2026 · Pendiente/).click();
   await panel.getByLabel("Documento HTTPS").fill("https://example.org/document");
   await panel.getByText("Datos originales y correcciones registradas", { exact: true }).click();
   await expect(panel.locator("pre")).toContainText("Comunal");
   await layout(page, info, "source-incident");
-  await library(page); await createScreen(page); await panel.getByText(/Proveedor sintético · 2026 · Pendiente/).click();
+  await library(page); await openDataDiagnostics(page); await panel.getByText(/Proveedor sintético · 2026 · Pendiente/).click();
   await expect(panel.getByLabel("Documento HTTPS")).toHaveValue("https://example.org/document");
-  expect(await saved(page)).toEqual([]);
+  expect((await saved(page)).map(({ id }) => id)).toEqual([league().id]);
 });
 
 test("carga lenta del calendario presenta su estado y conserva las ediciones", async ({ page }) => {

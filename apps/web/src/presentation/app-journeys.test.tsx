@@ -74,9 +74,22 @@ function upload(text: string) {
 }
 async function setup() {
   fireEvent.click(await screen.findByRole("button", { name: "Crear torneo" }));
+  return screen.findByRole("heading", { level: 2, name: "Crea tu torneo" });
+}
+/** Paso 1 del asistente: elegir el país muestra sus ligas. */
+function chooseCountry(name = "Chile") {
+  fireEvent.click(within(screen.getByRole("group", { name: "País o categoría" })).getByRole("button", { name }));
   return screen.findByRole("region", { name: "Importar campeonatos" });
 }
+/** Abre Herramientas → Diagnóstico de datos del torneo activo, donde viven las incidencias. */
+async function openIncidents() {
+  fireEvent.click(within(screen.getByRole("navigation", { name: "Secciones del torneo" })).getByRole("button", { name: "Herramientas" }));
+  const card = await screen.findByRole("article", { name: "Revisar datos" });
+  fireEvent.click(within(card).getByRole("button", { name: "Abrir" }));
+  return screen.findByRole("region", { name: "Incidencias de fuentes externas" });
+}
 async function importChile() {
+  await chooseCountry();
   const card = (await screen.findByRole("heading", { name: "Liga de Primera 2026" })).closest("article")!;
   fireEvent.click(within(card).getByRole("button", { name: "Importar / actualizar" }));
 }
@@ -139,7 +152,7 @@ describe("complete application journeys with isolated browser storage", () => {
 
   it("retains an unfinished custom championship when navigating through the library", async () => {
     await renderApplication(<App />);
-    await setup();
+    await setup(); click("Crear desde cero");
     fireEvent.change(screen.getByLabelText("Nombre del campeonato"), { target: { value: "Borrador sin guardar" } });
     fireEvent.change(screen.getByLabelText("Equipo 1"), { target: { value: "Equipo editado" } });
     click("Biblioteca");
@@ -180,11 +193,14 @@ describe("complete application journeys with isolated browser storage", () => {
     expect(within(restored).getByText("4 — 2")).toBeInTheDocument();
     expect(fetchSeason).toHaveBeenCalledTimes(3);
   }, 15000);
-  it("records a rejection, reviews its file, exports/restores the registry, imports and reloads", async () => {
+  it("records a rejection, reviews it from data diagnostics, exports/restores the registry, imports and reloads", async () => {
     vi.mocked(loadOfficialLeagueSource).mockResolvedValue({ fetchSeason: async () => providerSeason(true) });
+    localStorage.setItem("cancha.tournaments", JSON.stringify([saved]));
     let view = await renderApplication(<App />); await setup(); await importChile();
-    expect(await screen.findByRole("alert")).toHaveTextContent("calendario inválido");
-    let region = screen.getByRole("region", { name: "Incidencias de fuentes externas" });
+    expect(await screen.findByText(/calendario inválido/)).toBeInTheDocument();
+    expect(screen.getByText(/revisarlos en Herramientas → Diagnóstico de datos/)).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Incidencias de fuentes externas" })).not.toBeInTheDocument();
+    let region = await openIncidents();
     fireEvent.click(within(region).getByText(/Proveedor de prueba · 2026 · Pendiente/));
     const select = within(region).getByLabelText("Encuentro afectado");
     fireEvent.change(select, { target: { value: "1" } });
@@ -193,8 +209,8 @@ describe("complete application journeys with isolated browser storage", () => {
     for (const [label, value] of [["Documento HTTPS", "https://example.org/document"], ["Referencia documental", "Documento sintético"], ["Motivo de la revisión", "Prueba documentada"]]) {
       fireEvent.change(within(region).getByLabelText(label), { target: { value } });
     }
-    click("Biblioteca"); await setup();
-    region = screen.getByRole("region", { name: "Incidencias de fuentes externas" });
+    click("Biblioteca");
+    region = await openIncidents();
     fireEvent.click(within(region).getByText(/Proveedor de prueba · 2026 · Pendiente/));
     expect(within(region).getByLabelText("Documento HTTPS")).toHaveValue("https://example.org/document");
     expect(within(region).getByLabelText("Local corregido")).toHaveValue("Club B");
@@ -204,7 +220,7 @@ describe("complete application journeys with isolated browser storage", () => {
     expect(await within(region).findByText(/Revisión guardada/)).toBeInTheDocument();
     click("Biblioteca"); openSaveRecoveryCenter(); click("Descargar respaldo completo");
     const text = await readExport(); const backup = parseTournamentBackupWithActivity(text);
-    expect(backup.tournaments).toEqual([]); expect(backup.activity).toHaveLength(2);
+    expect(backup.tournaments.map(({ id }) => id)).toEqual([saved.id]); expect(backup.activity).toHaveLength(2);
     view.unmount(); localStorage.clear(); view = await renderApplication(<App />);
     click("Biblioteca"); openSaveRecoveryCenter(); click("Restaurar respaldo");
     upload(text);
@@ -212,12 +228,12 @@ describe("complete application journeys with isolated browser storage", () => {
     await waitFor(() => expect(listSourceIncidents(new LocalStorageTournamentRepository(false))[0]?.status).toBe("verified"));
     await setup(); await importChile();
     await screen.findByRole("heading", { name: "Proveedor de prueba 2026" });
-    const stored = new LocalStorageTournamentRepository(false).findAll()[0];
+    const stored = new LocalStorageTournamentRepository(false).findAll().find(({ name }) => name === "Proveedor de prueba 2026")!;
     expect(stored.matchdays[3].fixtures[0].id).toBe("official-2026-3-0");
     expect(stored.teams.find(t => t.id === stored.matchdays[3].fixtures[0].homeTeamId)?.name).toBe("Club B");
     view.unmount(); await renderApplication(<App />);
     await screen.findByRole("heading", { name: stored.name });
-    expect(new LocalStorageTournamentRepository(false).findAll()[0]).toEqual(stored);
+    expect(new LocalStorageTournamentRepository(false).findAll().find(({ id }) => id === stored.id)).toEqual(stored);
   }, 15000);
   it("exports real UI changes, rejects a corrupt restore, confirms a valid restore and preserves it after reload", async () => {
     localStorage.setItem("cancha.tournaments", JSON.stringify([saved]));
@@ -273,13 +289,16 @@ describe("complete application journeys with isolated browser storage", () => {
   });
 
   it("configures participants and points, generates the fixture, simulates a date and recalculates an edited score", async () => {
-    await renderApplication(<App />); await setup();
+    await renderApplication(<App />); await setup(); click("Crear desde cero");
     fireEvent.change(screen.getByLabelText("Nombre del campeonato"), { target: { value: "Reglas del recorrido" } });
     click("Quitar equipo 4"); click("Quitar equipo 3");
     fireEvent.change(screen.getByLabelText("Equipo 1"), { target: { value: "Equipo Alfa" } });
     fireEvent.change(screen.getByLabelText("Equipo 2"), { target: { value: "Equipo Beta" } });
+    click("Siguiente");
     fireEvent.change(screen.getByLabelText("Puntos por victoria"), { target: { value: "5" } });
     fireEvent.change(screen.getByLabelText("Puntos por empate"), { target: { value: "2" } });
+    click("Siguiente");
+    expect(screen.getByText("Victoria 5 · Empate 2 · Derrota 0")).toBeInTheDocument();
     click(/Crear campeonato/);
     const fixture = (await findMatches(/Equipo (Alfa|Beta) contra Equipo/))[0];
     const goals = within(fixture).getAllByRole("spinbutton");
@@ -431,11 +450,12 @@ describe("complete application journeys with isolated browser storage", () => {
     const library = JSON.parse(localStorage.getItem("cancha.sportsUniverses")!);
     await waitFor(() => expect(screen.getByRole("combobox", { name: "Universo activo" }))
       .toHaveValue(library.activeUniverseId));
-    await setup();
+    await setup(); click("Crear desde cero");
     fireEvent.change(screen.getByLabelText("Nombre del campeonato"), {
       target: { value: "Torneo del escenario" },
     });
-    click("Crear campeonato");
+    click("Siguiente"); click("Siguiente");
+    click(/Crear campeonato/);
 
     await screen.findByRole("button", { name: "Ver calendario" });
     const tournaments = JSON.parse(localStorage.getItem("cancha.tournaments")!) as Tournament[];

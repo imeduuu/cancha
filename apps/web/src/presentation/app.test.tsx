@@ -357,6 +357,7 @@ describe("simulator UI integration", () => {
     const nameInput = screen.getByRole("textbox", { name: /Nombre del campeonato/ });
     await user.clear(nameInput);
     await user.type(nameInput, "Campeonato UI");
+    await user.click(screen.getByRole("button", { name: "Siguiente" }));
     const legsInput = screen.getByRole("spinbutton", {
       name: "Ruedas (veces que se enfrentan entre sí)",
     });
@@ -364,6 +365,8 @@ describe("simulator UI integration", () => {
     await user.type(legsInput, "1");
     expect(screen.queryByRole("option", { name: "Enfrentamientos directos entre los equipos empatados" }))
       .not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Siguiente" }));
+    expect(screen.getByText("3 fechas y 6 partidos")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /Crear campeonato/ }));
 
     expect(await screen.findByRole("heading", { name: "Campeonato UI" })).toBeInTheDocument();
@@ -708,6 +711,9 @@ describe("simulator UI integration", () => {
     const user = userEvent.setup();
     await renderApplication(<App />);
     await user.click(await screen.findByRole("button", { name: "Crear o importar torneo" }));
+    await user.click(screen.getByRole("button", { name: "Crear desde cero" }));
+    await user.click(screen.getByRole("button", { name: "Siguiente" }));
+    await user.click(screen.getByRole("button", { name: "Siguiente" }));
     await user.click(screen.getByRole("button", { name: /Crear campeonato/ }));
     expect(await screen.findByRole("alert"))
       .toHaveTextContent("No se pudo guardar la selección del campeonato activo.");

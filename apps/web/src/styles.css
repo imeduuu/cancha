@@ -167,6 +167,58 @@
 .setup-option-heading > p { font-size: var(--fs-sm); }
 .setup-option-panel .official-import { margin-top: 17px; }
 .custom-tournament-panel .setup-form { margin-top: 20px; }
+/* Asistente «Crear torneo» (/torneos/nuevo) */
+.create-wizard { display: grid; gap: var(--space-5); max-width: 880px; }
+.create-wizard .setup-screen-heading { margin-bottom: 0; }
+.create-wizard-progress { display: grid; gap: var(--space-2); }
+.create-wizard-progress-label { margin: 0; color: var(--fg-soft); font-size: var(--fs-sm); }
+.create-wizard-progress-label strong { color: var(--fg); }
+.create-wizard-progress ol { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.create-wizard-progress-item { display: flex; min-width: 0; align-items: center; gap: var(--space-2); padding-top: var(--space-2); border-top: 4px solid var(--line); color: var(--muted); font-size: var(--fs-xs); font-weight: 600; }
+.create-wizard-progress-item.is-done { border-top-color: var(--accent-fg); color: var(--fg-soft); }
+.create-wizard-progress-item.is-current { border-top-color: var(--primary); color: var(--fg); }
+.create-wizard-progress-number { display: inline-grid; flex: 0 0 auto; width: 24px; height: 24px; place-items: center; border: 1px solid var(--line-strong); border-radius: var(--radius-pill); font-family: var(--font-label); }
+.create-wizard-progress-item.is-current .create-wizard-progress-number { border-color: var(--primary); background: var(--primary); color: var(--on-primary); }
+.create-wizard-progress-name { overflow-wrap: anywhere; }
+.create-wizard-step { min-width: 0; padding: var(--space-5); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-2); }
+.create-wizard-step .setup-form { margin-top: var(--space-4); }
+.create-wizard-step-heading h3 { margin: 0 0 var(--space-1); font-family: var(--font-display); font-size: var(--fs-2xl); }
+.create-wizard-step-heading p { margin: 0; color: var(--fg-soft); font-size: var(--fs-sm); }
+.create-wizard-paths { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: var(--space-4); margin-top: var(--space-4); }
+.create-wizard-path { display: flex; min-width: 0; flex-direction: column; gap: var(--space-2); padding: var(--space-5); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
+.create-wizard-path h4 { margin: 0; font-size: var(--fs-lg); }
+.create-wizard-path > p { flex: 1; margin: 0; color: var(--fg-soft); font-size: var(--fs-sm); }
+.create-wizard-countries { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+.create-wizard-country { min-height: 56px; padding: var(--space-2) var(--space-3); border: 1px solid var(--line-strong); border-radius: var(--radius-md); background: var(--surface-2); color: var(--fg); font-size: var(--fs-md); font-weight: 700; text-align: left; }
+.create-wizard-country:hover { border-color: var(--primary); background: var(--surface-3); }
+.create-wizard-country[aria-pressed="true"] { border-color: var(--primary); background: var(--surface-3); color: var(--accent-fg); box-shadow: inset 0 0 0 1px var(--primary); }
+.create-wizard-importer .official-import { margin-top: var(--space-4); }
+.create-wizard-nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-5); }
+.create-wizard-nav .small-action { min-height: var(--control-height); padding-inline: var(--space-4); }
+.create-wizard-nav .primary-button { width: auto; min-width: 200px; gap: var(--space-3); }
+.create-wizard-review { display: grid; gap: 0; margin: var(--space-4) 0 0; }
+.create-wizard-review-row { display: grid; grid-template-columns: minmax(110px, 1fr) minmax(0, 3fr) auto; align-items: start; gap: var(--space-3); padding: var(--space-3) 0; border-bottom: 1px solid var(--line); }
+.create-wizard-review-row dt { color: var(--fg-soft); font-size: var(--fs-sm); font-weight: 700; }
+.create-wizard-review-row dd { min-width: 0; margin: 0; color: var(--fg); font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.create-wizard-team-summary { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin: 0; padding-left: var(--space-5); }
+.team-paste { margin-top: var(--space-4); }
+.team-paste summary { color: var(--accent-fg); font-size: var(--fs-sm); font-weight: 700; cursor: pointer; }
+.team-paste textarea { width: 100%; padding: var(--space-2) var(--space-3); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--fg); font: inherit; }
+.field-help, .setup-defaults-note { margin: 0; color: var(--fg-soft); font-size: var(--fs-xs); font-weight: 400; line-height: 1.5; }
+.setup-defaults-note { margin-bottom: var(--space-4); padding: var(--space-3); border-left: 3px solid var(--accent-fg); background: var(--surface-3); }
+.points-system .field-help { flex-basis: 100%; }
+.tie-breakers .field-help { margin-bottom: var(--space-2); }
+.create-wizard .tie-breaker-row { grid-template-columns: 23px 1fr 27px; }
+.tournament-data-incidents { margin-top: var(--space-3); }
+.tournament-data-incidents > summary { color: var(--accent-fg); font-size: var(--fs-sm); font-weight: 700; cursor: pointer; }
+@media (max-width: 640px) {
+  .create-wizard-step { padding: var(--space-4); }
+  .create-wizard-progress-item:not(.is-current) .create-wizard-progress-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .create-wizard-progress ol { grid-template-columns: repeat(4, auto); justify-content: start; }
+  .create-wizard-review-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .create-wizard-review-row dd:not(.create-wizard-review-edit) { grid-column: 1 / -1; grid-row: 2; }
+  .create-wizard-nav .primary-button { flex: 1 1 auto; min-width: 0; }
+}
 .form-panel { max-width: 470px; }
 .panel-intro .eyebrow, .preview-topline .eyebrow { color: var(--fg-soft); }
 .panel-intro h2, .preview-panel > h2 { margin: 9px 0 4px; font-family: var(--font-display); font-size: var(--fs-4xl); letter-spacing: -.8px; }

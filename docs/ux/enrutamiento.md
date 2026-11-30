@@ -6,7 +6,7 @@ La web usa la History API del navegador para gestionar rutas del lado del client
 
 - `/`: inicio. Sin torneos guardados muestra la bienvenida (qué es Cancha, tres caminos —«Importar una liga real», «Crear mi propio torneo», «Probar con un ejemplo»— y los tres pasos). Con torneos muestra «Continuar con [último torneo]» y la biblioteca; el torneo ya no se abre solo al recargar. Si la biblioteca no se pudo leer, muestra la biblioteca con sus herramientas de recuperación.
 - `/torneos`: biblioteca.
-- `/torneos/nuevo`: creación de torneo.
+- `/torneos/nuevo`: asistente «Crear torneo» en 4 pasos (cómo empezar, equipos, formato y desempates, revisar y crear). El paso es un borrador de la sesión, no forma parte de la ruta.
 - `/torneos/:id` y `/torneos/:id/resumen`: torneo activo.
 - `/torneos/:id/partidos`, `/tabla`, `/estadisticas` y `/plantel`: torneo activo en las vistas existentes.
 - `/torneos/:id/herramientas/:herramienta`: vistas de herramientas en rutas propias. Las tarjetas de Herramientas abren `calendario`, `programacion`, `pendientes`, `decisiones`, `reglamentos`, `sorteos`, `incidencias`, `asociaciones`, `actividad`, `archivo`, `cierre`, `simulacion` o `diagnostico`; cada ruta ofrece «Volver a herramientas».

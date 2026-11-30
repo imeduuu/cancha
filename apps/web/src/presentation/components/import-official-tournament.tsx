@@ -1,5 +1,5 @@
 import { useLibraryWrite } from "../library-write-context";
-import { SourceIncidentsPanel } from "./source-incidents-panel";
+import { createWizardCopy } from "../copy";
 import { useRef, useState } from "react";
 import type { Tournament } from "@cancha/core/domain/entities/tournament";
 import type {
@@ -168,14 +168,14 @@ const countryNames: Readonly<Record<CountryId, string>> = {
   chile: "Chile",
   argentina: "Argentina",
   brasil: "Brasil",
-  continental: "Continentales",
+  continental: "Conmebol",
 };
 
 const countries: readonly { id: CountryId; name: string }[] = [
   { id: "chile", name: "Chile" },
   { id: "argentina", name: "Argentina" },
   { id: "brasil", name: "Brasil" },
-  { id: "continental", name: "Continentales" },
+  { id: "continental", name: "Conmebol" },
 ];
 
 const countryLeagueIds: Readonly<Record<CountryId, readonly OfficialLeagueId[]>> = {
@@ -207,6 +207,11 @@ interface ImportOfficialTournamentProps {
   onActivityChanged?: () => void;
   /** País o categoría elegido al llegar (por ejemplo, desde el inicio). */
   initialCountry?: CountryId;
+  /**
+   * País controlado desde fuera (asistente «Crear torneo»). Con él no se
+   * muestran la introducción ni el selector de país propios.
+   */
+  country?: CountryId;
 }
 
 export function ImportOfficialTournament({
@@ -214,9 +219,11 @@ export function ImportOfficialTournament({
   onImported,
   onActivityChanged,
   initialCountry = "chile",
+  country,
 }: ImportOfficialTournamentProps) {
   const runWrite = useLibraryWrite();
-  const [selectedCountry, setSelectedCountry] = useState<CountryId>(initialCountry);
+  const [ownCountry, setSelectedCountry] = useState<CountryId>(initialCountry);
+  const selectedCountry = country ?? ownCountry;
   const [loadingLeague, setLoadingLeague] = useState<OfficialLeagueId | null>(null);
   const [choosingZoneFor, setChoosingZoneFor] = useState<OfficialLeagueId | null>(null);
   const [errors, setErrors] = useState<Partial<Record<OfficialLeagueId, string>>>({});
@@ -317,8 +324,8 @@ export function ImportOfficialTournament({
 
   return (
     <>
-      <SourceIncidentsPanel repository={repository} onActivityChanged={onActivityChanged} />
       <section className="official-import" aria-label="Importar campeonatos">
+      {!country && <>
       <div className="official-import-intro">
         <span className="eyebrow">TORNEOS DE SUDAMÉRICA</span>
         <h3>Importar campeonato</h3>
@@ -337,6 +344,7 @@ export function ImportOfficialTournament({
           </button>
         ))}
       </div>
+      </>}
       <h4 className="country-league-heading">{countryNames[selectedCountry]} · Temporada 2026</h4>
       {visibleLeagues.map((league) => (
         <article className="official-league-import" key={league.id}>
@@ -404,7 +412,10 @@ export function ImportOfficialTournament({
             <button className="small-action" type="button" onClick={() => controller.current?.abort()}>Cancelar importación</button>
           )}
           {errors[league.id] && (
-            <p className="field-error official-import-error" role="alert">{errors[league.id]}</p>
+            <>
+              <p className="field-error official-import-error" role="alert">{errors[league.id]}</p>
+              <p className="official-import-source">{createWizardCopy.incidentsHint}</p>
+            </>
           )}
           {importMessages[league.id] && (
             <p className="official-import-source" role="status">
