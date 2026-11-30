@@ -274,6 +274,25 @@ describe("simulator UI integration", () => {
     expect(screen.queryByText("TU TORNEO, TUS REGLAS")).not.toBeInTheDocument();
   });
 
+  it("marks a section tab as current only inside a tournament and hides the bar while creating one", async () => {
+    localStorage.setItem("cancha.tournaments", JSON.stringify([tournament]));
+    localStorage.setItem("cancha.activeTournamentId", tournament.id);
+    await renderApplication(<App />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Crear torneo" }));
+    expect(await screen.findByRole("navigation", { name: "Pasos para crear el torneo" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Torneo activo" })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Mis torneos" }));
+    const bar = await screen.findByRole("region", { name: "Torneo activo" });
+    const sections = within(bar).getByRole("navigation", { name: "Secciones del torneo" });
+    for (const tab of within(sections).getAllByRole("button")) expect(tab).not.toHaveAttribute("aria-current");
+
+    fireEvent.click(within(sections).getByRole("button", { name: "Tabla" }));
+    await waitFor(() => expect(within(screen.getByRole("navigation", { name: "Secciones del torneo" }))
+      .getByRole("button", { name: "Tabla" })).toHaveAttribute("aria-current", "page"));
+  });
+
   it("keeps the library usable and reports an unavailable LocalStorage", async () => {
     vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
       throw new Error("browser storage unavailable");
@@ -428,6 +447,12 @@ describe("simulator UI integration", () => {
     expect(repository.findAll()[0].matchdays[0].fixtures[0].result)
       .toEqual({ homeGoals: 0, awayGoals: 2 });
     expect(repository.getActiveTournamentId()).toBe(repository.findAll()[0].id);
+
+    // La confirmación de guardado es del torneo: no acompaña al asistente de creación.
+    expect(screen.getByText(/Cambio guardado en este dispositivo/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Crear torneo" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Crea tu torneo" })).toBeInTheDocument();
+    expect(screen.queryByText(/Cambio guardado en este dispositivo/)).not.toBeInTheDocument();
 
     cleanup();
     await renderApplication(<App />);

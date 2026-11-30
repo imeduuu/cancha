@@ -1653,7 +1653,9 @@ function Application({ libraryBackend }: AppProps) {
         </div>
       </header>
 
-      {tournament && activeCompetition && screen !== "home" && (
+      {/* Fuera del torneo (inicio y asistente de creación) la barra no aplica; en «Mis torneos» queda
+          como acceso rápido al torneo activo, sin pestaña actual. */}
+      {tournament && activeCompetition && screen !== "home" && screen !== "setup" && (
         <section className="active-tournament-bar" aria-label="Torneo activo">
           <label className="active-tournament-selector">Torneo activo
             <select aria-label="Cambiar torneo activo" value={tournament.id} onChange={event => {
@@ -1665,7 +1667,7 @@ function Application({ libraryBackend }: AppProps) {
           </label>
           <nav className="tournament-route-nav" aria-label="Secciones del torneo">
             {([ ["Resumen", "resumen"], ["Partidos", "partidos"], ["Tabla", "tabla"], ["Estadísticas", "estadisticas"], ["Plantel", "plantel"], ["Herramientas", "herramientas"] ] as const).map(([label, section]) => (
-              <button key={section} className="topbar-nav" type="button" aria-current={(routeSection === section || (!routeSection && section === "resumen")) ? "page" : undefined}
+              <button key={section} className="topbar-nav" type="button" aria-current={screen === "tournament" && (routeSection === section || (!routeSection && section === "resumen")) ? "page" : undefined}
                 onClick={() => navigate(tournamentPath(tournament.id, section))}>{label}</button>
             ))}
           </nav>
@@ -1691,7 +1693,9 @@ function Application({ libraryBackend }: AppProps) {
           <button type="button" className="small-action" onClick={()=>setH2HFocus(null)}>Cerrar comparación del calendario</button>
           <HeadToHeadAccess tournaments={scopedTournaments} activity={scopedActivityEvents} onOpen={t=>{openTournament(t);setH2HFocus(null);}} contextKey={`h2h:calendar:${h2hFocus.a}:${h2hFocus.b}`} label="Calendario" initialA={h2hFocus.a} initialB={h2hFocus.b} initiallyOpen/>
         </div>}
-        {persistenceStatus === "saved" && (
+        {/* La confirmación es del torneo abierto: fuera de él (asistente, biblioteca) la dan los avisos breves.
+            El error, en cambio, se muestra siempre. */}
+        {persistenceStatus === "saved" && screen === "tournament" && (
           <p className="persistence-status persistence-status-saved" aria-live="polite">
             Cambio guardado en este dispositivo. Cada operación se confirma al escribirla.
           </p>

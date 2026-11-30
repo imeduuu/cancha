@@ -271,8 +271,13 @@ async function createScreen(page: Page) {
 async function openDataDiagnostics(page: Page) {
   // Navegación dentro de la aplicación (no `openTools`, que recarga): los borradores viven en memoria.
   await closeFixtureDetails(page);
-  await page.getByRole("navigation", { name: "Secciones del torneo", exact: true })
-    .getByRole("button", { name: "Herramientas", exact: true }).click();
+  const sections = page.getByRole("navigation", { name: "Secciones del torneo", exact: true });
+  // «Crear torneo» no muestra las pestañas del torneo activo: se vuelve a él desde «Mis torneos».
+  if (!(await sections.isVisible())) {
+    await page.getByRole("button", { name: "Mis torneos", exact: true }).click();
+    await page.getByRole("button", { name: "Volver al torneo activo", exact: true }).click();
+  }
+  await sections.getByRole("button", { name: "Herramientas", exact: true }).click();
   await page.getByRole("region", { name: "Herramientas del torneo", exact: true })
     .getByRole("article", { name: "Revisar datos", exact: true })
     .getByRole("button", { name: "Abrir", exact: true }).dispatchEvent("click");

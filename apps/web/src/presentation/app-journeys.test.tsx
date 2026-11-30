@@ -83,7 +83,12 @@ function chooseCountry(name = "Chile") {
 }
 /** Abre Herramientas → Diagnóstico de datos del torneo activo, donde viven las incidencias. */
 async function openIncidents() {
-  fireEvent.click(within(screen.getByRole("navigation", { name: "Secciones del torneo" })).getByRole("button", { name: "Herramientas" }));
+  // «Crear torneo» no muestra las pestañas del torneo activo: se vuelve a él desde «Mis torneos».
+  if (!screen.queryByRole("navigation", { name: "Secciones del torneo" })) {
+    fireEvent.click(screen.getByRole("button", { name: "Mis torneos" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Volver al torneo activo" }));
+  }
+  fireEvent.click(within(await screen.findByRole("navigation", { name: "Secciones del torneo" })).getByRole("button", { name: "Herramientas" }));
   const card = await screen.findByRole("article", { name: "Revisar datos" });
   fireEvent.click(within(card).getByRole("button", { name: "Abrir" }));
   return screen.findByRole("region", { name: "Incidencias de fuentes externas" });

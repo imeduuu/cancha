@@ -413,6 +413,9 @@
    La lista no usa scroll interno: dentro de la pantalla escondía el selector de fecha y cortaba las filas. */
 @media (max-width: 560px) {
   .fixture-list { max-height: none; overflow: visible; padding-right: 0; }
+  /* Las seis secciones del torneo a la vista (3 × 2): con scroll horizontal, «Herramientas» quedaba oculta. */
+  .tournament-route-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; }
+  .tournament-route-nav .topbar-nav { padding-inline: var(--space-1); text-align: center; }
   .fixture-list-controls .matchday-navigation { flex-wrap: nowrap; gap: var(--space-1); }
   .fixture-list-controls .matchday-navigation label { flex: 1 1 0; }
   .fixture-list-controls .matchday-navigation select { padding: 0 var(--space-1) 0 var(--space-2); font-size: var(--fs-xs); }
