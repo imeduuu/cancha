@@ -615,6 +615,9 @@
 .statistics-table tbody th { color: var(--fg); font-weight: 600; text-align: left; }
 .scorers-table th:nth-child(2), .scorers-table td:nth-child(2), .scorers-table td:nth-child(3) { text-align: left; }
 .statistics-empty { margin: 0; padding: 10px; border: 1px dashed var(--line-strong); border-radius: var(--radius-sm); color: var(--fg-soft); font-size: var(--fs-xs); line-height: 1.5; }
+.statistics-empty > p { margin: 0 0 var(--space-2); }
+.statistics-empty > :last-child { margin-bottom: 0; }
+.statistics-diagnostics { margin-top: var(--space-3); }
 .player-roster-panel { display: grid; gap: 9px; margin-top: 18px; padding-top: 15px; border-top: 1px solid var(--line); }
 .player-roster-panel h3 { margin: 0; color: var(--fg); font-size: var(--fs-md); }
 .player-roster-panel > .muted, .player-roster-panel > .statistics-match-status { margin: 0; font-size: var(--fs-xs); line-height: 1.5; }

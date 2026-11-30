@@ -96,7 +96,7 @@ Reúne las posiciones y tablas de la temporada. La edición de reglamentos y cri
 
 ### Estadísticas — `/torneos/:torneoId/estadisticas`
 
-Resume estadísticas de equipos, goleadores y jugadores. Permite elegir temporada, fase o grupo. Desde esta sección se consulta o edita la nómina cuando corresponde, y se accede a los reglamentos si el flujo actual lo requiere. La administración completa de jugadores tiene una ubicación clara en Plantel.
+Resume estadísticas de equipos, goleadores y jugadores. Permite elegir temporada, fase o grupo. A la vista quedan los datos para el aficionado (partidos jugados y pendientes, goles y promedio, victorias locales, empates y victorias visitantes, avance, goleadores y récords); los indicadores técnicos (resultados incompletos o inválidos, partidos con detalles inválidos, estado de programación de los partidos y avisos de procedencia o de reglamento del campeón) van en el desplegable «Diagnóstico de datos», cerrado por defecto. Sin goleadores, un estado vacío ofrece «Registra los autores de los goles en un partido», que abre Partidos. Desde esta sección se consulta o edita la nómina cuando corresponde, y se accede a los reglamentos si el flujo actual lo requiere. La administración completa de jugadores tiene una ubicación clara en Plantel.
 
 ### Plantel — `/torneos/:torneoId/plantel`
 

@@ -495,7 +495,7 @@ describe("simulator UI integration", () => {
     await screen.findByRole("heading", { name: "Liga Uno" });
     fireEvent.click(screen.getByRole("button", { name: "Estadísticas" }));
     const statistics = await screen.findByRole("region", { name: "Estadísticas del campeonato" });
-    expect(statistics).toHaveTextContent("Todavía no hay información suficiente");
+    expect(statistics).toHaveTextContent("Aún no hay goleadores registrados.");
 
     const fixture = getFixtureGroup();
     await user.click(within(fixture).getByText("Autores de goles (0)"));

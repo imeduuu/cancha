@@ -8,7 +8,7 @@ import {groupCompetitions} from "@cancha/core/application/services/competition-c
 import {useSessionDraft} from "../session-drafts";
 import {CompactDisclosure} from "./compact-disclosure";
 
-export function SeasonHonours({tournament,activity=[],teamId}:{tournament:Tournament;activity?:readonly ActivityEvent[];teamId?:string}){
+export function SeasonHonours({tournament,activity=[],teamId,showProvenance=true}:{tournament:Tournament;activity?:readonly ActivityEvent[];teamId?:string;showProvenance?:boolean}){
  const honours=useMemo(()=>seasonHonours(tournament,activity),[tournament,activity]);
  const allRecords=useMemo(()=>seasonRecordRows(tournament,activity),[tournament,activity]);
  const records=allRecords.filter(r=>!teamId || r.team.id===teamId);
@@ -17,7 +17,7 @@ export function SeasonHonours({tournament,activity=[],teamId}:{tournament:Tourna
  return <section aria-label={`Palmarés y marcas de ${tournament.name}`} className="club-history-scope">
   <h4>Palmarés y marcas de temporada</h4>
   <CompactDisclosure>
-  <p>{provenanceLabels[sourceScenario(tournament,activity)]}. Cálculo sobre datos guardados; no certifica un título oficial.</p>
+  {showProvenance && <p>{seasonProvenanceNotice(tournament,activity)}</p>}
   {visible.map(a=><p key={`${a.teamId}-${a.label}`}>{a.label}: {tournament.teams.find(t=>t.id===a.teamId)?.name}{a.tier && a.tier!=="verified"?` · ${championTierLabels[a.tier]}`:""}</p>)}
   {!visible.length && <p>Sin distinción determinada para este alcance.</p>}
   {honours.reasons.map(reason=><p key={reason}>{reason}</p>)}
@@ -29,6 +29,10 @@ export function SeasonHonours({tournament,activity=[],teamId}:{tournament:Tourna
   </details>)}
   </CompactDisclosure>
  </section>;
+}
+/** Aviso de procedencia de los datos de una temporada (no certifica títulos oficiales). */
+export function seasonProvenanceNotice(tournament:Tournament,activity:readonly ActivityEvent[]=[]):string{
+ return `${provenanceLabels[sourceScenario(tournament,activity)]}. Cálculo sobre datos guardados; no certifica un título oficial.`;
 }
 export function ClubHonours({profile,activity,onOpen}:{profile:ClubProfile;activity:readonly ActivityEvent[];onOpen:(t:Tournament)=>void}){
  return <section aria-label="Palmarés y récords del club"><h4>Palmarés y récords del club</h4>

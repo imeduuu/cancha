@@ -1,5 +1,5 @@
 import {championTierLabels, seasonHonours} from "@cancha/core/application/services/club-honours";
-import {SeasonHonours} from "./club-honours-panel";
+import {SeasonHonours, seasonProvenanceNotice} from "./club-honours-panel";
 import type {ActivityEvent} from "@cancha/core/domain/entities/activity-event";
 import { useEffect, useMemo, useState } from "react";
 import type { Tournament } from "@cancha/core/domain/entities/tournament";
@@ -15,6 +15,8 @@ interface TournamentStatisticsPanelProps {
   onSelectTournament: (tournamentId: string) => void;
   onSaveTournament: (tournament: Tournament) => void;
   onSaveRegulations: (tournament: Tournament) => void;
+  /** Abre «Partidos» para registrar los autores de los goles. */
+  onOpenMatches?: () => void;
 }
 
 export function TournamentStatisticsPanel({
@@ -25,6 +27,7 @@ export function TournamentStatisticsPanel({
   onSelectTournament,
   onSaveTournament,
   onSaveRegulations,
+  onOpenMatches,
 }: TournamentStatisticsPanelProps) {
   const [phaseName, setPhaseName] = useState("");
   const [groupName, setGroupName] = useState("");
@@ -47,6 +50,12 @@ export function TournamentStatisticsPanel({
   });
   const honours = useMemo(() => seasonHonours(tournament, activity), [tournament, activity]);
   const champion = honours.awards.find(award => award.label === "Campeón");
+  const championTierNotice = champion?.tier && champion.tier !== "verified"
+    ? `${tournament.teams.find(({ id }) => id === champion.teamId)?.name ?? "Equipo desconocido"}: ${championTierLabels[champion.tier]}`
+    : undefined;
+  const scorerMismatch = stats.played > 0 && stats.topScorerRecordCount !== stats.totalGoals;
+  const diagnosticCount = (stats.incomplete > 0 ? 1 : 0) + (stats.invalidDetails > 0 ? 1 : 0)
+    + (scorerMismatch ? 1 : 0) + (championTierNotice ? 1 : 0);
   const teamNames = new Map(tournament.teams.map(({ id, name }) => [id, name]));
   let scorerPosition = 0;
   const scorersWithPositions = stats.topScorers.map((scorer, index) => {
@@ -112,28 +121,45 @@ export function TournamentStatisticsPanel({
       <div className="statistics-cards">
         <StatisticCard label="Partidos jugados" value={stats.played} />
         <StatisticCard label="Pendientes" value={stats.pending} />
-        <StatisticCard label="Resultados incompletos / inválidos" value={stats.incomplete} />
-        <StatisticCard label="Partidos con detalles inválidos" value={stats.invalidDetails} />
         <StatisticCard label="Goles" value={stats.totalGoals} detail={`${stats.averageGoals.toFixed(2)} por partido jugado`} />
+        <StatisticCard label="Victorias locales" value={stats.homeWins} />
+        <StatisticCard label="Empates" value={stats.draws} />
+        <StatisticCard label="Victorias visitantes" value={stats.awayWins} />
         <StatisticCard label="Avance" value={`${stats.progressPercent}%`} detail={stats.progressLabel} />
       </div>
 
-      <p className="statistics-match-status" role="note">
-        {stats.homeWins} victorias locales · {stats.draws} empates · {stats.awayWins} victorias visitantes.
-        {" "}Operativos: {stats.unscheduled} sin programar · {stats.scheduled} programados ·
-        {" "}{stats.inProgress} en juego · {stats.finished} finalizados · {stats.postponed} aplazados ·
-        {" "}{stats.suspended} suspendidos · {stats.cancelled} cancelados.
-        {" "}Estados aplazado, suspendido y cancelado permanecen sin resolver para las estadísticas deportivas.
-      </p>
-      {stats.invalidDetails > 0 && (
-        <p className="history-warning" role="alert">
-          Los detalles individuales de {stats.invalidDetails} partido(s) contienen referencias o datos
-          inválidos y se excluyeron de las estadísticas de jugadores y goleadores. Los resultados
-          deportivos válidos se mantienen en las estadísticas de equipos.
-        </p>
-      )}
+      <details className="compact-disclosure statistics-diagnostics">
+        <summary>
+          Diagnóstico de datos{diagnosticCount > 0 ? ` (${diagnosticCount} ${diagnosticCount === 1 ? "aviso" : "avisos"})` : ""}
+        </summary>
+        <div className="compact-disclosure-content">
+          <p>Resultados incompletos / inválidos: {stats.incomplete}</p>
+          <p>Partidos con detalles inválidos: {stats.invalidDetails}</p>
+          {stats.invalidDetails > 0 && (
+            <p className="history-warning" role="note">
+              Los detalles individuales de {stats.invalidDetails} partido(s) contienen referencias o datos
+              inválidos y se excluyeron de las estadísticas de jugadores y goleadores. Los resultados
+              deportivos válidos se mantienen en las estadísticas de equipos.
+            </p>
+          )}
+          {scorerMismatch && (
+            <p>
+              Hay {stats.topScorerRecordCount} autores registrados y {stats.totalGoals} goles computados.
+              {" "}El marcador no se modifica.
+            </p>
+          )}
+          <p>
+            Estado de los partidos: {stats.unscheduled} sin programar · {stats.scheduled} programados ·
+            {" "}{stats.inProgress} en juego · {stats.finished} finalizados · {stats.postponed} aplazados ·
+            {" "}{stats.suspended} suspendidos · {stats.cancelled} cancelados.
+            {" "}Los partidos aplazados, suspendidos y cancelados no cuentan para las estadísticas.
+          </p>
+          {championTierNotice && <p>Campeón: {championTierNotice}.</p>}
+          <p>{seasonProvenanceNotice(tournament, activity)}</p>
+        </div>
+      </details>
 
-      <SeasonHonours tournament={tournament} activity={activity}/>
+      <SeasonHonours tournament={tournament} activity={activity} showProvenance={false}/>
       <div className="statistics-highlights">
         <Highlight label="Más goles a favor" value={leaderText(stats.standings, "goalsFor", teamNames, false, stats.played)} />
         <Highlight label="Menos goles en contra" value={leaderText(stats.standings, "goalsAgainst", teamNames, true, stats.played)} />
@@ -141,7 +167,7 @@ export function TournamentStatisticsPanel({
         <Highlight
           label="Campeón"
           value={champion
-            ? `${teamNames.get(champion.teamId) ?? "Equipo desconocido"}${champion.tier && champion.tier !== "verified" ? ` · ${championTierLabels[champion.tier]}` : ""}`
+            ? teamNames.get(champion.teamId) ?? "Equipo desconocido"
             : "Aún no determinado"}
         />
       </div>
@@ -201,16 +227,14 @@ export function TournamentStatisticsPanel({
               </table>
             </div>
           ) : (
-            <p className="statistics-empty">
-              Todavía no hay información suficiente para construir la tabla de goleadores.
-              Registra los autores en cada partido.
-            </p>
-          )}
-          {stats.played > 0 && stats.topScorerRecordCount !== stats.totalGoals && (
-            <p className="statistics-match-status">
-              Advertencia: hay {stats.topScorerRecordCount} autores registrados y {stats.totalGoals} goles computados.
-              {" "}El marcador no se modifica.
-            </p>
+            <div className="statistics-empty">
+              <p>Aún no hay goleadores registrados.</p>
+              {onOpenMatches ? (
+                <button type="button" className="small-action" onClick={onOpenMatches}>
+                  Registra los autores de los goles en un partido
+                </button>
+              ) : <p>Registra los autores de los goles en un partido.</p>}
+            </div>
           )}
         </section>
 

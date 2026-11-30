@@ -1923,6 +1923,7 @@ function Application({ libraryBackend }: AppProps) {
                 view={routeSection === "plantel" ? "roster" : routeSection === "estadisticas" ? "statistics" : "all"}
                 onSaveTournament={handleSaveRoster}
                 onSaveRegulations={handleSaveRegulations}
+                onOpenMatches={() => { navigate(tournamentPath(tournament.id, "partidos")); setCalendarView(false); }}
                 onSelectTournament={(tournamentId) => {
                   const selectedTournament = scopedTournaments.find(({ id }) => id === tournamentId);
                   if (selectedTournament) openTournament(selectedTournament);

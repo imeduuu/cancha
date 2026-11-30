@@ -57,7 +57,7 @@ En la grilla de Herramientas, los nombres propuestos se aplican a las tarjetas y
 | «Centro de competiciones y temporadas» | `tournament-library.tsx:775` | «Competiciones y temporadas» |
 | «Centro de guardado y recuperación» | `tournament-library.tsx:633,640` | «Copias y recuperación» |
 | «Centro de programación de calendarios» | `season-planning-center.tsx:41` | «Programar calendarios» |
-| «Operativos» | `tournament-statistics-panel.tsx:120` | «Partidos» |
+| «Operativos» | Resuelto: `tournament-statistics-panel.tsx` muestra «Estado de los partidos» dentro de «Diagnóstico de datos» | «Partidos» |
 | «minitabla completa (legado)» | `packages/core/src/domain/value-objects/tie-breaker.ts:12` | «Enfrentamientos directos entre los equipos empatados» |
 | «biblioteca JSON v7» | `source-incidents-panel.tsx:97` | «copia de seguridad» |
 | «No existe ese estado en el modelo» | No se encontró como texto literal en `apps/web/src/presentation` ni en `apps`/`packages`; si aparece, confirmar su origen antes de atribuirlo a una vista actual. | «Ese estado todavía no está disponible» |
