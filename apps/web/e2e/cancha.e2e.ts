@@ -677,6 +677,8 @@ test("fallo HTTP de un chunk aísla el panel y permite recuperar con las accione
   await closeFixtureDetails(page);
   await page.unroute("**/tournament-statistics-panel-*.js");
   let recovered = page;
+  // El aviso del panel fallido vive en Estadísticas: fuera de esa sección queda oculto.
+  await openSection(page, "Estadísticas");
   if (browserName === "webkit") {
     info.annotations.push({ type: "recovery", description: "Pestaña nueva: WebKit reutiliza el módulo fallido tras una recarga normal" });
     await expect(page.getByRole("alert")).toContainText("abre una pestaña vacía desde el navegador");
@@ -685,8 +687,6 @@ test("fallo HTTP de un chunk aísla el panel y permite recuperar con las accione
     recovered = await page.context().newPage();
     await recovered.goto(page.url());
   } else {
-    // El aviso del panel fallido vive en Estadísticas: fuera de esa sección queda oculto.
-    await openSection(page, "Estadísticas");
     await page.getByRole("button", { name: "Recargar la aplicación", exact: true }).click();
   }
   await expect(recovered.getByRole("region", { name: "Estadísticas del campeonato" })).toBeVisible();

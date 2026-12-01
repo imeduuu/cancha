@@ -1,4 +1,5 @@
 import "reflect-metadata";
+import { readFileSync } from "node:fs";
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import { afterEach, describe, expect, it } from "vitest";
@@ -7,6 +8,11 @@ import { HealthModule } from "./health.module.js";
 import { mongoPingTimeoutMs, type HealthReport, type PingableDatabase } from "./health.service.js";
 
 let app: INestApplication | undefined;
+
+// La versión publicada es la de apps/api/package.json; se lee aquí para no repetirla en cada release.
+const packageVersion = (JSON.parse(
+  readFileSync(new URL("../../package.json", import.meta.url), "utf8"),
+) as { version: string }).version;
 
 async function startWith(database: PingableDatabase): Promise<string> {
   // Sustituye al DatabaseModule global por una base falsa con el mismo token.
@@ -37,7 +43,7 @@ describe("GET /health", () => {
 
     expect(response.status).toBe(200);
     expect(commands).toEqual([{ ping: 1 }]);
-    expect(body).toMatchObject({ status: "ok", app: { status: "up", version: "0.1.0" }, mongo: { status: "up" } });
+    expect(body).toMatchObject({ status: "ok", app: { status: "up", version: packageVersion }, mongo: { status: "up" } });
     expect(body.mongo.latencyMs).toBeGreaterThanOrEqual(0);
     expect(body.app.uptimeSeconds).toBeGreaterThanOrEqual(0);
   });

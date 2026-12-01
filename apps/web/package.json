@@ -1,7 +1,7 @@
 {
   "name": "@cancha/web",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.1.0",
   "type": "module",
   "scripts": {
     "dev": "node --use-system-ca ../../node_modules/vite/bin/vite.js",

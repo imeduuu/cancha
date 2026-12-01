@@ -285,12 +285,13 @@ Nunca pongas `MONGODB_URI` ni `JWT_ACCESS_SECRET` en el repositorio, en `render.
 Hazla en la URL de producción de Vercel (no en una vista previa), con la API ya despierta.
 
 - [ ] **Health:** `https://<api>.onrender.com/health` responde 200 con `"mongo":{"status":"up"}`.
-- [ ] **Web:** `https://<web>.vercel.app` carga. Recarga en una ruta interna (si la app cambia la URL): no da 404 (fallback de la SPA).
+- [ ] **Web:** `https://<web>.vercel.app` carga. Recarga en una ruta interna (por ejemplo `/torneos/nuevo` o la pestaña «Tabla» de un torneo): no da 404 (fallback de la SPA).
 - [ ] **Registro:** **Cuenta → Crear cuenta** con un email y una contraseña nuevos → el botón muestra "Cuenta · tu email". Si había torneos locales en ese navegador, se ofrece migrarlos.
-- [ ] **Guardar:** crea un campeonato (o simula una fecha) y espera a que se guarde.
+- [ ] **Inicio:** en un navegador sin datos se ve la bienvenida con «Importar una liga real», «Crear mi propio torneo» y «Probar con un ejemplo». Elige «Probar con un ejemplo»: se abre «Resumen» de la liga de ejemplo.
+- [ ] **Guardar:** en «Partidos» simula una fecha (o crea un torneo con el asistente) y espera el aviso de guardado.
 - [ ] **Recargar:** con F5 la sesión sigue abierta sin volver a ingresar y la biblioteca muestra el campeonato. Esto prueba la cookie `cancha_refresh` y `CORS_ORIGINS`.
 - [ ] **Login en otro navegador** (o en una ventana privada): **Cuenta → Ingresar** con el mismo email → aparece la misma biblioteca.
-- [ ] **Importar desde ANFA:** **Importar campeonato → Chile → Tercera B 2026 → Zona Norte → Importar / actualizar**. El torneo aparece con sus equipos y jornadas. Esto prueba el rewrite `/third-division-source` y el proxy de la API.
+- [ ] **Importar desde ANFA:** **Inicio → Importar una liga real → Chile → Tercera B 2026 → Zona Norte → Importar / actualizar** (o desde «Crear torneo», paso 1). El torneo aparece con sus equipos y jornadas. Esto prueba el rewrite `/third-division-source` y el proxy de la API.
   - Tercera A puede rechazarse por un dato publicado por ANFA (ver [verificación de importadores](live-importers-verification.md)).
   - Si responde 502, la fuente no contestó: reintenta más tarde.
 - [ ] **Cerrar sesión:** **Cuenta → Cerrar sesión** → la web vuelve a la biblioteca local del navegador.

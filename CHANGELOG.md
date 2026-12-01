@@ -1,5 +1,60 @@
 # Changelog
 
+## [1.1.0] - 2026-11-30
+
+Versión de experiencia de usuario. Las reglas deportivas, el formato de los respaldos (JSON v7), los datos guardados en el navegador y la cuenta no cambian: se puede actualizar sin migrar nada.
+
+Esta versión se ordenó según lo que probablemente diría alguien al usar Cancha por primera vez o desde el teléfono.
+
+### «Entré y no sabía por dónde empezar»
+
+- **Nuevo inicio** con bienvenida y tres caminos claros: importar un torneo oficial, crear uno desde cero o «Probar con un ejemplo» (una liga ficticia de 8 equipos con 4 fechas ya jugadas).
+- Si ya tienes torneos, el inicio muestra «Continuar con…» el último que usaste y tu biblioteca. Recargar la página ya no abre un torneo por sorpresa.
+
+### «Crear un torneo tenía demasiadas opciones juntas»
+
+- **Asistente de 4 pasos** con indicador de progreso: cómo empezar (por país o desde cero), equipos, formato y desempates, y revisar antes de crear.
+- Se puede pegar una lista de equipos de una vez.
+- Los valores por defecto se explican y se pueden restaurar con «Volver a los valores por defecto». Lo escrito se conserva al volver atrás o salir del asistente.
+
+### «Abro un torneo y veo demasiada información»
+
+- **«Resumen»** es la nueva vista inicial de cada torneo: datos básicos, próximo paso, avance, tabla compacta, últimos resultados y próximos partidos.
+- La navegación del torneo se reorganizó en secciones (Resumen, Partidos, Tabla, Estadísticas, Herramientas…) con su propia dirección, así que se puede volver atrás con el navegador o guardar un enlace.
+- Las herramientas avanzadas se agrupan en «Herramientas»; los indicadores técnicos y las incidencias de fuentes externas pasaron a «Diagnóstico de datos».
+- Desde el cierre de temporada y el archivo histórico, «Volver» lleva a donde estabas.
+
+### «No entiendo algunas palabras»
+
+- Textos en español simple, sin jerga interna. Los detalles técnicos quedan dentro de desplegables «Más información».
+- Los nombres de herramientas y del origen de los datos son los mismos en todas las pantallas.
+
+### «¿Se guardó? ¿Pasó algo?»
+
+- Avisos breves al simular, guardar, importar, restaurar y eliminar; los de éxito se cierran solos y los de error quedan visibles hasta que los cierres.
+- Esqueletos de carga en tablas y listas, y estados vacíos que sugieren la siguiente acción.
+- Se pide confirmación sólo para lo que no se puede deshacer: eliminar un torneo o reemplazar resultados ya cargados.
+- Un único diálogo para simular partidos, fechas o la temporada.
+
+### «En el celular no se lee bien»
+
+- Pantallas revisadas a 360 px de ancho: filas de partidos legibles, pestañas del torneo en una grilla de 3 × 2 sin desplazamiento horizontal y hoja de detalle del partido a pantalla completa.
+- En la tabla móvil, el equipo y los puntos quedan fijos al desplazarse; la leyenda de zonas y los avisos de desempate se pueden plegar.
+- Estadísticas más simples, con lo importante primero.
+
+### «Prefiero el modo claro» y accesibilidad
+
+- Selector de **Tema** (Sistema, Claro u Oscuro) en la cabecera; la elección se recuerda en el navegador y no viaja en los respaldos.
+- Un título principal por pantalla, una sola acción principal, tres niveles de botón y foco visible también sobre fondos verdes.
+- Auditoría automática con axe (WCAG 2.1 A y AA) en escritorio y 360 px, en tema claro y oscuro, como parte de las pruebas E2E.
+
+### Para desarrolladores
+
+- Nueva función de core `createSampleTournament` (liga de ejemplo); sin cambios en reglas deportivas.
+- Textos compartidos en `apps/web/src/presentation/copy.ts` y guía visual en `docs/design-system.md`.
+- `npm run screenshots` regenera las capturas del README (`docs/screenshots/`).
+- Todos los paquetes del monorepo pasan a la versión 1.1.0.
+
 ## [1.0.0] - 2026-11-25
 
 Primera versión estable de Cancha. El producto pasó de crear ligas locales a cubrir la preparación, simulación, archivo y conservación de temporadas de fútbol, con reglas transparentes y persistencia opcional en cuenta.
