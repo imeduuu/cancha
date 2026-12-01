@@ -138,3 +138,16 @@ Los recorridos React afectados esperan regiones o textos observables mediante `f
 - `npm test -w @cancha/api -- official-sources.e2e.test.ts`: 24/24.
 - Tres ejecuciones consecutivas de `npm test`, sin procesos solapados: cada una aprobó core 736/736, proxy 59/59, web 716/716 y API 223/223.
 - `npm run lint`: 0 errores; 14 warnings preexistentes de `react-hooks/exhaustive-deps`.
+
+## Actualización del 30 de noviembre de 2026: CI en rojo de la #37 a la #56
+
+El CI estuvo en rojo desde la v1.0.0 (#36 en verde en `main`, #37 en rojo en `production` con el mismo commit). Las anotaciones de GitHub Actions y la reproducción local separaron cuatro causas, ninguna resuelta con timeouts más altos:
+
+| Prueba | Síntoma en el CI | Causa | Corrección |
+| --- | --- | --- | --- |
+| `app.test.tsx` «creates a league…» | No encuentra «Ruedas…»: sigue en el paso 2 con el nombre vacío y «Siguiente» deshabilitado. | Tras «Crear mi propio torneo», app.tsx enfoca el título del paso dos cuadros (`requestAnimationFrame`) después. En el CI ese cuadro llegaba después del clic en el campo y las teclas iban al título. Además, `getByRole` sobre la lista de partidos (`FixtureList`, diferida) sólo pasaba si otra prueba del archivo ya la había cargado. | Esperar a que el título «Equipos» tenga el foco antes de escribir, comprobar cada paso del asistente y usar `findByRole` tras abrir Partidos. |
+| `app-account.test.tsx` (credenciales incorrectas, cerrar sesión) | No aparecen «Mis torneos», «Cerrar sesión» o el `alert` (distinto en cada corrida, nunca en la primera prueba del archivo). | Abrir Cuenta navega a `/cuenta` y app.tsx enfoca el `h1` un cuadro después. Con el panel ya cargado, la prueba escribía antes de ese cuadro y el email o la contraseña quedaban a medias. | `openAccount` espera a que el `h1` tenga el foco. |
+| `session-library-backend.test.ts:136` | MERGE devuelve sólo «Existente». | Los ids de `createTournament` salen de la hora de creación: los dos torneos se creaban en el mismo milisegundo y compartían id. | Relojes explícitos y distintos (parámetro `now`). |
+| e2e «afiliaciones: dos pestañas…» y «restaurar un punto invalida…» | — (los logs del job exigen permisos de administrador) | Leían `localStorage` una sola vez justo después de confirmar; la escritura coordinada (Web Lock) es asíncrona y con la CPU cargada aún no había ocurrido. | `expect.poll` sobre la condición que se afirma. |
+
+Reproducción: los fallos del foco se reproducen de forma determinista con un `requestAnimationFrame` de 150 ms (las versiones anteriores fallan y las corregidas pasan; con ese cuadro lento, las 242 pruebas de `presentation` pasan). Los fallos del e2e se reproducen con `--workers=6` en una máquina de 8 núcleos, que simula la contención de 2 workers en los 4 vCPU del runner.

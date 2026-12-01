@@ -373,10 +373,19 @@ describe("simulator UI integration", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Arma tu campeonato y juégalo fecha a fecha" }))
       .toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Crear mi propio torneo" }));
+    // Paso 2 «Equipos»: el asistente lleva el foco a su título (dos cuadros después del clic);
+    // se espera a que llegue antes de escribir, como quien ve la pantalla.
+    const teamsHeading = await screen.findByRole("heading", { level: 2, name: "Equipos" });
+    await waitFor(() => expect(teamsHeading).toHaveFocus());
     const nameInput = screen.getByRole("textbox", { name: /Nombre del campeonato/ });
     await user.clear(nameInput);
     await user.type(nameInput, "Campeonato UI");
-    await user.click(screen.getByRole("button", { name: "Siguiente" }));
+    expect(nameInput).toHaveValue("Campeonato UI");
+    const toFormat = screen.getByRole("button", { name: "Siguiente" });
+    expect(toFormat).toBeEnabled();
+    await user.click(toFormat);
+    // Paso 3 «Formato y desempates».
+    expect(await screen.findByRole("heading", { level: 2, name: "Formato y desempates" })).toHaveFocus();
     const legsInput = screen.getByRole("spinbutton", {
       name: "Ruedas (veces que se enfrentan entre sí)",
     });
@@ -385,12 +394,16 @@ describe("simulator UI integration", () => {
     expect(screen.queryByRole("option", { name: "Enfrentamientos directos entre los equipos empatados" }))
       .not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Siguiente" }));
+    // Paso 4 «Revisar y crear».
+    expect(await screen.findByRole("heading", { level: 2, name: "Revisar y crear" })).toBeInTheDocument();
     expect(screen.getByText("3 fechas y 6 partidos")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /Crear campeonato/ }));
 
     expect(await screen.findByRole("heading", { name: "Campeonato UI" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Partidos" }));
-    fireEvent.change(screen.getByRole("combobox", { name: "Seleccionar fecha" }), {
+    // La lista de partidos se carga de forma diferida: sólo está lista de inmediato si
+    // otra prueba del mismo archivo ya importó el módulo.
+    fireEvent.change(await screen.findByRole("combobox", { name: "Seleccionar fecha" }), {
       target: { value: JSON.stringify(["", 1, 3]) },
     });
     expect(screen.getByRole("heading", { name: "Fecha 03" })).toBeInTheDocument();

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sessionHintKey } from "../infrastructure/api/session-hint";
@@ -47,7 +47,12 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 async function openAccount() {
   const interaction = userEvent.setup();
   await interaction.click(screen.getByRole("button", { name: /^Cuenta/ }));
-  return { interaction, panel: await screen.findByRole("region", { name: "Cuenta" }) };
+  const panel = await screen.findByRole("region", { name: "Cuenta" });
+  // Abrir Cuenta navega a /cuenta y app.tsx enfoca el h1 de la página un cuadro después. Con el
+  // panel ya cargado (segunda prueba del archivo en adelante), escribir antes mandaba las teclas al
+  // h1 si ese cuadro llegaba tarde (CI): el email o la contraseña quedaban a medias.
+  await waitFor(() => expect(screen.getByRole("heading", { level: 1 })).toHaveFocus());
+  return { interaction, panel };
 }
 
 describe("cuenta en la web (fase 5F)", () => {

@@ -125,10 +125,12 @@ describe("SessionLibraryBackend (fase 5G)", () => {
   it("las restauraciones van por restoreBackup y la réplica adopta lo del servidor", async () => {
     const server = createFakeLibraryServer();
     const backend = await open(server);
-    const kept = await write(backend, () => createTournament(input("Existente"), backend));
+    // Los ids salen de la hora de creación: con horas iguales (mismo milisegundo, frecuente en el CI)
+    // ambos torneos tendrían el mismo id y MERGE conservaría sólo el de la cuenta.
+    const kept = await write(backend, () => createTournament(input("Existente"), backend, () => new Date("2026-03-01T12:00:00.000Z")));
     const source = createFakeLibraryServer();
     const sourceBackend = await open(source);
-    const incoming: Tournament = await write(sourceBackend, () => createTournament(input("Del respaldo"), sourceBackend));
+    const incoming: Tournament = await write(sourceBackend, () => createTournament(input("Del respaldo"), sourceBackend, () => new Date("2026-03-02T12:00:00.000Z")));
 
     await write(backend, () => backend.importTournaments([incoming], "merge", sourceBackend.findActivity()));
     expect(server.operations).toContain("restoreBackup:MERGE");

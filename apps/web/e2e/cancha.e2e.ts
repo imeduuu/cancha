@@ -1174,6 +1174,9 @@ test("coordinación entre pestañas: restaurar un punto invalida la edición pen
   await panel.getByRole("article", {name: "Punto: Antes de editar en otra pestaña", exact: true}).getByRole("button", {name: "Revisar restauración", exact: true}).click();
   await page.getByRole("dialog", {name: "Restaurar punto de control", exact: true}).getByRole("button", {name: "Confirmar reemplazo por el punto", exact: true}).click();
   await expect(page.getByRole("button", {name: "Mis torneos", exact: true})).toBeVisible();
+  // «Mis torneos» está siempre en la cabecera: no indica que la restauración terminó. Con la CPU cargada,
+  // leer el almacenamiento una sola vez podía devolver aún la biblioteca sembrada.
+  await expect.poll(async () => (await sportsStorage(page))[1] ?? "").toContain("\"library-restored\"");
   const restored = await sportsStorage(page);expect((await checkpointRecords(page))).toHaveLength(1);
   await expect(other.getByRole("alert", {name: "Cambios externos en la biblioteca", exact: true})).toBeVisible();
   await expect(editor.getByRole("spinbutton").nth(0)).toHaveValue("6");
@@ -1343,7 +1346,9 @@ test("afiliaciones: restricción explícita rechaza grupos manuales y permite ge
 test("afiliaciones: dos pestañas conservan una sola corrección y rechazan revisión obsoleta",async({page,context})=>{
   const s=clubAssociationScenario(false);await seed(page,[s.t],s.state.activity);const first=await associationsManager(page),other=await context.newPage(),before=await sportsStorage(page);await openHome(other);const second=await associationsManager(other);
   for(const manager of [first,second]){await manager.getByRole("button",{name:"Registrar o revisar afiliación de temporada",exact:true}).click();await manager.getByRole("combobox",{name:"Estado de la relación",exact:true}).selectOption("unknown");await manager.getByRole("combobox",{name:"Procedencia de la afiliación",exact:true}).selectOption("local");await manager.getByRole("button",{name:"Revisar registro de asociación o afiliación",exact:true}).click();}
-  await first.getByRole("button",{name:"Confirmar registro de asociación o afiliación",exact:true}).click();const after=await sportsStorage(page);expect(after).not.toEqual(before);
+  // La confirmación escribe tras adquirir el bloqueo entre pestañas (asíncrono): leer el almacenamiento
+  // una sola vez justo después del clic podía adelantarse a la escritura con la CPU cargada.
+  await first.getByRole("button",{name:"Confirmar registro de asociación o afiliación",exact:true}).click();await expect.poll(()=>sportsStorage(page)).not.toEqual(before);const after=await sportsStorage(page);
   await expect(second.getByRole("button",{name:"Confirmar registro de asociación o afiliación",exact:true})).toHaveCount(0);expect(await sportsStorage(other)).toEqual(after);expect((await saved(page))[0]).toEqual(s.t);await other.close();
 });
 
