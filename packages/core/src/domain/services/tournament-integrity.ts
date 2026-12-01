@@ -3,7 +3,7 @@ import { validateContinentalPlans } from "./continental-plan";
 import { isSeasonPreparation } from "./season-preparation";
 import type { Fixture, MatchResult, Tournament } from "../entities/tournament";
 import { normalizeTeamName } from "./team-name";
-import { isValidKnockoutResult, isValidMatchResult } from "./match-result-validation";
+import { isAggregateKnockoutResolution, isValidKnockoutResult, isValidMatchResult } from "./match-result-validation";
 import { getCompletedStageWinners } from "./official-cup-progression";
 import { isValidGoalScorer, isGoalScorerForFixture } from "./goal-scorers";
 import { validateMatchSchedule } from "./match-scheduling";
@@ -185,7 +185,7 @@ export function validateTournamentIntegrity(tournament: Tournament): string[] {
 
       if (fixture.result && !isValidMatchResult(fixture.result)) {
         issues.push(`${fixturePath}, marcador: cada valor debe ser un entero entre 0 y 99.`);
-      } else if (fixture.result && fixture.knockoutResolution !== "aggregate-then-penalties"
+      } else if (fixture.result && !isAggregateKnockoutResolution(fixture.knockoutResolution)
         && !isValidKnockoutResult(fixture.result, fixture.knockoutResolution)) {
         const isLegacyArgentinePenaltyResult = tournament.id === "arg-liga-profesional-2026"
           && fixture.knockoutResolution === "extra-time-then-penalties"
@@ -233,11 +233,18 @@ export function validateTournamentIntegrity(tournament: Tournament): string[] {
       const firstAway = firstLeg.fixture.homeTeamId === fixture.homeTeamId
         ? firstLeg.result.awayGoals
         : firstLeg.result.homeGoals;
+      // Una vuelta guardada con la regla anterior de partido único («prórroga y penales»)
+      // sigue siendo válida para cargarse: no decide la serie, pero no es un error de integridad.
+      const isLegacyExtraTimeResult = fixture.knockoutResolution === "aggregate-then-extra-time-then-penalties"
+        && isValidKnockoutResult(result, "extra-time-then-penalties");
       if (firstHome + result.homeGoals !== firstAway + result.awayGoals) {
         if (result.penalties) {
           issues.push(`Fase ${matchday.phaseName}, partido ${fixtureIndex + 1}: los penales no corresponden a un empate global.`);
+        } else if (result.extraTime && fixture.knockoutResolution === "aggregate-then-extra-time-then-penalties"
+          && !isLegacyExtraTimeResult) {
+          issues.push(`Fase ${matchday.phaseName}, partido ${fixtureIndex + 1}: la prórroga no corresponde a un empate global.`);
         }
-      } else if (!isValidKnockoutResult(
+      } else if (!isLegacyExtraTimeResult && !isValidKnockoutResult(
         result,
         fixture.knockoutResolution,
         {

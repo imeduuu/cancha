@@ -182,6 +182,7 @@ function validateOfficialSeason(season: OfficialLeagueSeason): void {
         && match.knockoutResolution !== "penalties"
         && match.knockoutResolution !== "extra-time-then-penalties"
         && match.knockoutResolution !== "aggregate-then-penalties"
+        && match.knockoutResolution !== "aggregate-then-extra-time-then-penalties"
       ) {
         throw new DomainError(`El partido oficial ${match.id} contiene una regla de desempate desconocida.`);
       }

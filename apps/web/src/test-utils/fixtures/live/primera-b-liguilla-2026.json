@@ -1,19 +1,2426 @@
 {
-  "capturedAt": "2026-11-22T02:57:03Z",
+  "capturedAt": "2026-12-01T18:28:04.730Z",
   "sourceUrl": "https://www.campeonatochileno.cl/competition/campeonato-de-ascenso-caixun-2026/",
   "stage": "Liguilla Ascenso",
   "ties": [
     [
-      { "id": "63078", "home": "Deportes Recoleta", "away": "Santiago Wanderers", "datetime": "2026-11-20T18:00:00-03:00", "status": 1, "homeGoals": "3", "awayGoals": "1" },
-      { "id": "63083", "home": "Santiago Wanderers", "away": "Deportes Recoleta", "datetime": "2026-11-26T19:00:00-03:00", "status": 0, "homeGoals": "-", "awayGoals": "-" }
+      {
+        "id": "63078",
+        "home": "Deportes Recoleta",
+        "away": "Santiago Wanderers",
+        "datetime": "2026-11-20T18:00:00-03:00",
+        "status": 1,
+        "homeGoals": "3",
+        "awayGoals": "1"
+      },
+      {
+        "id": "63083",
+        "home": "Santiago Wanderers",
+        "away": "Deportes Recoleta",
+        "datetime": "2026-11-26T19:00:00-03:00",
+        "status": 1,
+        "homeGoals": "2",
+        "awayGoals": "4"
+      }
     ],
     [
-      { "id": "63079", "home": "Deportes Copiapó", "away": "Deportes Antofagasta", "datetime": "2026-11-21T21:00:00-03:00", "status": 0, "homeGoals": "-", "awayGoals": "-" },
-      { "id": "63082", "home": "Deportes Antofagasta", "away": "Deportes Copiapó", "datetime": "2026-11-27T20:00:00-03:00", "status": 0, "homeGoals": "-", "awayGoals": "-" }
+      {
+        "id": "63079",
+        "home": "Deportes Copiapó",
+        "away": "Deportes Antofagasta",
+        "datetime": "2026-11-21T21:00:00-03:00",
+        "status": 1,
+        "homeGoals": "1",
+        "awayGoals": "1"
+      },
+      {
+        "id": "63082",
+        "home": "Deportes Antofagasta",
+        "away": "Deportes Copiapó",
+        "datetime": "2026-11-27T20:00:00-03:00",
+        "status": 1,
+        "homeGoals": "2",
+        "awayGoals": "0"
+      }
     ],
     [
-      { "id": "63080", "home": "San Marcos de Arica", "away": "Magallanes", "datetime": "2026-11-22T12:00:00-03:00", "status": 0, "homeGoals": "-", "awayGoals": "-" },
-      { "id": "63081", "home": "Magallanes", "away": "San Marcos de Arica", "datetime": "2026-11-28T18:00:00-03:00", "status": 0, "homeGoals": "-", "awayGoals": "-" }
+      {
+        "id": "63080",
+        "home": "San Marcos de Arica",
+        "away": "Magallanes",
+        "datetime": "2026-11-22T12:00:00-03:00",
+        "status": 1,
+        "homeGoals": "2",
+        "awayGoals": "0"
+      },
+      {
+        "id": "63081",
+        "home": "Magallanes",
+        "away": "San Marcos de Arica",
+        "datetime": "2026-11-28T18:00:00-03:00",
+        "status": 1,
+        "homeGoals": "1",
+        "awayGoals": "1"
+      }
     ]
+  ],
+  "laterRounds": [
+    {
+      "title": "Semifinales",
+      "ties": [],
+      "emptyWrappers": 2
+    }
+  ],
+  "looseGames": [
+    {
+      "id": "63282",
+      "home": "Deportes Recoleta",
+      "away": "San Luis",
+      "datetime": "2026-12-02T19:00:00-03:00",
+      "status": 0,
+      "homeGoals": "-",
+      "awayGoals": "-"
+    },
+    {
+      "id": "63283",
+      "home": "San Marcos de Arica",
+      "away": "Deportes Antofagasta",
+      "datetime": "2026-12-02T21:30:00-03:00",
+      "status": 0,
+      "homeGoals": "-",
+      "awayGoals": "-"
+    },
+    {
+      "id": "63284",
+      "home": "San Luis",
+      "away": "Deportes Recoleta",
+      "datetime": "2026-12-06T20:30:00-03:00",
+      "status": 0,
+      "homeGoals": "-",
+      "awayGoals": "-"
+    },
+    {
+      "id": "63285",
+      "home": "Deportes Antofagasta",
+      "away": "San Marcos de Arica",
+      "datetime": "2026-12-06T20:30:00-03:00",
+      "status": 0,
+      "homeGoals": "-",
+      "awayGoals": "-"
+    }
+  ],
+  "titleDeciderPublished": false,
+  "regularSeason": [
+    {
+      "title": "Fecha 1",
+      "matches": [
+        {
+          "id": "45417",
+          "home": "San Marcos de Arica",
+          "away": "Club Deportes Santa Cruz",
+          "datetime": "2026-02-20T20:00:00-03:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45414",
+          "home": "Santiago Wanderers",
+          "away": "Deportes Recoleta",
+          "datetime": "2026-02-21T12:00:00-03:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "2"
+        },
+        {
+          "id": "45412",
+          "home": "Unión Española",
+          "away": "San Luis",
+          "datetime": "2026-02-21T18:00:00-03:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45413",
+          "home": "Deportes Iquique",
+          "away": "Unión San Felipe",
+          "datetime": "2026-02-21T20:30:00-03:00",
+          "status": 1,
+          "homeGoals": "5",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45410",
+          "home": "Rangers de Talca",
+          "away": "Deportes Antofagasta",
+          "datetime": "2026-02-22T18:00:00-03:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "2"
+        },
+        {
+          "id": "45411",
+          "home": "Deportes Puerto Montt",
+          "away": "Deportes Copiapó",
+          "datetime": "2026-02-22T20:30:00-03:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45418",
+          "home": "Cobreloa",
+          "away": "Deportes Temuco",
+          "datetime": "2026-02-23T18:00:00-03:00",
+          "status": 1,
+          "homeGoals": "3",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45415",
+          "home": "Curicó Unido",
+          "away": "Magallanes",
+          "datetime": "2026-02-23T20:30:00-03:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "2"
+        }
+      ]
+    },
+    {
+      "title": "Fecha 2",
+      "matches": [
+        {
+          "id": "45423",
+          "home": "Deportes Recoleta",
+          "away": "Unión Española",
+          "datetime": "2026-02-27T18:00:00-03:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45421",
+          "home": "Club Deportes Santa Cruz",
+          "away": "Cobreloa",
+          "datetime": "2026-02-27T20:30:00-03:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45422",
+          "home": "Unión San Felipe",
+          "away": "Santiago Wanderers",
+          "datetime": "2026-02-28T18:00:00-03:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45425",
+          "home": "Deportes Copiapó",
+          "away": "Rangers de Talca",
+          "datetime": "2026-02-28T20:30:00-03:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45426",
+          "home": "Deportes Antofagasta",
+          "away": "Deportes Puerto Montt",
+          "datetime": "2026-03-01T12:00:00-03:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "2"
+        },
+        {
+          "id": "45420",
+          "home": "Deportes Temuco",
+          "away": "Deportes Iquique",
+          "datetime": "2026-03-01T20:30:00-03:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45419",
+          "home": "Magallanes",
+          "away": "San Marcos de Arica",
+          "datetime": "2026-03-02T18:00:00-03:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45424",
+          "home": "San Luis",
+          "away": "Curicó Unido",
+          "datetime": "2026-03-02T20:30:00-03:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "1"
+        }
+      ]
+    },
+    {
+      "title": "Fecha 3",
+      "matches": [
+        {
+          "id": "45428",
+          "home": "Unión San Felipe",
+          "away": "Deportes Antofagasta",
+          "datetime": "2026-03-06T18:00:00-03:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45433",
+          "home": "Cobreloa",
+          "away": "Curicó Unido",
+          "datetime": "2026-03-07T18:00:00-03:00",
+          "status": 1,
+          "homeGoals": "5",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45427",
+          "home": "Deportes Iquique",
+          "away": "San Marcos de Arica",
+          "datetime": "2026-03-07T20:30:00-03:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45430",
+          "home": "Deportes Puerto Montt",
+          "away": "Deportes Recoleta",
+          "datetime": "2026-03-08T18:00:00-03:00",
+          "status": 1,
+          "homeGoals": "3",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45429",
+          "home": "Rangers de Talca",
+          "away": "San Luis",
+          "datetime": "2026-03-08T20:30:00-03:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45432",
+          "home": "Santiago Wanderers",
+          "away": "Club Deportes Santa Cruz",
+          "datetime": "2026-03-09T18:00:00-03:00",
+          "status": 1,
+          "homeGoals": "3",
+          "awayGoals": "2"
+        },
+        {
+          "id": "45434",
+          "home": "Deportes Copiapó",
+          "away": "Deportes Temuco",
+          "datetime": "2026-03-09T20:30:00-03:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45431",
+          "home": "Unión Española",
+          "away": "Magallanes",
+          "datetime": "2026-03-10T19:00:00-03:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "2"
+        }
+      ]
+    },
+    {
+      "title": "Fecha 4",
+      "matches": [
+        {
+          "id": "45438",
+          "home": "Deportes Recoleta",
+          "away": "Unión San Felipe",
+          "datetime": "2026-03-13T18:00:00-03:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45435",
+          "home": "Deportes Iquique",
+          "away": "Cobreloa",
+          "datetime": "2026-03-13T20:30:00-03:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "2"
+        },
+        {
+          "id": "45442",
+          "home": "Magallanes",
+          "away": "Deportes Temuco",
+          "datetime": "2026-03-14T18:00:00-03:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45436",
+          "home": "San Luis",
+          "away": "Deportes Copiapó",
+          "datetime": "2026-03-14T20:30:00-03:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "2"
+        },
+        {
+          "id": "45439",
+          "home": "Deportes Antofagasta",
+          "away": "Unión Española",
+          "datetime": "2026-03-15T12:00:00-03:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45441",
+          "home": "Curicó Unido",
+          "away": "Rangers de Talca",
+          "datetime": "2026-03-15T18:00:00-03:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45440",
+          "home": "Deportes Puerto Montt",
+          "away": "Club Deportes Santa Cruz",
+          "datetime": "2026-03-15T20:30:00-03:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45437",
+          "home": "San Marcos de Arica",
+          "away": "Santiago Wanderers",
+          "datetime": "2026-03-16T20:30:00-03:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "0"
+        }
+      ]
+    },
+    {
+      "title": "Fecha 5",
+      "matches": [
+        {
+          "id": "45450",
+          "home": "Unión Española",
+          "away": "Deportes Puerto Montt",
+          "datetime": "2026-03-20T20:30:00-03:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45447",
+          "home": "Rangers de Talca",
+          "away": "Deportes Recoleta",
+          "datetime": "2026-03-21T18:00:00-03:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "4"
+        },
+        {
+          "id": "45449",
+          "home": "Club Deportes Santa Cruz",
+          "away": "Curicó Unido",
+          "datetime": "2026-03-21T20:30:00-03:00",
+          "status": 1,
+          "homeGoals": "4",
+          "awayGoals": "2"
+        },
+        {
+          "id": "45445",
+          "home": "Santiago Wanderers",
+          "away": "Deportes Antofagasta",
+          "datetime": "2026-03-22T12:00:00-03:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "2"
+        },
+        {
+          "id": "45444",
+          "home": "Deportes Copiapó",
+          "away": "Deportes Iquique",
+          "datetime": "2026-03-22T18:00:00-03:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45446",
+          "home": "Deportes Temuco",
+          "away": "San Luis",
+          "datetime": "2026-03-22T20:30:00-03:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45443",
+          "home": "Unión San Felipe",
+          "away": "San Marcos de Arica",
+          "datetime": "2026-03-23T18:00:00-03:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45448",
+          "home": "Cobreloa",
+          "away": "Magallanes",
+          "datetime": "2026-03-23T20:30:00-03:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "1"
+        }
+      ]
+    },
+    {
+      "title": "Fecha 6",
+      "matches": [
+        {
+          "id": "45458",
+          "home": "Deportes Recoleta",
+          "away": "Deportes Temuco",
+          "datetime": "2026-03-27T18:00:00-03:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "5"
+        },
+        {
+          "id": "45455",
+          "home": "San Marcos de Arica",
+          "away": "Unión Española",
+          "datetime": "2026-03-28T12:00:00-03:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45453",
+          "home": "Deportes Puerto Montt",
+          "away": "Santiago Wanderers",
+          "datetime": "2026-03-28T18:00:00-03:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "2"
+        },
+        {
+          "id": "45452",
+          "home": "Curicó Unido",
+          "away": "Deportes Copiapó",
+          "datetime": "2026-03-28T20:30:00-03:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45451",
+          "home": "Deportes Antofagasta",
+          "away": "Deportes Iquique",
+          "datetime": "2026-03-29T12:00:00-03:00",
+          "status": 1,
+          "homeGoals": "4",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45454",
+          "home": "Cobreloa",
+          "away": "Unión San Felipe",
+          "datetime": "2026-03-29T18:00:00-03:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45456",
+          "home": "San Luis",
+          "away": "Club Deportes Santa Cruz",
+          "datetime": "2026-03-29T20:30:00-03:00",
+          "status": 1,
+          "homeGoals": "3",
+          "awayGoals": "2"
+        },
+        {
+          "id": "45457",
+          "home": "Magallanes",
+          "away": "Rangers de Talca",
+          "datetime": "2026-03-30T18:00:00-03:00",
+          "status": 1,
+          "homeGoals": "3",
+          "awayGoals": "2"
+        }
+      ]
+    },
+    {
+      "title": "Fecha 7",
+      "matches": [
+        {
+          "id": "45460",
+          "home": "Unión Española",
+          "away": "Cobreloa",
+          "datetime": "2026-04-10T20:00:00-04:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45465",
+          "home": "Unión San Felipe",
+          "away": "Curicó Unido",
+          "datetime": "2026-04-11T15:00:00-04:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45464",
+          "home": "Club Deportes Santa Cruz",
+          "away": "Magallanes",
+          "datetime": "2026-04-11T17:30:00-04:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "2"
+        },
+        {
+          "id": "45466",
+          "home": "Deportes Iquique",
+          "away": "Deportes Puerto Montt",
+          "datetime": "2026-04-11T20:00:00-04:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45463",
+          "home": "Deportes Copiapó",
+          "away": "Deportes Recoleta",
+          "datetime": "2026-04-12T12:30:00-04:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "4"
+        },
+        {
+          "id": "45462",
+          "home": "Santiago Wanderers",
+          "away": "San Luis",
+          "datetime": "2026-04-12T15:00:00-04:00",
+          "status": 1,
+          "homeGoals": "3",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45461",
+          "home": "Deportes Temuco",
+          "away": "Deportes Antofagasta",
+          "datetime": "2026-04-12T17:30:00-04:00",
+          "status": 1,
+          "homeGoals": "3",
+          "awayGoals": "3"
+        },
+        {
+          "id": "45459",
+          "home": "Rangers de Talca",
+          "away": "San Marcos de Arica",
+          "datetime": "2026-04-12T20:00:00-04:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "3"
+        }
+      ]
+    },
+    {
+      "title": "Fecha 8",
+      "matches": [
+        {
+          "id": "45472",
+          "home": "Rangers de Talca",
+          "away": "Unión Española",
+          "datetime": "2026-04-17T20:00:00-04:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45473",
+          "home": "Deportes Recoleta",
+          "away": "Curicó Unido",
+          "datetime": "2026-04-18T12:30:00-04:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "2"
+        },
+        {
+          "id": "45470",
+          "home": "Magallanes",
+          "away": "Santiago Wanderers",
+          "datetime": "2026-04-18T15:00:00-04:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "3"
+        },
+        {
+          "id": "45468",
+          "home": "San Marcos de Arica",
+          "away": "Cobreloa",
+          "datetime": "2026-04-18T17:30:00-04:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45471",
+          "home": "Club Deportes Santa Cruz",
+          "away": "Unión San Felipe",
+          "datetime": "2026-04-18T20:00:00-04:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "3"
+        },
+        {
+          "id": "45469",
+          "home": "Deportes Antofagasta",
+          "away": "Deportes Copiapó",
+          "datetime": "2026-04-19T15:30:00-04:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45467",
+          "home": "San Luis",
+          "away": "Deportes Iquique",
+          "datetime": "2026-04-19T18:00:00-04:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45474",
+          "home": "Deportes Puerto Montt",
+          "away": "Deportes Temuco",
+          "datetime": "2026-04-20T20:00:00-04:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "0"
+        }
+      ]
+    },
+    {
+      "title": "Fecha 9",
+      "matches": [
+        {
+          "id": "45475",
+          "home": "Deportes Copiapó",
+          "away": "San Marcos de Arica",
+          "datetime": "2026-04-25T12:30:00-04:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "3"
+        },
+        {
+          "id": "45479",
+          "home": "Unión San Felipe",
+          "away": "Magallanes",
+          "datetime": "2026-04-25T12:30:00-04:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45482",
+          "home": "Curicó Unido",
+          "away": "Deportes Puerto Montt",
+          "datetime": "2026-04-25T20:00:00-04:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45481",
+          "home": "Deportes Temuco",
+          "away": "Rangers de Talca",
+          "datetime": "2026-04-25T20:30:00-04:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45476",
+          "home": "Deportes Recoleta",
+          "away": "Deportes Antofagasta",
+          "datetime": "2026-04-26T12:30:00-04:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "2"
+        },
+        {
+          "id": "45477",
+          "home": "Cobreloa",
+          "away": "San Luis",
+          "datetime": "2026-04-26T15:00:00-04:00",
+          "status": 1,
+          "homeGoals": "3",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45480",
+          "home": "Unión Española",
+          "away": "Club Deportes Santa Cruz",
+          "datetime": "2026-04-26T20:00:00-04:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45478",
+          "home": "Deportes Iquique",
+          "away": "Santiago Wanderers",
+          "datetime": "2026-04-27T20:00:00-04:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "1"
+        }
+      ]
+    },
+    {
+      "title": "Fecha 10",
+      "matches": [
+        {
+          "id": "45488",
+          "home": "Unión Española",
+          "away": "Curicó Unido",
+          "datetime": "2026-04-30T20:00:00-04:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45483",
+          "home": "Club Deportes Santa Cruz",
+          "away": "Deportes Iquique",
+          "datetime": "2026-05-02T17:30:00-04:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "2"
+        },
+        {
+          "id": "45490",
+          "home": "Rangers de Talca",
+          "away": "Deportes Puerto Montt",
+          "datetime": "2026-05-02T20:00:00-04:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45485",
+          "home": "Magallanes",
+          "away": "Deportes Copiapó",
+          "datetime": "2026-05-03T12:30:00-04:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "3"
+        },
+        {
+          "id": "45489",
+          "home": "Santiago Wanderers",
+          "away": "Deportes Temuco",
+          "datetime": "2026-05-03T15:00:00-04:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "2"
+        },
+        {
+          "id": "45484",
+          "home": "Cobreloa",
+          "away": "Deportes Antofagasta",
+          "datetime": "2026-05-03T17:30:00-04:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45486",
+          "home": "San Luis",
+          "away": "Unión San Felipe",
+          "datetime": "2026-05-04T18:00:00-04:00",
+          "status": 1,
+          "homeGoals": "4",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45487",
+          "home": "San Marcos de Arica",
+          "away": "Deportes Recoleta",
+          "datetime": "2026-05-04T20:30:00-04:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "0"
+        }
+      ]
+    },
+    {
+      "title": "Fecha 11",
+      "matches": [
+        {
+          "id": "45496",
+          "home": "Deportes Puerto Montt",
+          "away": "Magallanes",
+          "datetime": "2026-05-08T20:00:00-04:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45498",
+          "home": "Deportes Iquique",
+          "away": "Rangers de Talca",
+          "datetime": "2026-05-08T20:00:00-04:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45497",
+          "home": "Deportes Recoleta",
+          "away": "Club Deportes Santa Cruz",
+          "datetime": "2026-05-09T12:30:00-04:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45495",
+          "home": "Deportes Temuco",
+          "away": "Unión Española",
+          "datetime": "2026-05-09T15:00:00-04:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45492",
+          "home": "Santiago Wanderers",
+          "away": "Cobreloa",
+          "datetime": "2026-05-09T20:00:00-04:00",
+          "status": 1,
+          "homeGoals": "5",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45493",
+          "home": "Deportes Antofagasta",
+          "away": "San Luis",
+          "datetime": "2026-05-10T12:30:00-04:00",
+          "status": 1,
+          "homeGoals": "3",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45494",
+          "home": "Deportes Copiapó",
+          "away": "Unión San Felipe",
+          "datetime": "2026-05-10T12:30:00-04:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45491",
+          "home": "Curicó Unido",
+          "away": "San Marcos de Arica",
+          "datetime": "2026-05-11T20:00:00-04:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "2"
+        }
+      ]
+    },
+    {
+      "title": "Fecha 12",
+      "matches": [
+        {
+          "id": "45503",
+          "home": "Magallanes",
+          "away": "Deportes Recoleta",
+          "datetime": "2026-05-16T12:30:00-04:00",
+          "status": 1,
+          "homeGoals": "3",
+          "awayGoals": "2"
+        },
+        {
+          "id": "45501",
+          "home": "Cobreloa",
+          "away": "Deportes Copiapó",
+          "datetime": "2026-05-16T15:00:00-04:00",
+          "status": 1,
+          "homeGoals": "4",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45504",
+          "home": "Unión San Felipe",
+          "away": "Rangers de Talca",
+          "datetime": "2026-05-16T15:00:00-04:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45502",
+          "home": "Curicó Unido",
+          "away": "Santiago Wanderers",
+          "datetime": "2026-05-16T17:30:00-04:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "3"
+        },
+        {
+          "id": "45508",
+          "home": "San Luis",
+          "away": "Deportes Puerto Montt",
+          "datetime": "2026-05-17T15:00:00-04:00",
+          "status": 1,
+          "homeGoals": "4",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45500",
+          "home": "San Marcos de Arica",
+          "away": "Deportes Antofagasta",
+          "datetime": "2026-05-17T17:30:00-04:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45499",
+          "home": "Unión Española",
+          "away": "Deportes Iquique",
+          "datetime": "2026-05-18T19:00:00-04:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45507",
+          "home": "Club Deportes Santa Cruz",
+          "away": "Deportes Temuco",
+          "datetime": "2026-05-18T19:00:00-04:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "3"
+        }
+      ]
+    },
+    {
+      "title": "Fecha 13",
+      "matches": [
+        {
+          "id": "45510",
+          "home": "Deportes Recoleta",
+          "away": "Cobreloa",
+          "datetime": "2026-05-21T15:00:00-04:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "2"
+        },
+        {
+          "id": "45511",
+          "home": "Rangers de Talca",
+          "away": "Santiago Wanderers",
+          "datetime": "2026-05-22T20:00:00-04:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "2"
+        },
+        {
+          "id": "45516",
+          "home": "Deportes Iquique",
+          "away": "Curicó Unido",
+          "datetime": "2026-05-23T17:30:00-04:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45512",
+          "home": "Deportes Temuco",
+          "away": "Unión San Felipe",
+          "datetime": "2026-05-23T20:00:00-04:00",
+          "status": 1,
+          "homeGoals": "5",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45515",
+          "home": "Deportes Antofagasta",
+          "away": "Club Deportes Santa Cruz",
+          "datetime": "2026-05-24T12:30:00-04:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45509",
+          "home": "Deportes Puerto Montt",
+          "away": "San Marcos de Arica",
+          "datetime": "2026-05-24T15:00:00-04:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "2"
+        },
+        {
+          "id": "45514",
+          "home": "San Luis",
+          "away": "Magallanes",
+          "datetime": "2026-05-24T20:00:00-04:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45513",
+          "home": "Deportes Copiapó",
+          "away": "Unión Española",
+          "datetime": "2026-05-25T20:00:00-04:00",
+          "status": 1,
+          "homeGoals": "3",
+          "awayGoals": "1"
+        }
+      ]
+    },
+    {
+      "title": "Fecha 14",
+      "matches": [
+        {
+          "id": "45520",
+          "home": "Deportes Recoleta",
+          "away": "San Luis",
+          "datetime": "2026-05-30T12:30:00-04:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45521",
+          "home": "Santiago Wanderers",
+          "away": "Unión Española",
+          "datetime": "2026-05-30T12:30:00-04:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "2",
+          "special": "*Por solicitud de la autoridad*"
+        },
+        {
+          "id": "45524",
+          "home": "Unión San Felipe",
+          "away": "Deportes Puerto Montt",
+          "datetime": "2026-05-30T15:00:00-04:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45523",
+          "home": "San Marcos de Arica",
+          "away": "Deportes Temuco",
+          "datetime": "2026-05-30T20:00:00-04:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45517",
+          "home": "Magallanes",
+          "away": "Deportes Iquique",
+          "datetime": "2026-05-31T12:30:00-04:00",
+          "status": 1,
+          "homeGoals": "4",
+          "awayGoals": "3"
+        },
+        {
+          "id": "45522",
+          "home": "Cobreloa",
+          "away": "Rangers de Talca",
+          "datetime": "2026-05-31T17:30:00-04:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45518",
+          "home": "Curicó Unido",
+          "away": "Deportes Antofagasta",
+          "datetime": "2026-06-01T19:00:00-04:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45519",
+          "home": "Club Deportes Santa Cruz",
+          "away": "Deportes Copiapó",
+          "datetime": "2026-06-01T19:00:00-04:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "1"
+        }
+      ]
+    },
+    {
+      "title": "Fecha 15",
+      "matches": [
+        {
+          "id": "45525",
+          "home": "San Luis",
+          "away": "San Marcos de Arica",
+          "datetime": "2026-06-05T20:00:00-04:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45526",
+          "home": "Deportes Puerto Montt",
+          "away": "Cobreloa",
+          "datetime": "2026-06-06T12:30:00-04:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45527",
+          "home": "Deportes Copiapó",
+          "away": "Santiago Wanderers",
+          "datetime": "2026-06-06T12:30:00-04:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45529",
+          "home": "Deportes Iquique",
+          "away": "Deportes Recoleta",
+          "datetime": "2026-06-06T20:30:00-04:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45531",
+          "home": "Rangers de Talca",
+          "away": "Club Deportes Santa Cruz",
+          "datetime": "2026-06-06T20:30:00-04:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45530",
+          "home": "Deportes Antofagasta",
+          "away": "Magallanes",
+          "datetime": "2026-06-07T15:30:00-04:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45528",
+          "home": "Unión Española",
+          "away": "Unión San Felipe",
+          "datetime": "2026-06-08T19:30:00-04:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "2"
+        },
+        {
+          "id": "45532",
+          "home": "Deportes Temuco",
+          "away": "Curicó Unido",
+          "datetime": "2026-06-08T19:30:00-04:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "1"
+        }
+      ]
+    },
+    {
+      "title": "Fecha 16",
+      "matches": [
+        {
+          "id": "45538",
+          "home": "Magallanes",
+          "away": "Curicó Unido",
+          "datetime": "2026-10-03T12:30:00-03:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "0"
+        },
+        {
+          "id": "52604",
+          "home": "Deportes Recoleta",
+          "away": "Santiago Wanderers",
+          "datetime": "2026-10-03T15:00:00-03:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45540",
+          "home": "Deportes Copiapó",
+          "away": "Deportes Puerto Montt",
+          "datetime": "2026-10-03T15:00:00-03:00",
+          "status": 1,
+          "homeGoals": "3",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45535",
+          "home": "Deportes Temuco",
+          "away": "Cobreloa",
+          "datetime": "2026-10-03T17:30:00-03:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45533",
+          "home": "Club Deportes Santa Cruz",
+          "away": "San Marcos de Arica",
+          "datetime": "2026-10-03T20:00:00-03:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "2"
+        },
+        {
+          "id": "45539",
+          "home": "Deportes Antofagasta",
+          "away": "Rangers de Talca",
+          "datetime": "2026-10-04T12:30:00-03:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45534",
+          "home": "Unión San Felipe",
+          "away": "Deportes Iquique",
+          "datetime": "2026-10-04T15:00:00-03:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "2"
+        },
+        {
+          "id": "45537",
+          "home": "San Luis",
+          "away": "Unión Española",
+          "datetime": "2026-10-04T17:30:00-03:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "0"
+        }
+      ]
+    },
+    {
+      "title": "Fecha 17",
+      "matches": [
+        {
+          "id": "45548",
+          "home": "Deportes Iquique",
+          "away": "Deportes Temuco",
+          "datetime": "2026-07-24T20:30:00-04:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45544",
+          "home": "Santiago Wanderers",
+          "away": "Unión San Felipe",
+          "datetime": "2026-07-25T12:30:00-04:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45543",
+          "home": "Curicó Unido",
+          "away": "San Luis",
+          "datetime": "2026-07-25T15:00:00-04:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "2"
+        },
+        {
+          "id": "45547",
+          "home": "Cobreloa",
+          "away": "Club Deportes Santa Cruz",
+          "datetime": "2026-07-25T17:30:00-04:00",
+          "status": 1,
+          "homeGoals": "4",
+          "awayGoals": "2"
+        },
+        {
+          "id": "45541",
+          "home": "Deportes Puerto Montt",
+          "away": "Deportes Antofagasta",
+          "datetime": "2026-07-26T12:30:00-04:00",
+          "status": 1,
+          "homeGoals": "3",
+          "awayGoals": "2"
+        },
+        {
+          "id": "45542",
+          "home": "Rangers de Talca",
+          "away": "Deportes Copiapó",
+          "datetime": "2026-07-26T12:30:00-04:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45546",
+          "home": "San Marcos de Arica",
+          "away": "Magallanes",
+          "datetime": "2026-07-26T17:30:00-04:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45545",
+          "home": "Unión Española",
+          "away": "Deportes Recoleta",
+          "datetime": "2026-07-27T19:00:00-04:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "1"
+        }
+      ]
+    },
+    {
+      "title": "Fecha 18",
+      "matches": [
+        {
+          "id": "45555",
+          "home": "San Luis",
+          "away": "Rangers de Talca",
+          "datetime": "2026-07-31T18:00:00-04:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45549",
+          "home": "San Marcos de Arica",
+          "away": "Deportes Iquique",
+          "datetime": "2026-07-31T20:30:00-04:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45553",
+          "home": "Deportes Antofagasta",
+          "away": "Unión San Felipe",
+          "datetime": "2026-08-01T15:00:00-04:00",
+          "status": 1,
+          "homeGoals": "5",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45550",
+          "home": "Curicó Unido",
+          "away": "Cobreloa",
+          "datetime": "2026-08-01T17:30:00-04:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45554",
+          "home": "Magallanes",
+          "away": "Unión Española",
+          "datetime": "2026-08-02T12:30:00-04:00",
+          "status": 1,
+          "homeGoals": "3",
+          "awayGoals": "2"
+        },
+        {
+          "id": "45556",
+          "home": "Deportes Recoleta",
+          "away": "Deportes Puerto Montt",
+          "datetime": "2026-08-02T15:00:00-04:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45552",
+          "home": "Club Deportes Santa Cruz",
+          "away": "Santiago Wanderers",
+          "datetime": "2026-08-02T17:30:00-04:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "3"
+        },
+        {
+          "id": "45551",
+          "home": "Deportes Temuco",
+          "away": "Deportes Copiapó",
+          "datetime": "2026-08-03T20:00:00-04:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "4"
+        }
+      ]
+    },
+    {
+      "title": "Fecha 19",
+      "matches": [
+        {
+          "id": "45559",
+          "home": "Unión Española",
+          "away": "Deportes Antofagasta",
+          "datetime": "2026-08-07T18:00:00-04:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "3"
+        },
+        {
+          "id": "45564",
+          "home": "Club Deportes Santa Cruz",
+          "away": "Deportes Puerto Montt",
+          "datetime": "2026-08-07T20:30:00-04:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45561",
+          "home": "Unión San Felipe",
+          "away": "Deportes Recoleta",
+          "datetime": "2026-08-08T12:30:00-04:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45557",
+          "home": "Santiago Wanderers",
+          "away": "San Marcos de Arica",
+          "datetime": "2026-08-08T15:00:00-04:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45558",
+          "home": "Cobreloa",
+          "away": "Deportes Iquique",
+          "datetime": "2026-08-08T17:30:00-04:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45562",
+          "home": "Deportes Temuco",
+          "away": "Magallanes",
+          "datetime": "2026-08-08T20:00:00-04:00",
+          "status": 1,
+          "homeGoals": "3",
+          "awayGoals": "4"
+        },
+        {
+          "id": "45560",
+          "home": "Deportes Copiapó",
+          "away": "San Luis",
+          "datetime": "2026-08-09T12:30:00-04:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45563",
+          "home": "Rangers de Talca",
+          "away": "Curicó Unido",
+          "datetime": "2026-08-09T15:00:00-04:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "0"
+        }
+      ]
+    },
+    {
+      "title": "Fecha 20",
+      "matches": [
+        {
+          "id": "45569",
+          "home": "Deportes Puerto Montt",
+          "away": "Unión Española",
+          "datetime": "2026-08-11T19:00:00-04:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45565",
+          "home": "Magallanes",
+          "away": "Cobreloa",
+          "datetime": "2026-08-12T15:00:00-04:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "2"
+        },
+        {
+          "id": "45571",
+          "home": "Deportes Recoleta",
+          "away": "Rangers de Talca",
+          "datetime": "2026-08-12T18:00:00-04:00",
+          "status": 1,
+          "homeGoals": "4",
+          "awayGoals": "2"
+        },
+        {
+          "id": "45568",
+          "home": "San Marcos de Arica",
+          "away": "Unión San Felipe",
+          "datetime": "2026-08-12T20:30:00-04:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45567",
+          "home": "Deportes Antofagasta",
+          "away": "Santiago Wanderers",
+          "datetime": "2026-08-12T20:30:00-04:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45572",
+          "home": "San Luis",
+          "away": "Deportes Temuco",
+          "datetime": "2026-08-13T18:00:00-04:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45570",
+          "home": "Curicó Unido",
+          "away": "Club Deportes Santa Cruz",
+          "datetime": "2026-08-13T20:30:00-04:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "2"
+        },
+        {
+          "id": "45566",
+          "home": "Deportes Iquique",
+          "away": "Deportes Copiapó",
+          "datetime": "2026-08-13T20:30:00-04:00",
+          "status": 1,
+          "homeGoals": "4",
+          "awayGoals": "0"
+        }
+      ]
+    },
+    {
+      "title": "Fecha 21",
+      "matches": [
+        {
+          "id": "45578",
+          "home": "Rangers de Talca",
+          "away": "Magallanes",
+          "datetime": "2026-08-15T15:00:00-04:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "3"
+        },
+        {
+          "id": "45573",
+          "home": "Unión Española",
+          "away": "San Marcos de Arica",
+          "datetime": "2026-08-15T20:00:00-04:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45580",
+          "home": "Santiago Wanderers",
+          "away": "Deportes Puerto Montt",
+          "datetime": "2026-08-16T12:30:00-04:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45574",
+          "home": "Unión San Felipe",
+          "away": "Cobreloa",
+          "datetime": "2026-08-16T15:00:00-04:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45575",
+          "home": "Deportes Iquique",
+          "away": "Deportes Antofagasta",
+          "datetime": "2026-08-16T20:00:00-04:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45576",
+          "home": "Club Deportes Santa Cruz",
+          "away": "San Luis",
+          "datetime": "2026-08-17T18:00:00-04:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "2"
+        },
+        {
+          "id": "45579",
+          "home": "Deportes Copiapó",
+          "away": "Curicó Unido",
+          "datetime": "2026-08-17T18:00:00-04:00",
+          "status": 1,
+          "homeGoals": "4",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45577",
+          "home": "Deportes Temuco",
+          "away": "Deportes Recoleta",
+          "datetime": "2026-08-17T20:30:00-04:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "1"
+        }
+      ]
+    },
+    {
+      "title": "Fecha 22",
+      "matches": [
+        {
+          "id": "45587",
+          "home": "San Marcos de Arica",
+          "away": "Rangers de Talca",
+          "datetime": "2026-08-21T20:30:00-04:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "2"
+        },
+        {
+          "id": "45582",
+          "home": "Deportes Recoleta",
+          "away": "Deportes Copiapó",
+          "datetime": "2026-08-22T12:30:00-04:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45581",
+          "home": "Deportes Puerto Montt",
+          "away": "Deportes Iquique",
+          "datetime": "2026-08-22T15:00:00-04:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "4"
+        },
+        {
+          "id": "45586",
+          "home": "Magallanes",
+          "away": "Club Deportes Santa Cruz",
+          "datetime": "2026-08-22T15:00:00-04:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45585",
+          "home": "Cobreloa",
+          "away": "Unión Española",
+          "datetime": "2026-08-22T17:30:00-04:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45588",
+          "home": "Deportes Antofagasta",
+          "away": "Deportes Temuco",
+          "datetime": "2026-08-23T17:00:00-04:00",
+          "status": 1,
+          "homeGoals": "3",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45584",
+          "home": "Curicó Unido",
+          "away": "Unión San Felipe",
+          "datetime": "2026-08-23T19:30:00-04:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45583",
+          "home": "San Luis",
+          "away": "Santiago Wanderers",
+          "datetime": "2026-08-24T19:30:00-04:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "1"
+        }
+      ]
+    },
+    {
+      "title": "Fecha 23",
+      "matches": [
+        {
+          "id": "45594",
+          "home": "Unión San Felipe",
+          "away": "Club Deportes Santa Cruz",
+          "datetime": "2026-08-29T12:30:00-04:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45593",
+          "home": "Santiago Wanderers",
+          "away": "Magallanes",
+          "datetime": "2026-08-29T15:00:00-04:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45595",
+          "home": "Unión Española",
+          "away": "Rangers de Talca",
+          "datetime": "2026-08-29T17:30:00-04:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45591",
+          "home": "Deportes Iquique",
+          "away": "San Luis",
+          "datetime": "2026-08-29T20:00:00-04:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45590",
+          "home": "Deportes Copiapó",
+          "away": "Deportes Antofagasta",
+          "datetime": "2026-08-30T12:30:00-04:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "4"
+        },
+        {
+          "id": "45596",
+          "home": "Deportes Temuco",
+          "away": "Deportes Puerto Montt",
+          "datetime": "2026-08-30T15:00:00-04:00",
+          "status": 1,
+          "homeGoals": "3",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45592",
+          "home": "Curicó Unido",
+          "away": "Deportes Recoleta",
+          "datetime": "2026-08-30T17:30:00-04:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45589",
+          "home": "Cobreloa",
+          "away": "San Marcos de Arica",
+          "datetime": "2026-08-31T20:00:00-04:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "0"
+        }
+      ]
+    },
+    {
+      "title": "Fecha 24",
+      "matches": [
+        {
+          "id": "45597",
+          "home": "Santiago Wanderers",
+          "away": "Deportes Iquique",
+          "datetime": "2026-09-04T18:00:00-04:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45604",
+          "home": "Rangers de Talca",
+          "away": "Deportes Temuco",
+          "datetime": "2026-09-04T18:00:00-04:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45603",
+          "home": "Deportes Puerto Montt",
+          "away": "Curicó Unido",
+          "datetime": "2026-09-04T20:30:00-04:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45600",
+          "home": "Magallanes",
+          "away": "Unión San Felipe",
+          "datetime": "2026-09-05T12:30:00-04:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45601",
+          "home": "Club Deportes Santa Cruz",
+          "away": "Unión Española",
+          "datetime": "2026-09-05T15:00:00-04:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45598",
+          "home": "San Luis",
+          "away": "Cobreloa",
+          "datetime": "2026-09-05T17:30:00-04:00",
+          "status": 1,
+          "homeGoals": "4",
+          "awayGoals": "2"
+        },
+        {
+          "id": "45599",
+          "home": "San Marcos de Arica",
+          "away": "Deportes Copiapó",
+          "datetime": "2026-09-05T20:00:00-04:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45602",
+          "home": "Deportes Antofagasta",
+          "away": "Deportes Recoleta",
+          "datetime": "2026-09-06T12:30:00-03:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "2"
+        }
+      ]
+    },
+    {
+      "title": "Fecha 25",
+      "matches": [
+        {
+          "id": "45612",
+          "home": "Deportes Puerto Montt",
+          "away": "Rangers de Talca",
+          "datetime": "2026-09-08T18:00:00-03:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "2"
+        },
+        {
+          "id": "45608",
+          "home": "Deportes Temuco",
+          "away": "Santiago Wanderers",
+          "datetime": "2026-09-08T20:30:00-03:00",
+          "status": 1,
+          "homeGoals": "3",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45609",
+          "home": "Curicó Unido",
+          "away": "Unión Española",
+          "datetime": "2026-09-08T20:30:00-03:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45605",
+          "home": "Deportes Recoleta",
+          "away": "San Marcos de Arica",
+          "datetime": "2026-09-09T18:00:00-03:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45610",
+          "home": "Deportes Copiapó",
+          "away": "Magallanes",
+          "datetime": "2026-09-09T20:30:00-03:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45611",
+          "home": "Deportes Iquique",
+          "away": "Club Deportes Santa Cruz",
+          "datetime": "2026-09-09T20:30:00-03:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45606",
+          "home": "Deportes Antofagasta",
+          "away": "Cobreloa",
+          "datetime": "2026-09-10T20:00:00-03:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45607",
+          "home": "Unión San Felipe",
+          "away": "San Luis",
+          "datetime": "2026-09-30T18:00:00-03:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "1"
+        }
+      ]
+    },
+    {
+      "title": "Fecha 26",
+      "matches": [
+        {
+          "id": "45620",
+          "home": "Magallanes",
+          "away": "Deportes Puerto Montt",
+          "datetime": "2026-09-13T12:30:00-03:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45618",
+          "home": "San Marcos de Arica",
+          "away": "Curicó Unido",
+          "datetime": "2026-09-13T15:00:00-03:00",
+          "status": 1,
+          "homeGoals": "3",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45617",
+          "home": "Club Deportes Santa Cruz",
+          "away": "Deportes Recoleta",
+          "datetime": "2026-09-14T18:00:00-03:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45613",
+          "home": "Rangers de Talca",
+          "away": "Deportes Iquique",
+          "datetime": "2026-09-14T20:30:00-03:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "2"
+        },
+        {
+          "id": "45614",
+          "home": "San Luis",
+          "away": "Deportes Antofagasta",
+          "datetime": "2026-09-15T18:00:00-03:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45619",
+          "home": "Unión Española",
+          "away": "Deportes Temuco",
+          "datetime": "2026-09-15T20:30:00-03:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45615",
+          "home": "Unión San Felipe",
+          "away": "Deportes Copiapó",
+          "datetime": "2026-09-26T12:30:00-03:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "4"
+        },
+        {
+          "id": "45616",
+          "home": "Cobreloa",
+          "away": "Santiago Wanderers",
+          "datetime": "2026-09-26T15:00:00-03:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "0"
+        }
+      ]
+    },
+    {
+      "title": "Fecha 27",
+      "matches": [
+        {
+          "id": "45626",
+          "home": "Deportes Recoleta",
+          "away": "Magallanes",
+          "datetime": "2026-10-10T12:30:00-03:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "2"
+        },
+        {
+          "id": "45628",
+          "home": "Santiago Wanderers",
+          "away": "Curicó Unido",
+          "datetime": "2026-10-10T15:00:00-03:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "2"
+        },
+        {
+          "id": "45627",
+          "home": "Deportes Temuco",
+          "away": "Club Deportes Santa Cruz",
+          "datetime": "2026-10-10T17:30:00-03:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45621",
+          "home": "Deportes Antofagasta",
+          "away": "San Marcos de Arica",
+          "datetime": "2026-10-11T12:30:00-03:00",
+          "status": 1,
+          "homeGoals": "3",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45622",
+          "home": "Deportes Copiapó",
+          "away": "Cobreloa",
+          "datetime": "2026-10-11T15:00:00-03:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45623",
+          "home": "Deportes Puerto Montt",
+          "away": "San Luis",
+          "datetime": "2026-10-12T12:30:00-03:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45624",
+          "home": "Rangers de Talca",
+          "away": "Unión San Felipe",
+          "datetime": "2026-10-12T15:00:00-03:00",
+          "status": 1,
+          "homeGoals": "4",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45625",
+          "home": "Deportes Iquique",
+          "away": "Unión Española",
+          "datetime": "2026-10-12T17:30:00-03:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "0"
+        }
+      ]
+    },
+    {
+      "title": "Fecha 28",
+      "matches": [
+        {
+          "id": "45635",
+          "home": "Santiago Wanderers",
+          "away": "Rangers de Talca",
+          "datetime": "2026-10-16T18:00:00-03:00",
+          "status": 1,
+          "homeGoals": "4",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45633",
+          "home": "Magallanes",
+          "away": "San Luis",
+          "datetime": "2026-10-17T12:30:00-03:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45634",
+          "home": "Cobreloa",
+          "away": "Deportes Recoleta",
+          "datetime": "2026-10-17T15:00:00-03:00",
+          "status": 1,
+          "homeGoals": "6",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45629",
+          "home": "Curicó Unido",
+          "away": "Deportes Iquique",
+          "datetime": "2026-10-18T12:30:00-03:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "2"
+        },
+        {
+          "id": "45636",
+          "home": "Unión San Felipe",
+          "away": "Deportes Temuco",
+          "datetime": "2026-10-18T12:30:00-03:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "2"
+        },
+        {
+          "id": "45637",
+          "home": "San Marcos de Arica",
+          "away": "Deportes Puerto Montt",
+          "datetime": "2026-10-18T15:00:00-03:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45631",
+          "home": "Club Deportes Santa Cruz",
+          "away": "Deportes Antofagasta",
+          "datetime": "2026-10-18T17:00:00-03:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45632",
+          "home": "Unión Española",
+          "away": "Deportes Copiapó",
+          "datetime": "2026-10-19T19:00:00-03:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "0"
+        }
+      ]
+    },
+    {
+      "title": "Fecha 29",
+      "matches": [
+        {
+          "id": "45643",
+          "home": "Deportes Iquique",
+          "away": "Magallanes",
+          "datetime": "2026-10-23T20:00:00-03:00",
+          "status": 1,
+          "homeGoals": "4",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45639",
+          "home": "Rangers de Talca",
+          "away": "Cobreloa",
+          "datetime": "2026-10-24T17:30:00-03:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45640",
+          "home": "Unión Española",
+          "away": "Santiago Wanderers",
+          "datetime": "2026-10-24T17:30:00-03:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "2"
+        },
+        {
+          "id": "45641",
+          "home": "Deportes Puerto Montt",
+          "away": "Unión San Felipe",
+          "datetime": "2026-10-24T17:30:00-03:00",
+          "status": 1,
+          "homeGoals": "3",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45642",
+          "home": "San Luis",
+          "away": "Deportes Recoleta",
+          "datetime": "2026-10-24T17:30:00-03:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45644",
+          "home": "Deportes Copiapó",
+          "away": "Club Deportes Santa Cruz",
+          "datetime": "2026-10-24T17:30:00-03:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45638",
+          "home": "Deportes Temuco",
+          "away": "San Marcos de Arica",
+          "datetime": "2026-10-25T15:00:00-03:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "2"
+        },
+        {
+          "id": "45646",
+          "home": "Deportes Antofagasta",
+          "away": "Curicó Unido",
+          "datetime": "2026-10-25T17:30:00-03:00",
+          "status": 1,
+          "homeGoals": "4",
+          "awayGoals": "0"
+        }
+      ]
+    },
+    {
+      "title": "Fecha 30",
+      "matches": [
+        {
+          "id": "45653",
+          "home": "Curicó Unido",
+          "away": "Deportes Temuco",
+          "datetime": "2025-10-30T21:15:00-03:00",
+          "status": 1,
+          "homeGoals": "4",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45649",
+          "home": "Santiago Wanderers",
+          "away": "Deportes Copiapó",
+          "datetime": "2026-11-15T12:00:00-03:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45648",
+          "home": "Magallanes",
+          "away": "Deportes Antofagasta",
+          "datetime": "2026-11-15T18:00:00-03:00",
+          "status": 1,
+          "homeGoals": "2",
+          "awayGoals": "3"
+        },
+        {
+          "id": "45650",
+          "home": "San Marcos de Arica",
+          "away": "San Luis",
+          "datetime": "2026-11-15T18:00:00-03:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "1"
+        },
+        {
+          "id": "45651",
+          "home": "Unión San Felipe",
+          "away": "Unión Española",
+          "datetime": "2026-11-15T18:00:00-03:00",
+          "status": 1,
+          "homeGoals": "3",
+          "awayGoals": "4"
+        },
+        {
+          "id": "45652",
+          "home": "Club Deportes Santa Cruz",
+          "away": "Rangers de Talca",
+          "datetime": "2026-11-15T18:00:00-03:00",
+          "status": 1,
+          "homeGoals": "0",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45654",
+          "home": "Cobreloa",
+          "away": "Deportes Puerto Montt",
+          "datetime": "2026-11-15T18:00:00-03:00",
+          "status": 1,
+          "homeGoals": "3",
+          "awayGoals": "0"
+        },
+        {
+          "id": "45647",
+          "home": "Deportes Recoleta",
+          "away": "Deportes Iquique",
+          "datetime": "2026-11-15T20:30:00-03:00",
+          "status": 1,
+          "homeGoals": "1",
+          "awayGoals": "1"
+        }
+      ]
+    }
   ]
 }

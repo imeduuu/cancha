@@ -163,7 +163,8 @@ export function getMatchRegulationWarnings(
     warnings.push("El resultado registra prórroga, aunque el reglamento configurado no la permite.");
   }
   if ((fixture.result?.penalties || fixture.knockoutResolution === "penalties"
-    || fixture.knockoutResolution === "extra-time-then-penalties")
+    || fixture.knockoutResolution === "extra-time-then-penalties"
+    || fixture.knockoutResolution === "aggregate-then-extra-time-then-penalties")
     && timing?.penaltyShootoutAllowed === false) {
     warnings.push("El partido registra una definición por penales, aunque el reglamento configurado no la permite.");
   }

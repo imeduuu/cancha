@@ -55,13 +55,24 @@ La Primera B importó **246 partidos**: 240 de `Fixture` y seis de `Liguilla Asc
 | `63079` Deportes Copiapó ? Deportes Antofagasta | `63082` Deportes Antofagasta ? Deportes Copiapó | 21 y 27 de noviembre |
 | `63080` San Marcos de Arica ? Magallanes | `63081` Magallanes ? San Marcos de Arica | 22 y 28 de noviembre |
 
-El adaptador toma los contenedores como llaves de la etapa explícita, exige dos partidos con equipos recíprocos y fechas/horas válidas, y ordena cada ida/vuelta por el inicio publicado. La importación comprueba los 246 partidos sin cambiar los seis IDs oficiales. `advanceChileanAscensoPlayoff` conserva esas llaves, calcula sus ganadores y genera las semifinales y la final según las bases de 2026. Si los puntos del primer lugar están empatados, crea «Definición del título» solo cuando ANFP no la publica; el ganador es campeón y el perdedor entra a semifinales. La final se juega a ida y vuelta y permite prórroga y penales.
+El adaptador toma los contenedores como llaves de la etapa explícita, exige dos partidos con equipos recíprocos y fechas/horas válidas, y ordena cada ida/vuelta por el inicio publicado. La importación comprueba los 246 partidos sin cambiar los seis IDs oficiales. `advanceChileanAscensoPlayoff` conserva esas llaves, calcula sus ganadores y genera las semifinales y la final según las bases de 2026. Si los puntos del primer lugar están empatados, crea «Definición del título» solo cuando ANFP no la publica; el ganador es campeón y el perdedor entra a semifinales. La final se juega a ida y vuelta y, si el global queda igualado, se decide con prórroga y penales (art. 85 e), resolución `aggregate-then-extra-time-then-penalties`).
 
 En ambos modos, las otras fuentes chilenas también importaron sin cambios: Liga de Primera (240), Segunda División (42 en cada zona), Copa Chile (120) y Copa de la Liga (53). No se observó HTTP 403/429/5xx en estas pasadas; el nuevo reintento de una vez ante esos estados del origen está implementado y probado en `@cancha/official-source-proxy`.
 
 El `npm run verify:live` completo todavia devuelve codigo 1 por validaciones independientes en Primera Nacional y Serie B, y por los 404 de mantenimiento de ANFA Tercera A/B Norte/Sur. El subconjunto ANFP descrito arriba pasa en directo y por proxy.
 
-La muestra mínima reproducible está en [`apps/web/src/test-utils/fixtures/live/primera-b-liguilla-2026.json`](../apps/web/src/test-utils/fixtures/live/primera-b-liguilla-2026.json); no se guarda el HTML completo de 1,4 MB.
+La muestra reproducible está en [`apps/web/src/test-utils/fixtures/live/primera-b-liguilla-2026.json`](../apps/web/src/test-utils/fixtures/live/primera-b-liguilla-2026.json); no se guarda el HTML completo de 1,4 MB.
+
+### Revisión del 1 de diciembre de 2026: semifinales publicadas
+
+Con los cuartos ya jugados, la página agregó bajo `Liguilla Ascenso` un título de ronda «Semifinales» seguido de **dos contenedores vacíos**, e imprimió los cuatro partidos de semifinales al comienzo del contenedor de `Fixture`, antes de «Fecha 1». La importación fallaba («La llave 4 de la Liguilla Ascenso debe publicar sus dos partidos»). El adaptador ahora reconoce las rondas con título dentro de la Liguilla y asigna los partidos sueltos previos a «Fecha 1» a las llaves vacías anunciadas, exigiendo que se emparejen como ida y vuelta recíprocas y que llenen exactamente esas llaves; si no, rechaza la importación completa.
+
+| Ida | Vuelta | Fecha publicada |
+| --- | --- | --- |
+| `63282` Deportes Recoleta – San Luis | `63284` San Luis – Deportes Recoleta | 2 y 6 de diciembre |
+| `63283` San Marcos de Arica – Deportes Antofagasta | `63285` Deportes Antofagasta – San Marcos de Arica | 2 y 6 de diciembre |
+
+Cobreloa y San Luis terminaron con 57 puntos, pero la página **no publica la definición del título** (entre ellos solo aparecen las fechas 9 y 24). El núcleo programa la definición pendiente y, mientras no tenga resultado, conserva la semifinal publicada contra el ganador peor ubicado de cuartos. Los cruces publicados coinciden con el art. 85 d) de las bases: el 2.º enfrenta al clasificado peor ubicado (Recoleta, 7.º), que es local en la ida. La muestra se volvió a capturar con `node scripts/capture-live-import-samples.mjs primera-b` (sólo campeonatochileno.cl) e incluye ahora la fase regular, las rondas posteriores y los partidos sueltos.
 
 ## Resultado por competición
 

@@ -197,11 +197,13 @@ function parseGroupMatchdays(
   group: Element,
   phaseName?: string,
   groupName?: string,
+  skipped: ReadonlySet<Element> = new Set(),
 ): OfficialMatchday[] {
   const matchdays: OfficialMatchday[] = [];
   let currentMatchday: { number: number; matches: OfficialMatch[] } | undefined;
 
   for (const child of Array.from(group.children)) {
+    if (skipped.has(child)) continue;
     const title = child.querySelector(".competition__round-title")?.textContent?.trim();
     if (title) {
       if (currentMatchday) {
@@ -398,74 +400,148 @@ function parseCompetitionGroups(document: Document): OfficialMatchday[] {
   return parseGroupMatchdays(groups[0]);
 }
 
-function parsePrimeraBLiguilla(section: Element, phaseName: string): OfficialMatchday[] {
-  const firstLeg: OfficialMatch[] = [];
-  const returnLeg: OfficialMatch[] = [];
-  const ties = Array.from(function* () {
-    for (
-      let sibling = section.nextElementSibling;
-      sibling && !sibling.querySelector(".competition__stage-title");
-      sibling = sibling.nextElementSibling
-    ) {
-      if (sibling.matches(".competition__group-wrapper")) yield sibling;
-    }
-  }());
+interface LiguillaRound {
+  readonly phaseName: string;
+  /** Published game cards per tie, in publication order. */
+  readonly ties: Element[][];
+  /** Tie wrappers the source left empty (their games are published elsewhere on the page). */
+  pendingTies: number;
+}
 
-  if (ties.length === 0) {
+function liguillaRoundName(stageName: string, title: string): string {
+  const normalized = normalizeTeamName(title);
+  if (normalized === "semifinal" || normalized === "semifinales") return `${stageName} · Semifinales`;
+  if (normalized === "final") return `${stageName} · Final`;
+  throw new Error(`La Liguilla Ascenso publicó una ronda desconocida ("${title}").`);
+}
+
+function readPrimeraBLiguilla(section: Element, stageName: string): LiguillaRound[] {
+  const quarterfinals: LiguillaRound = { phaseName: stageName, ties: [], pendingTies: 0 };
+  const rounds: LiguillaRound[] = [quarterfinals];
+  let current = quarterfinals;
+  for (
+    let sibling = section.nextElementSibling;
+    sibling && !sibling.querySelector(".competition__stage-title");
+    sibling = sibling.nextElementSibling
+  ) {
+    const roundTitle = sibling.matches(".competition__group-wrapper")
+      ? undefined
+      : sibling.querySelector(".competition__round-title")?.textContent?.trim();
+    if (roundTitle) {
+      current = { phaseName: liguillaRoundName(stageName, roundTitle), ties: [], pendingTies: 0 };
+      rounds.push(current);
+      continue;
+    }
+    if (!sibling.matches(".competition__group-wrapper")) continue;
+    const games = Array.from(sibling.querySelectorAll(":scope > .anwp-fl-game"));
+    if (games.length === 0 && current !== quarterfinals) {
+      current.pendingTies += 1;
+    } else {
+      current.ties.push(games);
+    }
+  }
+  if (quarterfinals.ties.length === 0) {
     throw new Error("La fuente oficial anunció la Liguilla Ascenso, pero no publicó sus llaves.");
   }
+  return rounds;
+}
 
-  for (const [index, tie] of ties.entries()) {
-    const elements = Array.from(tie.querySelectorAll(":scope > .anwp-fl-game"));
-    if (elements.length !== 2) {
-      throw new Error(`La llave ${index + 1} de la Liguilla Ascenso debe publicar sus dos partidos.`);
-    }
-    const dateTimes = elements.map((element) => element.getAttribute("data-fl-game-datetime") ?? "");
-    const instant = (value: string): number => {
-      if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/.test(value)) {
-        throw new Error(`La llave ${index + 1} de la Liguilla Ascenso tiene una fecha u hora inválida.`);
-      }
-      const parsed = Date.parse(value);
-      const datePart = value.slice(0, 10);
-      const calendarDate = new Date(`${datePart}T00:00:00.000Z`);
-      if (
-        !Number.isFinite(parsed)
-        || Number.isNaN(calendarDate.getTime())
-        || calendarDate.toISOString().slice(0, 10) !== datePart
-      ) {
-        throw new Error(`La llave ${index + 1} de la Liguilla Ascenso tiene una fecha u hora inválida.`);
-      }
-      return parsed;
-    };
-    const times = dateTimes.map(instant);
-    if (times[0] === times[1]) {
-      throw new Error(`La llave ${index + 1} de la Liguilla Ascenso no permite identificar ida y vuelta.`);
-    }
-    // Sort the original match nodes by their published kick-off, keeping each card's data together.
-    const orderedMatches = elements
-      .map((element, elementIndex) => ({ match: parseMatch(element), time: times[elementIndex] }))
-      .sort((left, right) => left.time - right.time);
-    const [first, second] = orderedMatches.map(({ match }) => match);
-    const sameTie = normalizeTeamName(first.homeTeamName) === normalizeTeamName(second.awayTeamName)
-      && normalizeTeamName(first.awayTeamName) === normalizeTeamName(second.homeTeamName);
-    if (!sameTie) {
-      throw new Error(`Los dos partidos publicados en la llave ${index + 1} de la Liguilla Ascenso no son recíprocos.`);
-    }
-    firstLeg.push(first);
-    returnLeg.push(second);
+function parseLiguillaTie(elements: readonly Element[], label: string): readonly [OfficialMatch, OfficialMatch] {
+  if (elements.length !== 2) {
+    throw new Error(`${label} debe publicar sus dos partidos.`);
   }
+  const dateTimes = elements.map((element) => element.getAttribute("data-fl-game-datetime") ?? "");
+  const instant = (value: string): number => {
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/.test(value)) {
+      throw new Error(`${label} tiene una fecha u hora inválida.`);
+    }
+    const parsed = Date.parse(value);
+    const datePart = value.slice(0, 10);
+    const calendarDate = new Date(`${datePart}T00:00:00.000Z`);
+    if (
+      !Number.isFinite(parsed)
+      || Number.isNaN(calendarDate.getTime())
+      || calendarDate.toISOString().slice(0, 10) !== datePart
+    ) {
+      throw new Error(`${label} tiene una fecha u hora inválida.`);
+    }
+    return parsed;
+  };
+  const times = dateTimes.map(instant);
+  if (times[0] === times[1]) {
+    throw new Error(`${label} no permite identificar ida y vuelta.`);
+  }
+  // Sort the original match nodes by their published kick-off, keeping each card's data together.
+  const [firstElement, secondElement] = elements
+    .map((element, elementIndex) => ({ element, time: times[elementIndex] }))
+    .sort((left, right) => left.time - right.time)
+    .map(({ element }) => element);
+  const first = parseMatch(firstElement);
+  // A published shoot-out in the return leg settles the tie on aggregate, not that match alone.
+  const second = parseMatch(secondElement, undefined, "aggregate-then-penalties");
+  const sameTie = normalizeTeamName(first.homeTeamName) === normalizeTeamName(second.awayTeamName)
+    && normalizeTeamName(first.awayTeamName) === normalizeTeamName(second.homeTeamName);
+  if (!sameTie) {
+    throw new Error(`Los dos partidos publicados en ${label.replace(/^La /, "la ")} no son recíprocos.`);
+  }
+  return [first, second];
+}
 
-  return [
-    { number: 1, phaseName, matches: firstLeg },
-    { number: 2, phaseName, matches: returnLeg },
-  ];
+/** Pairs loose game cards (home/away reversed) into ties, in publication order. */
+function pairLooseLiguillaGames(games: readonly Element[]): Element[][] {
+  const names = (game: Element) => [
+    normalizeTeamName(requiredText(game, ".match-slim__team-home-title", "el equipo local")),
+    normalizeTeamName(requiredText(game, ".match-slim__team-away-title", "el equipo visitante")),
+  ] as const;
+  const remaining = [...games];
+  const ties: Element[][] = [];
+  while (remaining.length > 0) {
+    const game = remaining.shift()!;
+    const [home, away] = names(game);
+    const partnerIndex = remaining.findIndex((candidate) => {
+      const [candidateHome, candidateAway] = names(candidate);
+      return candidateHome === away && candidateAway === home;
+    });
+    if (partnerIndex < 0) {
+      throw new Error("La fuente oficial publicó un partido de la Liguilla Ascenso sin su partido recíproco.");
+    }
+    ties.push([game, remaining.splice(partnerIndex, 1)[0]]);
+  }
+  return ties;
+}
+
+function liguillaMatchdays(rounds: readonly LiguillaRound[]): OfficialMatchday[] {
+  return rounds.flatMap((round) => {
+    if (round.ties.length === 0) return [];
+    const parsed = round.ties.map((tie, index) => parseLiguillaTie(
+      tie,
+      round.phaseName === "Liguilla Ascenso"
+        ? `La llave ${index + 1} de la Liguilla Ascenso`
+        : `La llave ${index + 1} de ${round.phaseName}`,
+    ));
+    return [
+      { number: 1, phaseName: round.phaseName, matches: parsed.map(([first]) => first) },
+      { number: 2, phaseName: round.phaseName, matches: parsed.map(([, second]) => second) },
+    ];
+  });
+}
+
+/** Game cards placed before the first matchday title of a calendar wrapper. */
+function leadingGames(group: Element): Element[] {
+  const games: Element[] = [];
+  for (const child of Array.from(group.children)) {
+    if (child.querySelector(".competition__round-title")) break;
+    if (child.matches(".anwp-fl-game")) games.push(child);
+  }
+  return games;
 }
 
 function parsePrimeraBMatchdays(document: Document): OfficialMatchday[] {
   const headings = Array.from(document.querySelectorAll(".competition__stage-title"));
   if (headings.length === 0) return parseCompetitionGroups(document);
 
-  return headings.flatMap((heading) => {
+  const liguillaRounds: LiguillaRound[] = [];
+  const parsed = headings.map((heading): OfficialMatchday[] | "liguilla" => {
     const headingName = heading.textContent?.trim();
     const normalizedHeading = normalizeTeamName(headingName ?? "");
     const isTitleDefinition = normalizedHeading.includes("definicion")
@@ -479,11 +555,28 @@ function parsePrimeraBMatchdays(document: Document): OfficialMatchday[] {
       throw new Error("La fuente oficial contiene una etapa sin calendario identificable.");
     }
     if (normalizeTeamName(phaseName) === "liguilla ascenso") {
-      return parsePrimeraBLiguilla(section, phaseName);
+      liguillaRounds.push(...readPrimeraBLiguilla(section, phaseName));
+      return "liguilla";
+    }
+    // The source leaves the later Liguilla wrappers empty and prints those games at the top of
+    // the calendar, before "Fecha 1": they are assigned to the pending ties (and must fill them).
+    const pendingTies = liguillaRounds.reduce((total, round) => total + round.pendingTies, 0);
+    const looseGames = pendingTies > 0 && normalizeTeamName(phaseName) === "fixture" ? leadingGames(group) : [];
+    if (looseGames.length > 0) {
+      const looseTies = pairLooseLiguillaGames(looseGames);
+      if (looseTies.length !== pendingTies) {
+        throw new Error("Los partidos sueltos de la Liguilla Ascenso no coinciden con las llaves anunciadas.");
+      }
+      for (const round of liguillaRounds) {
+        round.ties.push(...looseTies.splice(0, round.pendingTies));
+        round.pendingTies = 0;
+      }
     }
     const matchdays = parseGroupMatchdays(
       group,
       normalizeTeamName(phaseName) === "fixture" ? undefined : phaseName,
+      undefined,
+      new Set(looseGames),
     );
     if (matchdays.length === 0) {
       throw new Error(`La etapa oficial "${phaseName}" no contiene fechas.`);
@@ -495,6 +588,7 @@ function parsePrimeraBMatchdays(document: Document): OfficialMatchday[] {
       }))
       : matchdays;
   });
+  return parsed.flatMap((entry) => entry === "liguilla" ? liguillaMatchdays(liguillaRounds) : entry);
 }
 
 function validateMatchdays(matchdays: readonly OfficialMatchday[]): void {
@@ -667,7 +761,12 @@ export class AnfpOfficialLeagueSource implements OfficialLeagueSource {
         }
         : league === "primera-b"
           ? {
-            knockoutStages: [{ name: "Liguilla Ascenso", legs: 2 as const, advanceWinners: false }],
+            // Most specific first: the importer picks the first stage whose name prefixes the phase.
+            knockoutStages: [
+              { name: "Liguilla Ascenso · Semifinales", legs: 2 as const, advanceWinners: false },
+              { name: "Liguilla Ascenso · Final", legs: 2 as const, advanceWinners: false },
+              { name: "Liguilla Ascenso", legs: 2 as const, advanceWinners: false },
+            ],
           }
         : league === "copa-chile"
         ? {

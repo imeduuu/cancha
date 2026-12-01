@@ -1,5 +1,14 @@
 # Changelog
 
+## [Sin publicar]
+
+### Primera B 2026: Liguilla completa hasta el ascenso
+
+- La final de la Liguilla de Ascenso se decide como dicen las bases de Primera B 2026 (art. 85 e): global, prórroga y, si persiste el empate, penales. Antes, «simular todo» podía terminar sin club ascendido o con penales que no correspondían. Nueva resolución de vuelta `aggregate-then-extra-time-then-penalties`: es un valor más de un campo opcional que ya existía en el respaldo JSON v7.
+- Una final guardada con la regla anterior se sigue abriendo en el navegador, en la cuenta y desde un respaldo: conserva su marcador, queda sin ganador y se puede volver a simular.
+- La importación de Primera B volvió a funcionar con las semifinales publicadas por Campeonato Chileno, y conserva sus partidos oficiales mientras falta registrar la definición del título, que la fuente no publica.
+- La definición del título publicada se reconoce sin importar qué club figure como local.
+
 ## [1.1.0] - 2026-11-30
 
 Versión de experiencia de usuario. Las reglas deportivas, el formato de los respaldos (JSON v7), los datos guardados en el navegador y la cuenta no cambian: se puede actualizar sin migrar nada.

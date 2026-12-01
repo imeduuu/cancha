@@ -76,6 +76,24 @@ export function simulateFixtures(
         ) {
           result = { ...result, penalties: simulatePenaltyShootout(random) };
         }
+      } else if (fixture.knockoutResolution === "aggregate-then-extra-time-then-penalties") {
+        const aggregateScore = getAggregateScoreBeforeFixture(
+          tournament.matchdays,
+          matchday,
+          fixture,
+          resultsByFixtureId,
+        );
+        if (
+          aggregateScore
+          && aggregateScore.homeGoals + result.homeGoals
+            === aggregateScore.awayGoals + result.awayGoals
+        ) {
+          const extraTime = simulateExtraTimeResult(random);
+          result = { ...result, extraTime };
+          if (extraTime.homeGoals === extraTime.awayGoals) {
+            result = { ...result, penalties: simulatePenaltyShootout(random) };
+          }
+        }
       } else if (fixture.knockoutResolution && result.homeGoals === result.awayGoals) {
         if (fixture.knockoutResolution === "extra-time-then-penalties") {
           const extraTime = simulateExtraTimeResult(random);

@@ -222,7 +222,8 @@ function isFixture(value: unknown): value is Fixture {
     && (value.knockoutResolution === undefined
       || value.knockoutResolution === "penalties"
       || value.knockoutResolution === "extra-time-then-penalties"
-      || value.knockoutResolution === "aggregate-then-penalties")
+      || value.knockoutResolution === "aggregate-then-penalties"
+      || value.knockoutResolution === "aggregate-then-extra-time-then-penalties")
     && (value.goalScorers === undefined
       || (Array.isArray(value.goalScorers) && value.goalScorers.every(isValidGoalScorer)))
     && (value.lineups === undefined || isMatchLineups(value.lineups))

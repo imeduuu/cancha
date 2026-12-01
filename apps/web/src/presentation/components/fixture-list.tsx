@@ -436,10 +436,16 @@ function FixtureRow({
     && parsedAwayGoals !== undefined
     && aggregateScore.homeGoals + parsedHomeGoals
       === aggregateScore.awayGoals + parsedAwayGoals;
-  const showExtraTime = resolution === "extra-time-then-penalties" && tiedAfterRegulation;
+  const tiedOnAggregateAfterExtraTime = tiedOnAggregate
+    && parsedExtraTimeHomeGoals !== undefined
+    && parsedExtraTimeAwayGoals !== undefined
+    && parsedExtraTimeHomeGoals === parsedExtraTimeAwayGoals;
+  const showExtraTime = (resolution === "extra-time-then-penalties" && tiedAfterRegulation)
+    || (resolution === "aggregate-then-extra-time-then-penalties" && tiedOnAggregate);
   const showPenalties = (resolution === "penalties" && tiedAfterRegulation)
     || (resolution === "extra-time-then-penalties" && tiedAfterExtraTime)
-    || (resolution === "aggregate-then-penalties" && tiedOnAggregate);
+    || (resolution === "aggregate-then-penalties" && tiedOnAggregate)
+    || (resolution === "aggregate-then-extra-time-then-penalties" && tiedOnAggregateAfterExtraTime);
 
   async function saveResult() { try {
     if (parsedHomeGoals === undefined || parsedAwayGoals === undefined) {
@@ -764,10 +770,11 @@ function FixtureRow({
             : ""}
         </p>
       )}
-      {result && fixture.knockoutResolution === "aggregate-then-penalties" && aggregateScore && (
+      {result && (fixture.knockoutResolution === "aggregate-then-penalties"
+        || fixture.knockoutResolution === "aggregate-then-extra-time-then-penalties") && aggregateScore && (
         <p className="fixture-decision-summary">
-          Marcador global: {aggregateScore.homeGoals + result.homeGoals}–
-          {aggregateScore.awayGoals + result.awayGoals}
+          Marcador global: {aggregateScore.homeGoals + result.homeGoals + (result.extraTime?.homeGoals ?? 0)}–
+          {aggregateScore.awayGoals + result.awayGoals + (result.extraTime?.awayGoals ?? 0)}
         </p>
       )}
       <div className="operational-state-editor">
@@ -822,9 +829,11 @@ function FixtureRow({
             <option value="penalties">Penales directos</option>
             <option value="extra-time-then-penalties">Prórroga y, si persiste, penales</option>
             <option value="aggregate-then-penalties">Marcador global y, si empatan, penales</option>
+            <option value="aggregate-then-extra-time-then-penalties">Marcador global, prórroga y, si persiste, penales</option>
           </select>
         </label>
-        {resolution === "aggregate-then-penalties" && !aggregateScore && (
+        {(resolution === "aggregate-then-penalties"
+          || resolution === "aggregate-then-extra-time-then-penalties") && !aggregateScore && (
           <span className="muted">
             Guarda primero el resultado de ida para calcular si el global requiere penales.
           </span>

@@ -12,7 +12,7 @@ export interface OfficialDecisionMatch {
   readonly date?: string;
   readonly venue?: string;
   readonly neutral: boolean;
-  readonly knockoutResolution?: Exclude<KnockoutResolution, "aggregate-then-penalties">;
+  readonly knockoutResolution?: Exclude<KnockoutResolution, "aggregate-then-penalties" | "aggregate-then-extra-time-then-penalties">;
   readonly result?: MatchResult;
   readonly resultSource?: OfficialReference;
 }

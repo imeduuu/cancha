@@ -142,7 +142,14 @@ function isStoredResult(value: unknown, resolution: unknown): boolean {
   if (value.extraTime) result = { ...result, extraTime: value.extraTime };
   if (value.penalties) result = { ...result, penalties: value.penalties };
   const checkedResolution = resolution === "penalties" || resolution === "extra-time-then-penalties"
-    || resolution === "aggregate-then-penalties" ? resolution : undefined;
+    || resolution === "aggregate-then-penalties" || resolution === "aggregate-then-extra-time-then-penalties"
+    ? resolution : undefined;
+  if (checkedResolution === "aggregate-then-extra-time-then-penalties") {
+    // Depende del global: la integridad del dominio lo comprueba con el resultado de ida.
+    return isValidMatchResult(result)
+      && (result.penalties === undefined
+        || result.penalties.homeGoals !== result.penalties.awayGoals);
+  }
   if (checkedResolution === "aggregate-then-penalties") {
     return isValidMatchResult(result)
       && result.extraTime === undefined
@@ -264,7 +271,8 @@ function isKnockoutResolution(value: unknown): boolean {
   return value === undefined
     || value === "penalties"
     || value === "extra-time-then-penalties"
-    || value === "aggregate-then-penalties";
+    || value === "aggregate-then-penalties"
+    || value === "aggregate-then-extra-time-then-penalties";
 }
 
 function isStoredLineup(value: unknown): boolean {

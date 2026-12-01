@@ -1,6 +1,16 @@
 import {JSDOM} from "jsdom";
 import {writeFile} from "node:fs/promises";
+// Uso: node scripts/capture-live-import-samples.mjs [anfa] [cbf] [espn] [primera-b]
+// Sin argumentos captura todas las muestras; con argumentos, sólo las fuentes indicadas.
 const base="src/test-utils/fixtures/live/";
+const only=new Set(process.argv.slice(2));
+const known=new Set(["anfa","cbf","espn","primera-b"]);
+for(const name of only)if(!known.has(name))throw new Error(`Fuente desconocida: ${name}`);
+const want=name=>only.size===0||only.has(name);
+function arrayAfter(body,index){const marker=body.lastIndexOf('"data":',index);const start=body.indexOf("[",marker);let depth=0,string=false,escaped=false;
+ for(let i=start;i<body.length;i++){const c=body[i];if(string){if(escaped)escaped=false;else if(c==="\\")escaped=true;else if(c==='"')string=false;}else if(c==='"')string=true;else if(c==="[")depth++;else if(c==="]"&&--depth===0)return JSON.parse(body.slice(start,i+1));}throw new Error("Lista CBF incompleta");}
+
+if(want("anfa")){
 const anfaUrl="https://anfaterceradivision.cl/assets/php/calendario_ta.php?j=26";
 const anfaResponse=await fetch(anfaUrl,{signal:AbortSignal.timeout(25000)});
 if(!anfaResponse.ok)throw new Error(`ANFA HTTP ${anfaResponse.status}`);
@@ -11,29 +21,6 @@ const cells=[...row.querySelectorAll(":scope > td")];
 const sample={sourceUrl:anfaUrl,capturedAt:new Date().toISOString(),round:Number(cells[0].textContent.trim()),
  home:cells[1].querySelector(".team-cell strong").textContent.trim(),score:cells[2].querySelector(".resultado-box").textContent.trim(),away:cells[3].querySelector(".team-cell strong").textContent.trim()};
 await writeFile(base+"anfa-pending.json",JSON.stringify(sample,null,2)+"\n");dom.window.close();
-function arrayAfter(body,index){const marker=body.lastIndexOf('"data":',index);const start=body.indexOf("[",marker);let depth=0,string=false,escaped=false;
- for(let i=start;i<body.length;i++){const c=body[i];if(string){if(escaped)escaped=false;else if(c==="\\")escaped=true;else if(c==='"')string=false;}else if(c==='"')string=true;else if(c==="[")depth++;else if(c==="]"&&--depth===0)return JSON.parse(body.slice(start,i+1));}throw new Error("Lista CBF incompleta");}
-const samples=[];
-for(const id of ["1996","1997"]){const url=`https://www.cbf.com.br/futebol-brasileiro/tabelas/copa-do-brasil/masculino/2026/${id}`;
- const response=await fetch(url,{headers:{RSC:"1"},signal:AbortSignal.timeout(25000)});if(!response.ok)throw new Error(`CBF HTTP ${response.status}`);
- const body=await response.text();const records=arrayAfter(body,body.indexOf('"id_jogo"'));
- const cleanTeam=team=>({id:team.id,nome:team.nome,gols:team.gols,panaltis:team.panaltis});
- const matches=records.filter(m=>m.mandante?.nome?.startsWith("Oper")||m.visitante?.nome?.startsWith("Oper"))
-  .map(m=>({id_jogo:m.id_jogo,rodada:m.rodada,mandante:cleanTeam(m.mandante),visitante:cleanTeam(m.visitante)}));
- samples.push({sourceUrl:url,phaseId:id,matches});
-}
-await writeFile(base+"cbf-homonyms.json",JSON.stringify({capturedAt:new Date().toISOString(),samples},null,2)+"\n");
-console.log(JSON.stringify({anfa:sample,cbf:samples}));
-
-const aggregateUrl="https://www.cbf.com.br/futebol-brasileiro/tabelas/copa-do-brasil/masculino/2026/1999";
-const aggregateResponse=await fetch(aggregateUrl,{headers:{RSC:"1"},signal:AbortSignal.timeout(25000)});
-if(!aggregateResponse.ok)throw new Error(`CBF HTTP ${aggregateResponse.status}`);
-const aggregateBody=await aggregateResponse.text();const aggregateGames=arrayAfter(aggregateBody,aggregateBody.indexOf('"id_jogo"'));
-const second=aggregateGames.find(m=>Number(m.rodada)===2&&Number(m.mandante.gols)!==Number(m.visitante.gols)&&(Number(m.mandante.panaltis)>0||Number(m.visitante.panaltis)>0));
-if(!second)throw new Error("No se encontró una vuelta con penales por global");
-const first=aggregateGames.find(m=>Number(m.rodada)===1&&m.mandante.id===second.visitante.id&&m.visitante.id===second.mandante.id);
-const cleanMatch=m=>({id_jogo:m.id_jogo,rodada:m.rodada,mandante:{id:m.mandante.id,nome:m.mandante.nome,gols:m.mandante.gols,panaltis:m.mandante.panaltis},visitante:{id:m.visitante.id,nome:m.visitante.nome,gols:m.visitante.gols,panaltis:m.visitante.panaltis}});
-await writeFile(base+"cbf-aggregate-penalties.json",JSON.stringify({sourceUrl:aggregateUrl,capturedAt:new Date().toISOString(),matches:[first,second].map(cleanMatch)},null,2)+"\n");
 const repeated=[];
 for(const round of [10,23]){
  const url=`https://anfaterceradivision.cl/assets/php/calendario_ta.php?j=${round}`;
@@ -46,8 +33,33 @@ for(const round of [10,23]){
  repeated.push({sourceUrl:url,round,home:cells[1].querySelector(".team-cell strong").textContent.trim(),score:cells[2].querySelector(".resultado-box").textContent.trim(),away:cells[3].querySelector(".team-cell strong").textContent.trim()});page.window.close();
 }
 await writeFile(base+"anfa-repeated-home.json",JSON.stringify({capturedAt:new Date().toISOString(),matches:repeated},null,2)+"\n");
-console.log(JSON.stringify({aggregate:[first,second].map(cleanMatch),repeated}));
+console.log(JSON.stringify({anfa:sample,repeated}));
+}
 
+if(want("cbf")){
+const samples=[];
+for(const id of ["1996","1997"]){const url=`https://www.cbf.com.br/futebol-brasileiro/tabelas/copa-do-brasil/masculino/2026/${id}`;
+ const response=await fetch(url,{headers:{RSC:"1"},signal:AbortSignal.timeout(25000)});if(!response.ok)throw new Error(`CBF HTTP ${response.status}`);
+ const body=await response.text();const records=arrayAfter(body,body.indexOf('"id_jogo"'));
+ const cleanTeam=team=>({id:team.id,nome:team.nome,gols:team.gols,panaltis:team.panaltis});
+ const matches=records.filter(m=>m.mandante?.nome?.startsWith("Oper")||m.visitante?.nome?.startsWith("Oper"))
+  .map(m=>({id_jogo:m.id_jogo,rodada:m.rodada,mandante:cleanTeam(m.mandante),visitante:cleanTeam(m.visitante)}));
+ samples.push({sourceUrl:url,phaseId:id,matches});
+}
+await writeFile(base+"cbf-homonyms.json",JSON.stringify({capturedAt:new Date().toISOString(),samples},null,2)+"\n");
+const aggregateUrl="https://www.cbf.com.br/futebol-brasileiro/tabelas/copa-do-brasil/masculino/2026/1999";
+const aggregateResponse=await fetch(aggregateUrl,{headers:{RSC:"1"},signal:AbortSignal.timeout(25000)});
+if(!aggregateResponse.ok)throw new Error(`CBF HTTP ${aggregateResponse.status}`);
+const aggregateBody=await aggregateResponse.text();const aggregateGames=arrayAfter(aggregateBody,aggregateBody.indexOf('"id_jogo"'));
+const second=aggregateGames.find(m=>Number(m.rodada)===2&&Number(m.mandante.gols)!==Number(m.visitante.gols)&&(Number(m.mandante.panaltis)>0||Number(m.visitante.panaltis)>0));
+if(!second)throw new Error("No se encontró una vuelta con penales por global");
+const first=aggregateGames.find(m=>Number(m.rodada)===1&&m.mandante.id===second.visitante.id&&m.visitante.id===second.mandante.id);
+const cleanMatch=m=>({id_jogo:m.id_jogo,rodada:m.rodada,mandante:{id:m.mandante.id,nome:m.mandante.nome,gols:m.mandante.gols,panaltis:m.mandante.panaltis},visitante:{id:m.visitante.id,nome:m.visitante.nome,gols:m.visitante.gols,panaltis:m.visitante.panaltis}});
+await writeFile(base+"cbf-aggregate-penalties.json",JSON.stringify({sourceUrl:aggregateUrl,capturedAt:new Date().toISOString(),matches:[first,second].map(cleanMatch)},null,2)+"\n");
+console.log(JSON.stringify({cbf:samples,aggregate:[first,second].map(cleanMatch)}));
+}
+
+if(want("espn")){
 const espnUrl="https://site.api.espn.com/apis/site/v2/sports/soccer/conmebol.sudamericana/scoreboard?dates=2026&limit=1000";
 const espnResponse=await fetch(espnUrl,{signal:AbortSignal.timeout(25000)});if(!espnResponse.ok)throw new Error(`ESPN HTTP ${espnResponse.status}`);
 const scoreboard=await espnResponse.json();
@@ -55,3 +67,43 @@ const selected=[scoreboard.events.find(e=>e.season?.slug==="group-stage"),scoreb
 const events=selected.map(e=>({id:e.id,date:e.date,season:e.season,competitions:e.competitions.slice(0,1).map(c=>({status:c.status,...(c.leg?{leg:c.leg}:{}),...(c.group?{group:c.group}:{}),competitors:c.competitors.map(t=>({homeAway:t.homeAway,team:{id:t.team.id,displayName:t.team.displayName},...(t.score!==undefined?{score:t.score}:{}),...(t.shootoutScore!==undefined?{shootoutScore:t.shootoutScore}:{})}))}))}));
 await writeFile(base+"espn-continental-schedule.json",JSON.stringify({sourceUrl:espnUrl,capturedAt:new Date().toISOString(),events},null,2)+"\n");
 console.log(JSON.stringify({continentalEvents:events.length}));
+}
+
+if(want("primera-b")){
+// Campeonato de Ascenso 2026 (campeonatochileno.cl): Liguilla, rondas posteriores y fase regular,
+// reducidas a identificador, clubes, fecha/hora, estado, marcador y penales publicados.
+const sourceUrl="https://www.campeonatochileno.cl/competition/campeonato-de-ascenso-caixun-2026/";
+const response=await fetch(sourceUrl,{signal:AbortSignal.timeout(25000)});if(!response.ok)throw new Error(`Campeonato Chileno HTTP ${response.status}`);
+const page=new JSDOM(await response.text());const document=page.window.document;
+const text=(element,selector)=>element.querySelector(selector)?.textContent?.trim()??"";
+const game=element=>{const special=text(element,".match-slim__bottom-special");return {id:element.getAttribute("data-anwp-match"),home:text(element,".match-slim__team-home-title"),away:text(element,".match-slim__team-away-title"),
+ datetime:element.getAttribute("data-fl-game-datetime"),status:element.classList.contains("game-status-1")?1:0,homeGoals:text(element,".anwp-fl-game__scores-home"),awayGoals:text(element,".anwp-fl-game__scores-away"),...(special?{special}:{})};};
+const headings=[...document.querySelectorAll(".competition__stage-title")];
+const liguillaHeading=headings.find(h=>h.textContent.trim()==="Liguilla Ascenso");
+const fixtureHeading=headings.find(h=>h.textContent.trim()==="Fixture");
+if(!liguillaHeading||!fixtureHeading)throw new Error("No se encontraron las etapas Liguilla Ascenso y Fixture");
+const ties=[];const laterRounds=[];
+for(let sibling=liguillaHeading.closest(".anwp-section").nextElementSibling;sibling&&!sibling.querySelector(".competition__stage-title");sibling=sibling.nextElementSibling){
+ const roundTitle=sibling.matches(".competition__group-wrapper")?undefined:text(sibling,".competition__round-title");
+ if(roundTitle){laterRounds.push({title:roundTitle,ties:[],emptyWrappers:0});continue;}
+ if(!sibling.matches(".competition__group-wrapper"))continue;
+ const games=[...sibling.querySelectorAll(":scope > .anwp-fl-game")].map(game);
+ const round=laterRounds.at(-1);
+ if(!round)ties.push(games);else if(games.length===0)round.emptyWrappers++;else round.ties.push(games);
+}
+if(ties.length===0)throw new Error("No se encontraron las llaves de la Liguilla Ascenso");
+const fixtureGroup=fixtureHeading.closest(".anwp-section").nextElementSibling;
+const looseGames=[];const regularSeason=[];
+for(const child of fixtureGroup.children){
+ const title=text(child,".competition__round-title");
+ if(title){regularSeason.push({title,matches:[]});continue;}
+ if(!child.matches(".anwp-fl-game"))continue;
+ (regularSeason.at(-1)?.matches??looseGames).push(game(child));
+}
+const deciderHeadings=headings.map(h=>h.textContent.trim()).filter(t=>/definici[oó]n/i.test(t));
+const sample={capturedAt:new Date().toISOString(),sourceUrl,stage:"Liguilla Ascenso",ties,laterRounds,looseGames,
+ titleDeciderPublished:deciderHeadings.length>0,regularSeason};
+await writeFile(base+"primera-b-liguilla-2026.json",JSON.stringify(sample,null,2)+"\n");page.window.close();
+console.log(JSON.stringify({ties:ties.length,laterRounds:laterRounds.map(r=>({title:r.title,ties:r.ties.length,emptyWrappers:r.emptyWrappers})),looseGames:looseGames.length,
+ titleDeciderPublished:sample.titleDeciderPublished,regularRounds:regularSeason.length,regularMatches:regularSeason.reduce((n,r)=>n+r.matches.length,0)}));
+}

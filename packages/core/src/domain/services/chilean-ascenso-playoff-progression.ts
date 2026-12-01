@@ -14,6 +14,8 @@ const REGULAR_PHASE = "Fase regular";
 const TITLE_PHASE = "Definición del título";
 const FORMAT_NOTE =
   "Liga de Ascenso 2026: partido único de definición del título si hay empate en el primer lugar; Liguilla oficial a ida y vuelta.";
+/** Bases Primera B 2026, art. 85 e): final igualada en el global ⇒ prórroga y, si persiste, penales. */
+const FINAL_RESOLUTION: KnockoutResolution = "aggregate-then-extra-time-then-penalties";
 
 interface Tie {
   readonly homeTeamId: string;
@@ -33,7 +35,7 @@ const stages: readonly StageSpec[] = [
   { name: "Semifinal", leg: 4, returnLeg: false, resolution: false },
   { name: "Semifinal", leg: 5, returnLeg: true, resolution: "aggregate-then-penalties" },
   { name: "Final", leg: 6, returnLeg: false, resolution: false },
-  { name: "Final", leg: 7, returnLeg: true, resolution: "extra-time-then-penalties" },
+  { name: "Final", leg: 7, returnLeg: true, resolution: FINAL_RESOLUTION },
 ];
 
 function isPlayoffMatchday(matchday: Matchday): boolean {
@@ -97,6 +99,22 @@ function hasCompleteRoundRobin(
     && matchdayNumbers.size === roundsPerLeg * legs;
 }
 
+/**
+ * Whether a matchday belongs to a Liguilla stage: either the canonical phase
+ * ("Liguilla de Ascenso · Semifinal · Ida") or the one published by the official
+ * source ("Liguilla Ascenso · Ida" for the quarterfinals, "Liguilla Ascenso · Semifinales · Ida").
+ */
+function isStagePhase(day: Matchday, stageName: string, returnLeg: boolean): boolean {
+  const name = normalizeTeamName(day.phaseName ?? "");
+  if (!name.endsWith(returnLeg ? "vuelta" : "ida")) return false;
+  const stageKey = normalizeTeamName(stageName);
+  if (stageKey === "cuartos de final" && name.startsWith("liguilla ascenso") && !name.includes("final")) {
+    return true;
+  }
+  return name.includes(stageKey) && !(stageKey === "final"
+    && (name.includes("semifinal") || name.includes("cuartos de final")));
+}
+
 function getTieWinner(
   tournament: Tournament,
   matchdays: readonly Matchday[],
@@ -104,17 +122,8 @@ function getTieWinner(
   expectedTie: Tie,
 ): string | undefined {
   // Fixture ids are prefixed by the tournament id: for 2026 that is exactly "anfp-liga-de-ascenso-2026", so they do not change.
-  const stageKey = normalizeTeamName(phaseName);
-  const stageMatches = (day: Matchday) => {
-    const name = normalizeTeamName(day.phaseName ?? "");
-    return (name.includes(stageKey) && !(stageKey === "final"
-      && (name.includes("semifinal") || name.includes("cuartos de final"))))
-      || (stageKey === "cuartos de final" && name.startsWith("liguilla ascenso"));
-  };
-  const firstMatchday = matchdays.find(day => stageMatches(day)
-    && normalizeTeamName(day.phaseName ?? "").endsWith("ida"));
-  const returnMatchday = matchdays.find(day => stageMatches(day)
-    && normalizeTeamName(day.phaseName ?? "").endsWith("vuelta"));
+  const firstMatchday = matchdays.find(day => isStagePhase(day, phaseName, false));
+  const returnMatchday = matchdays.find(day => isStagePhase(day, phaseName, true));
   const firstLeg = firstMatchday?.fixtures.find(fixture =>
     fixture.homeTeamId === expectedTie.homeTeamId && fixture.awayTeamId === expectedTie.awayTeamId);
   const returnLeg = returnMatchday?.fixtures.find(fixture =>
@@ -125,7 +134,13 @@ function getTieWinner(
     || !firstMatchday
     || !returnMatchday
     || !isValidFixtureResult(tournament, firstMatchday, firstLeg)
-    || !isValidFixtureResult(tournament, returnMatchday, returnLeg)
+    // The final is always judged by art. 85 e), also when it was saved with the former
+    // single-match rule: such a result stays loaded but leaves the final pending.
+    || !isValidFixtureResult(
+      tournament,
+      returnMatchday,
+      phaseName === "Final" ? { ...returnLeg, knockoutResolution: FINAL_RESOLUTION } : returnLeg,
+    )
     || firstLeg.homeTeamId !== expectedTie.homeTeamId
     || firstLeg.awayTeamId !== expectedTie.awayTeamId
     || returnLeg.homeTeamId !== expectedTie.awayTeamId
@@ -180,10 +195,7 @@ function reconcileStageMatchday(
 ): Matchday {
   const phaseName = `${PLAYOFF_PREFIX} · ${spec.name}${spec.returnLeg ? " · Vuelta" : " · Ida"}`;
   const previousFixtures = current.matchdays.find(({ phaseName: name }) => name === phaseName)?.fixtures
-    ?? (spec.name === "Cuartos de final"
-      ? current.matchdays.find(day => normalizeTeamName(day.phaseName ?? "").startsWith("liguilla ascenso")
-        && normalizeTeamName(day.phaseName ?? "").endsWith(spec.returnLeg ? "vuelta" : "ida"))?.fixtures
-      : undefined)
+    ?? current.matchdays.find(day => isStagePhase(day, spec.name, spec.returnLeg))?.fixtures
     ?? [];
   const fixtures: Fixture[] = [];
   const usedTeams = new Set<string>();
@@ -250,6 +262,26 @@ interface AscensoBracket {
   readonly finalWinner?: string;
 }
 
+/**
+ * Winner of the single title-decider (Bases Primera B 2026, art. 83 b–d) between the
+ * two first-placed clubs, in either home/away order; undefined while undecided.
+ */
+function getTitleDefinitionWinner(tournament: Tournament, first: string, second: string): string | undefined {
+  const definitionDay = tournament.matchdays.find(day =>
+    normalizeTeamName(day.phaseName ?? "") === normalizeTeamName(TITLE_PHASE));
+  const fixture = definitionDay?.fixtures[0];
+  const result = fixture?.result;
+  if (!definitionDay || !fixture || !result
+    || [fixture.homeTeamId, fixture.awayTeamId].sort().join("|") !== [first, second].sort().join("|")
+    || !isValidFixtureResult(tournament, definitionDay, fixture)) return undefined;
+  if (result.homeGoals !== result.awayGoals) {
+    return result.homeGoals > result.awayGoals ? fixture.homeTeamId : fixture.awayTeamId;
+  }
+  const penalties = result.penalties;
+  if (!penalties || penalties.homeGoals === penalties.awayGoals) return undefined;
+  return penalties.homeGoals > penalties.awayGoals ? fixture.homeTeamId : fixture.awayTeamId;
+}
+
 function computeBracket(tournament: Tournament): AscensoBracket | undefined {
   const regularMatchdays = tournament.matchdays.filter(isRegularMatchday);
   if (!hasCompleteRoundRobin(tournament, regularMatchdays)) return undefined;
@@ -257,18 +289,7 @@ function computeBracket(tournament: Tournament): AscensoBracket | undefined {
   if (standings.length < 8) return undefined;
   const seeds = standings.slice(0, 8).map(({ teamId }) => teamId);
   const tiedForFirst = standings.length > 1 && standings[0].points === standings[1].points;
-  const definition = tournament.matchdays
-    .filter(day => normalizeTeamName(day.phaseName ?? "") === normalizeTeamName(TITLE_PHASE))
-    .flatMap(day => day.fixtures)[0];
-  const titleWinner = tiedForFirst && definition?.result && definition.homeTeamId === seeds[0]
-    && definition.awayTeamId === seeds[1]
-    && isValidFixtureResult(tournament, tournament.matchdays.find(day => day.fixtures.includes(definition))!, definition)
-    ? definition.result.homeGoals === definition.result.awayGoals
-      ? definition.result.penalties && definition.result.penalties.homeGoals !== definition.result.penalties.awayGoals
-        ? definition.result.penalties.homeGoals > definition.result.penalties.awayGoals ? definition.homeTeamId : definition.awayTeamId
-        : undefined
-      : definition.result.homeGoals > definition.result.awayGoals ? definition.homeTeamId : definition.awayTeamId
-    : undefined;
+  const titleWinner = tiedForFirst ? getTitleDefinitionWinner(tournament, seeds[0], seeds[1]) : undefined;
   const quarterfinals: Tie[] = [
     { homeTeamId: seeds[7], awayTeamId: seeds[2] },
     { homeTeamId: seeds[6], awayTeamId: seeds[3] },
@@ -286,8 +307,20 @@ function computeBracket(tournament: Tournament): AscensoBracket | undefined {
   const otherWinners = lowestWinner
     ? availableWinners.filter(id => id !== lowestWinner)
     : [];
+  // While the title decider is pending, the direct seed is unknown here; a semifinal already
+  // published by the official source against the lowest winner is kept instead of discarded.
+  const publishedDirectSeed = tiedForFirst && !topSeed && lowestWinner
+    ? tournament.matchdays
+      .filter(day => isStagePhase(day, "Semifinal", false))
+      .flatMap(day => day.fixtures)
+      .filter(fixture => fixture.calendarProvenance === "official-import")
+      .map(fixture => fixture.homeTeamId === lowestWinner ? fixture.awayTeamId
+        : fixture.awayTeamId === lowestWinner ? fixture.homeTeamId : undefined)
+      .find(teamId => teamId === seeds[0] || teamId === seeds[1])
+    : undefined;
+  const directSeed = topSeed ?? publishedDirectSeed;
   const semifinalPairs: (readonly [string, string] | undefined)[] = [
-    topSeed && lowestWinner ? [topSeed, lowestWinner] : undefined,
+    directSeed && lowestWinner ? [directSeed, lowestWinner] : undefined,
     otherWinners.length === 2 ? [otherWinners[0], otherWinners[1]] : undefined,
   ];
   const semifinals: (Tie | undefined)[] = semifinalPairs.map(pair => !pair ? undefined
@@ -307,7 +340,7 @@ function computeBracket(tournament: Tournament): AscensoBracket | undefined {
   return { regularMatchdays, quarterfinals, semifinals, final, ...(finalWinner ? { finalWinner } : {}) };
 }
 
-/** Winner of the Liguilla final (aggregate, then return-leg penalties); undefined while undecided. */
+/** Winner of the Liguilla final (aggregate, then extra time and penalties in the return leg); undefined while undecided. */
 export function getChileanAscensoPlayoffWinner(tournament: Tournament): string | undefined {
   return isChileanAscenso(tournament) ? computeBracket(tournament)?.finalWinner : undefined;
 }
@@ -318,17 +351,7 @@ export function getChileanAscensoTitleWinner(tournament: Tournament): string | u
   if (!hasCompleteRoundRobin(tournament, regular)) return undefined;
   const standings = calculateStandings({ ...tournament, matchdays: regular });
   if (standings.length < 2 || standings[0].points !== standings[1].points) return standings[0]?.teamId;
-  const definitionDay = tournament.matchdays.find(day =>
-    normalizeTeamName(day.phaseName ?? "") === normalizeTeamName(TITLE_PHASE));
-  const fixture = definitionDay?.fixtures[0];
-  if (!fixture || fixture.homeTeamId !== standings[0].teamId || fixture.awayTeamId !== standings[1].teamId
-    || !isValidFixtureResult(tournament, definitionDay, fixture)) return undefined;
-  if (fixture.result!.homeGoals !== fixture.result!.awayGoals) {
-    return fixture.result!.homeGoals > fixture.result!.awayGoals ? fixture.homeTeamId : fixture.awayTeamId;
-  }
-  const penalties = fixture.result!.penalties;
-  if (!penalties || penalties.homeGoals === penalties.awayGoals) return undefined;
-  return penalties.homeGoals > penalties.awayGoals ? fixture.homeTeamId : fixture.awayTeamId;
+  return getTitleDefinitionWinner(tournament, standings[0].teamId, standings[1].teamId);
 }
 
 export function advanceChileanAscensoPlayoff(tournament: Tournament): Tournament {
@@ -355,8 +378,12 @@ export function advanceChileanAscensoPlayoff(tournament: Tournament): Tournament
       knockoutResolution: "penalties",
     }] }
     : undefined;
-  const definition = generatedDefinition ?? (needsTitleDefinition
+  const publishedDefinition = needsTitleDefinition && !generatedDefinition
     ? tournament.matchdays.find(day => normalizeTeamName(day.phaseName ?? "") === normalizeTeamName(TITLE_PHASE))
+    : undefined;
+  // A published decider keeps its fixtures (ids, result, schedule) but takes the same place as a generated one.
+  const definition = generatedDefinition ?? (publishedDefinition
+    ? { ...publishedDefinition, number: regularMatchdays.length + 1, leg: 1, phaseName: TITLE_PHASE }
     : undefined);
   const playoffMatchdays = stages.map((spec) => reconcileStageMatchday(
     tournament,

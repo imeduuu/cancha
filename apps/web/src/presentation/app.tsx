@@ -25,7 +25,7 @@ import { navigate, tournamentPath, usePathname } from "./client-routing";
 import { publishedSeasonSource } from "../infrastructure/external-services/load-official-league-source";
 import { groupCompetitions } from "@cancha/core/application/services/competition-center";
 import { lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import type { GoalScorer, Matchday, MatchSchedule, Tournament } from "@cancha/core/domain/entities/tournament";
+import type { GoalScorer, KnockoutResolution, Matchday, MatchSchedule, Tournament } from "@cancha/core/domain/entities/tournament";
 import type { ActivityEvent } from "@cancha/core/domain/entities/activity-event";
 import type { SportsUniverseLibrary } from "@cancha/core/domain/entities/sports-universe";
 import {
@@ -845,7 +845,7 @@ function Application({ libraryBackend }: AppProps) {
   function handleSaveResult(
     fixtureId: string,
     result: MatchResult,
-    knockoutResolution: "penalties" | "extra-time-then-penalties" | "aggregate-then-penalties" | null,
+    knockoutResolution: KnockoutResolution | null,
   ) {
     if (!tournament) {
       return;
