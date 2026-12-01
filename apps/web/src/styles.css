@@ -112,7 +112,9 @@
 .brand-period { color: var(--highlight); }
 .topbar-note, .topbar-status, .empty-footer, .page-footer, .matchday-heading > span { font-family: var(--font-label); font-size: var(--fs-2xs); font-weight: 600; letter-spacing: var(--tracking-label); }
 .topbar-note { color: var(--top-muted); }
-.topbar-actions { display: flex; align-items: center; gap: 6px; min-width: 0; }
+/* Las acciones pueden encogerse y pasar a una segunda línea (dentro de la banda oscura): con fuentes más anchas
+   (p. ej. DejaVu Sans, la de Ubuntu) no caben en una fila a 360 px y «Cuenta» quedaba fuera de la pantalla. */
+.topbar-actions { display: flex; flex: 0 1 auto; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; }
 .topbar-nav { min-height: 36px; padding: 0 var(--space-3); border: 1px solid transparent; border-radius: var(--btn-radius); background: transparent; color: var(--top-fg); font-size: var(--fs-xs); font-weight: 600; white-space: nowrap; transition: background-color .15s ease, border-color .15s ease; }
 .topbar-nav:hover:not(:disabled) { background: var(--top-button-hover); }
 .topbar-nav:disabled { cursor: wait; opacity: .6; }
@@ -780,7 +782,7 @@
   .topbar { min-height: 52px; gap: var(--space-2); }
   .brand { flex: 0 0 auto; gap: 7px; font-size: 24px; }
   .brand-mark { width: 30px; height: 30px; font-size: var(--fs-lg); }
-  .topbar-actions { flex: 0 0 auto; gap: 4px; }
+  .topbar-actions { gap: 4px; }
   .topbar-nav { min-height: 32px; padding: 0 8px; font-size: var(--fs-2xs); }
   .theme-select select { min-height: 32px; padding: 0 4px; font-size: var(--fs-2xs); }
   .topbar-active-tournament { display: none; }
@@ -824,7 +826,7 @@
 }
 @media (max-width: 400px) {
   .topbar { gap: 4px; }
-  .topbar-actions { gap: 2px; }
+  .topbar-actions { gap: var(--space-1) 2px; }
   .topbar-actions .topbar-nav { padding-inline: 5px; }
   /* A 360 px el selector de tema necesita el espacio del nombre: queda la marca «C» (el enlace conserva su nombre accesible). */
   .brand > span:not(.brand-mark) { display: none; }
