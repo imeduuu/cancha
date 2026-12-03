@@ -34,3 +34,19 @@ it("opens the calendar programming center from season planning",()=>{
  fireEvent.click(screen.getByRole("button",{name:"Programar calendarios"}));
  expect(p.onProgramCalendar).toHaveBeenCalledOnce();
 });
+it("shows names and translated states, never internal ids", () => {
+ const m=memory(),p=props(m);render(<SessionDraftProvider><SeasonPlanningCenter {...p}/></SessionDraftProvider>);select();
+ const competition=screen.getByLabelText("Competición de planificación") as HTMLSelectElement;
+ expect([...competition.options].map(o=>o.textContent).join(" ")).not.toContain(source.competitionId!);
+ const preview=screen.getByRole("region",{name:"Vista previa de temporada"});
+ const text=preview.textContent ?? "";
+ for(const id of [source.id,source.competitionId!,...source.teams.map(t=>t.id)])expect(text).not.toContain(id);
+ expect(text).not.toMatch(/\bID\b|\bconfirmed\b/);
+ const participants=within(screen.getByRole("list",{name:"Participantes previstos"}));
+ expect(participants.getAllByText(/Con historial vinculado/).length).toBeGreaterThan(0);
+ expect(participants.getAllByText(new RegExp(`destino ${source.name}`)).length).toBeGreaterThan(0);
+ fireEvent.click(screen.getByRole("button",{name:"Revisar planificación y continuar"}));
+ const dialog=screen.getByRole("dialog");
+ expect(dialog.textContent).not.toMatch(/\bconfirmed\b|, pending\)/);
+ expect(dialog.textContent).toMatch(/\((?:[^()]*), (?:confirmado por cálculo|provisional|pendiente)\)/);
+});

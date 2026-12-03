@@ -12,6 +12,8 @@ import {
   getChileanAscensoTitleWinner,
 } from "@cancha/core/domain/services/chilean-ascenso-playoff-progression";
 import primeraBLiguillaSample from "../../test-utils/fixtures/live/primera-b-liguilla-2026.json";
+import deciderNote from "../../test-utils/fixtures/live/primera-b-title-decider-2026.json";
+import { officialSourceSupplements } from "@cancha/core/application/services/official-source-supplements";
 import { AnfpOfficialLeagueSource } from "./anfp-official-league-source";
 
 const groups = [
@@ -311,44 +313,96 @@ describe("AnfpOfficialLeagueSource · Liguilla Ascenso", () => {
     await expect(new AnfpOfficialLeagueSource().fetchSeason("primera-b")).rejects.toThrow(/no coinciden/);
   });
 
-  it("with the real title decider recorded, the imported season reaches the final and promotes a club", async () => {
+  it("adds the documented title decider and never rewrites the published semifinals", async () => {
     vi.stubGlobal("DOMParser", new JSDOM("").window.DOMParser);
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(realPage())));
-    const source = new AnfpOfficialLeagueSource();
+    // Producción (03-12): la ida «Deportes Recoleta 2–3 San Luis» ya se jugó.
+    const played = real.looseGames.map(match => match.id === "63282"
+      ? { ...match, status: 1, homeGoals: "2", awayGoals: "3" } : match);
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(realPage(played))));
     const repository = createRepository();
     const imported = await importOfficialTournament(
-      source, repository, () => new Date("2026-12-01T12:00:00.000Z"), "primera-b",
+      new AnfpOfficialLeagueSource(), repository, () => new Date("2026-12-03T12:00:00.000Z"), "primera-b",
     );
     const name = (tournament: Tournament, id?: string) => tournament.teams.find((team) => team.id === id)?.name;
     const phase = (tournament: Tournament, phaseName: string) =>
       tournament.matchdays.find((matchday) => matchday.phaseName === phaseName)?.fixtures ?? [];
+    const semifinals = (tournament: Tournament) => tournament.matchdays
+      .filter(({ phaseName }) => phaseName?.startsWith("Liguilla de Ascenso · Semifinal"))
+      .flatMap(({ fixtures }) => fixtures.map(fixture =>
+        `${fixture.id} ${name(tournament, fixture.homeTeamId)}-${name(tournament, fixture.awayTeamId)}`
+        + (fixture.result ? ` ${fixture.result.homeGoals}-${fixture.result.awayGoals}` : "")));
 
-    // The source does not publish the decider: core schedules it, pending, between the two leaders.
+    // The source does not publish the decider: core adds it from the documented official note.
     const [decider] = phase(imported, "Definición del título");
+    expect(decider).toMatchObject({
+      id: "official-2026-complemento-definicion-titulo",
+      calendarProvenance: "official-import",
+      result: { homeGoals: 0, awayGoals: 0, penalties: { homeGoals: 5, awayGoals: 4 } },
+      schedule: { date: "2026-11-21" },
+      sourceSupplement: { documentUrl: deciderNote.sourceUrl },
+    });
     expect([name(imported, decider.homeTeamId), name(imported, decider.awayTeamId)]).toEqual(["Cobreloa", "San Luis"]);
-    expect(decider.result).toBeUndefined();
-    expect(phase(imported, "Liguilla de Ascenso · Semifinal · Ida").map(({ id }) => id))
-      .toEqual(["official-2026-63282", "official-2026-63283"]);
+    expect(name(imported, getChileanAscensoTitleWinner(imported))).toBe("Cobreloa");
+    const published = [
+      "official-2026-63282 Deportes Recoleta-San Luis 2-3",
+      "official-2026-63283 San Marcos de Arica-Deportes Antofagasta",
+      "official-2026-63284 San Luis-Deportes Recoleta",
+      "official-2026-63285 Deportes Antofagasta-San Marcos de Arica",
+    ];
+    expect(semifinals(imported)).toEqual(published);
 
-    // 21-11-2026: Cobreloa 0-0 San Luis, Cobreloa 5-4 en penales (registrado por el usuario).
-    const decided = updateMatchResult(imported, decider.id, {
-      homeGoals: 0, awayGoals: 0, penalties: { homeGoals: 5, awayGoals: 4 },
-    }, repository);
     let state = 5;
     const random = () => { state = (state * 16807) % 2147483647; return state / 2147483647; };
-    const { tournament } = simulateChampionship(decided, "pendingOnly", repository, random);
-
+    const { tournament } = simulateChampionship(imported, "pendingOnly", repository, random);
+    expect(semifinals(tournament).map(line => line.split(" ").slice(0, 2).join(" ")))
+      .toEqual(published.map(line => line.split(" ").slice(0, 2).join(" ")));
+    expect(semifinals(tournament)[0]).toBe(published[0]);
     expect(name(tournament, getChileanAscensoTitleWinner(tournament))).toBe("Cobreloa");
-    expect(phase(tournament, "Liguilla de Ascenso · Semifinal · Vuelta").map(({ id }) => id))
-      .toEqual(["official-2026-63284", "official-2026-63285"]);
-    expect(phase(tournament, "Liguilla de Ascenso · Semifinal · Ida")[0])
-      .toMatchObject({ homeTeamId: phase(imported, "Liguilla de Ascenso · Semifinal · Ida")[0].homeTeamId });
-    expect(phase(tournament, "Liguilla de Ascenso · Final · Ida")).toHaveLength(1);
     const [finalReturn] = phase(tournament, "Liguilla de Ascenso · Final · Vuelta");
     expect(finalReturn.knockoutResolution).toBe("aggregate-then-extra-time-then-penalties");
     const promoted = getChileanAscensoPlayoffWinner(tournament);
     expect(promoted).toBeDefined();
     expect(promoted).not.toBe(getChileanAscensoTitleWinner(tournament));
+  });
+
+  it("documents the decider with the official note captured from campeonatochileno.cl", () => {
+    expect(deciderNote.status).toBe(200);
+    expect(deciderNote.title).toMatch(/Cobreloa es el campeón de la Liga de Ascenso Caixun 2026/);
+    expect(deciderNote.match).toEqual({
+      date: "2026-11-21", venue: "Estadio Santa Laura Universidad SEK", home: "Cobreloa", away: "San Luis",
+      score: [0, 0], penalties: [5, 4], extraTime: false,
+    });
+    // The supplement core adds on import says exactly what the captured note says.
+    const supplement = officialSourceSupplements.find(({ seasonId }) => seasonId === "anfp-liga-de-ascenso-2026")!;
+    const { match } = deciderNote;
+    expect(supplement.match).toMatchObject({
+      homeTeamName: match.home,
+      awayTeamName: match.away,
+      homeGoals: match.score[0],
+      awayGoals: match.score[1],
+      penalties: { homeGoals: match.penalties[0], awayGoals: match.penalties[1] },
+      schedule: { date: match.date, venue: match.venue },
+      sourceSupplement: { documentUrl: deciderNote.sourceUrl },
+    });
+    // No extra time in the note, so the supplement records none.
+    expect(match.extraTime).toBe(false);
+    expect(supplement.match.extraTime).toBeUndefined();
+  });
+
+  it("rejects a manual decider result that contradicts the published Liguilla", async () => {
+    vi.stubGlobal("DOMParser", new JSDOM("").window.DOMParser);
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(realPage())));
+    const repository = createRepository();
+    const imported = await importOfficialTournament(
+      new AnfpOfficialLeagueSource(), repository, () => new Date("2026-12-03T12:00:00.000Z"), "primera-b",
+    );
+    const decider = imported.matchdays.find(({ phaseName }) => phaseName === "Definición del título")!.fixtures[0];
+    expect(() => updateMatchResult(imported, decider.id, {
+      homeGoals: 0, awayGoals: 0, penalties: { homeGoals: 4, awayGoals: 5 },
+    }, repository)).toThrow(
+      "La Liguilla publicada ya incluye a San Luis en semifinales, así que Cobreloa ganó la definición. "
+      + "Para probar otra historia, usa «Duplicar» con los resultados reiniciados.",
+    );
   });
 
   it("rejects a published pair when the return leg does not reverse the same clubs", async () => {

@@ -2,6 +2,15 @@
 
 ## [Sin publicar]
 
+### Revisión de producción del 3 de diciembre
+
+- Primera B 2026: los partidos y resultados importados ya no se reescriben. Antes, simular la definición del título con victoria de San Luis reemplazaba la semifinal oficial «Recoleta 2–3 San Luis» por un partido inventado. Ahora la semifinal publicada indica quién ganó la definición (Cobreloa), la simulación respeta ese resultado y lo avisa, y un resultado manual que la contradiga se rechaza.
+- La definición real (Cobreloa 0–0 San Luis, 5–4 en penales, 21-11-2026) se agrega al importar como corrección documentada de la fuente, con enlace a la nota oficial. Nuevo campo opcional `sourceSupplement` del partido en el respaldo JSON v7.
+- «Resumen» muestra la tabla de la fase regular durante la definición del título y la Liguilla (también en la Série B). La Primera Nacional, con dos zonas, sigue usando su propio panel.
+- La biblioteca ya no marca como «Indeterminado» una temporada terminada con campeón: el estado sale del resultado deportivo, y la verificación de las reglas se indica junto al campeón. En la Liga de Ascenso, un desempate de descenso pendiente ya no oculta al campeón.
+- Planificación de temporadas: sin identificadores internos a la vista, estados traducidos y la división de ascenso chilena llamada «Primera B».
+- En la fila del partido, si el empate exige prórroga o penales, sus campos aparecen junto a «Guardar» con un aviso.
+
 ### Primera B 2026: Liguilla completa hasta el ascenso
 
 - La final de la Liguilla de Ascenso se decide como dicen las bases de Primera B 2026 (art. 85 e): global, prórroga y, si persiste el empate, penales. Antes, «simular todo» podía terminar sin club ascendido o con penales que no correspondían. Nueva resolución de vuelta `aggregate-then-extra-time-then-penalties`: es un valor más de un campo opcional que ya existía en el respaldo JSON v7.

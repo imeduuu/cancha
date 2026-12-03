@@ -48,7 +48,8 @@ import { simulateFixtures, type SimulationMode } from "@cancha/core/application/
 import { simulateArgentinaHalf, type ArgentinaTournamentHalf } from "@cancha/core/application/use-cases/simulate-argentina-half";
 import { simulateChampionship } from "@cancha/core/application/use-cases/simulate-championship";
 import { canGenerateSeasonCalendar, generateSeasonCalendar } from "@cancha/core/application/use-cases/generate-season-calendar";
-import { isChileanAscenso } from "@cancha/core/domain/services/chilean-ascenso-playoff-progression";
+import { chileanAscensoRegularMatchdays, isChileanAscenso } from "@cancha/core/domain/services/chilean-ascenso-playoff-progression";
+import { regularDivisionTournament } from "@cancha/core/domain/services/second-division-progression";
 import { updateMatchResult } from "@cancha/core/application/use-cases/update-match-result";
 import { updateMatchGoalScorers } from "@cancha/core/application/use-cases/update-match-goal-scorers";
 import { updateFixtureDetails } from "@cancha/core/application/use-cases/update-fixture-details";
@@ -103,7 +104,7 @@ function getInitialTournamentLeg(tournament: Tournament): number {
 }
 
 import { secondDivisionKind } from "@cancha/core/domain/services/second-division-rules";
-import { feedbackCopy, homeCopy, toolNames } from "./copy";
+import { feedbackCopy, homeCopy, terms, toolNames } from "./copy";
 import { ToastProvider, useToast, type ToastTone } from "./components/toast-region";
 import { LoadingSkeleton } from "./components/loading-skeleton";
 import { ConfirmationDialog } from "./components/confirmation-dialog";
@@ -270,11 +271,14 @@ const tournamentToolGroups = [
   },
 ] as const;
 
-function simulationCompletionMessage(simulatedCount: number, replacedResultCount: number) {
+function simulationCompletionMessage(simulatedCount: number, replacedResultCount: number, notices: readonly string[] = []) {
   if (simulatedCount === 0) return "No había partidos pendientes en esta selección.";
   const simulated = `Se simularon ${simulatedCount} ${simulatedCount === 1 ? "partido" : "partidos"}`;
-  if (replacedResultCount === 0) return `${simulated}.`;
-  return `${simulated}; se reemplazaron ${replacedResultCount} ${replacedResultCount === 1 ? "resultado existente" : "resultados existentes"}.`;
+  const summary = replacedResultCount === 0
+    ? `${simulated}.`
+    : `${simulated}; se reemplazaron ${replacedResultCount} ${replacedResultCount === 1 ? "resultado existente" : "resultados existentes"}.`;
+  // Core explains constraints it respected (e.g. a decider implied by the published Liguilla).
+  return [summary, ...new Set(notices)].join(" ");
 }
 
 function Application({ libraryBackend }: AppProps) {
@@ -588,6 +592,14 @@ function Application({ libraryBackend }: AppProps) {
     })
     : [];
   const standings = standingsTournament ? calculateStandings(standingsTournament) : [];
+  // Resumen: leagues with a single regular-phase table keep showing it during their decider or playoffs.
+  // Primera Nacional (two zones) keeps its own panel.
+  const summaryRegularTournament = tournament && isChileanAscensoTournament
+    ? { ...tournament, matchdays: chileanAscensoRegularMatchdays(tournament) }
+    : tournament && secondKind === "brasil" ? regularDivisionTournament(tournament) : undefined;
+  const summaryStandings = summaryRegularTournament && screen === "tournament"
+    ? calculateStandings(summaryRegularTournament)
+    : undefined;
   const unresolvedStandingTies = standingsTournament
     ? getUnresolvedStandingsTieDetails(standingsTournament, standings)
     : [];
@@ -776,7 +788,7 @@ function Application({ libraryBackend }: AppProps) {
       const advancedTournament = persistTournamentProgress(result.tournament, scopedRepository);
       setTournament(advancedTournament);
       setSavedTournaments(repository.findAll());
-      notify(simulationCompletionMessage(result.simulatedCount, replacedResultCount));
+      notify(simulationCompletionMessage(result.simulatedCount, replacedResultCount, result.notices));
       setPersistenceStatus("saved");
     } catch (error) {
       notify(error instanceof Error ? error.message : "No se pudieron simular los partidos.", "error");
@@ -795,7 +807,7 @@ function Application({ libraryBackend }: AppProps) {
       const result = simulateChampionship(tournament, mode, scopedRepository);
       setTournament(result.tournament);
       setSavedTournaments(repository.findAll());
-      notify(simulationCompletionMessage(result.simulatedCount, replacedResultCount));
+      notify(simulationCompletionMessage(result.simulatedCount, replacedResultCount, result.notices));
       setPersistenceStatus("saved");
     } catch (error) {
       notify(error instanceof Error ? error.message : "No se pudo simular el campeonato.", "error");
@@ -1918,8 +1930,9 @@ function Application({ libraryBackend }: AppProps) {
               <div className="tournament-board-content">
               {isTournamentSummary && <TournamentSummary
                 tournament={tournament}
-                standings={standings}
-                showStandings={!isCupKnockoutPhase && !isContinentalGroupPhase && !isChileanAscensoPlayoffPhase && !isSecondDivisionPlayoffPhase && secondKind !== "argentina"}
+                standings={summaryStandings ?? standings}
+                standingsPhase={summaryStandings ? terms.regularPhase : undefined}
+                showStandings={summaryStandings !== undefined || (!isCupKnockoutPhase && !isContinentalGroupPhase && !isChileanAscensoPlayoffPhase && !isSecondDivisionPlayoffPhase && secondKind !== "argentina")}
                 nextMatchday={nextPendingMatchday}
                 nextFixture={nextPendingFixture ?? undefined}
                 onOpenNextFixture={(matchday, fixture) => {

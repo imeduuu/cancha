@@ -28,4 +28,12 @@ export const userFacingLabels = {
     };
     return labels[destination] ?? destination;
   },
+  /** Name of a national division as people call it (e.g. the Liga de Ascenso is «Primera B»). */
+  divisionName(competitionId: string, fallback: string): string {
+    const labels: Record<string, string> = {
+      "anfp-liga-primera": "Primera",
+      "anfp-liga-de-ascenso": "Primera B",
+    };
+    return labels[competitionId] ?? fallback;
+  },
 } as const;

@@ -1,6 +1,7 @@
 import { DomainError } from "../../domain/domain-error.js";
 import { mergeContinentalPlanHistory } from "../../domain/services/continental-plan";
 import { applySourceCorrections, recordSourceRejection, listSourceIncidents } from "../services/source-incidents";
+import { applyOfficialSourceSupplements } from "../services/official-source-supplements";
 import type {
   MatchResult,
   Tournament,
@@ -274,8 +275,11 @@ export function importOfficialSeason(
   league: OfficialLeagueId = "primera",
 ): Tournament {
   let season = publishedSeason;
+  let corrected = false;
   try {
-    season = applySourceCorrections(repository, publishedSeason);
+    const correctedSeason = applySourceCorrections(repository, publishedSeason);
+    corrected = correctedSeason !== publishedSeason;
+    season = applyOfficialSourceSupplements(correctedSeason);
     validateOfficialSeason(season);
   } catch (error) {
     recordSourceRejection(repository, publishedSeason, error instanceof Error ? error.message : String(error));
@@ -446,6 +450,7 @@ export function importOfficialSeason(
         homeTeamId: homeTeam.id,
         awayTeamId: awayTeam.id,
         calendarProvenance: "official-import" as const,
+        ...(match.sourceSupplement ? { sourceSupplement: { ...match.sourceSupplement } } : {}),
         ...(match.operationalStatus
           ? { operationalState: { status: match.operationalStatus, updatedAt: timestamp } }
           : {}),
@@ -604,7 +609,7 @@ export function importOfficialSeason(
     entityType: "tournament",
     summary: `Se importó la competición "${importedTournament.name}" desde ${season.sourceName ?? "el proveedor consultado"}.`,
     after: { source: season.sourceName ?? "external-provider", sourceUrl: season.sourceUrl, season: importedTournament.season ?? null,
-      ...(season !== publishedSeason ? { sourceIncidentRevisions: listSourceIncidents(repository)
+      ...(corrected ? { sourceIncidentRevisions: listSourceIncidents(repository)
         .filter(i => i.status === "verified" && i.competitionId === season.id && i.season === season.season)
         .map(i => ({ id: i.id, revision: i.revision })) } : {}) },
   }));

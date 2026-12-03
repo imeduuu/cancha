@@ -1,0 +1,23 @@
+{
+  "capturedAt": "2026-12-03T11:51:12.831Z",
+  "sourceUrl": "https://www.campeonatochileno.cl/?p=63194",
+  "finalUrl": "https://www.campeonatochileno.cl/noticias/cobreloa-es-el-campeon-de-la-liga-de-ascenso-caixun-2026/",
+  "status": 200,
+  "title": "Cobreloa es el campeón de la Liga de Ascenso Caixun 2026 – Campeonato Chileno",
+  "published": "2026-11-22T11:10:02-03:00",
+  "match": {
+    "date": "2026-11-21",
+    "venue": "Estadio Santa Laura Universidad SEK",
+    "home": "Cobreloa",
+    "away": "San Luis",
+    "score": [
+      0,
+      0
+    ],
+    "penalties": [
+      5,
+      4
+    ],
+    "extraTime": false
+  }
+}

@@ -5,6 +5,7 @@ import {
   advanceChileanAscensoPlayoff,
   chileanAscensoRegularMatchdays,
   getChileanAscensoTitleWinner,
+  getChileanAscensoPublishedTitleOutcome,
 } from "./chilean-ascenso-playoff-progression";
 
 function createFinishedAscenso(): Tournament {
@@ -75,6 +76,39 @@ function setStageResults(matchdays: readonly Matchday[], stage: string): Matchda
   return updated;
 }
 
+/** Liguilla imported up to the semifinals: team-02 (2.º) plays them, so it lost the title decider. */
+function importedWithPublishedSemifinals(): Tournament {
+  const tied = createFinishedAscenso();
+  const regular = tied.matchdays.map(day => ({
+    ...day,
+    fixtures: day.fixtures.map(fixture => ({ ...fixture, result: { homeGoals: 0, awayGoals: 0 } })),
+  }));
+  const quarterfinals = [["team-08", "team-03"], ["team-07", "team-04"], ["team-06", "team-05"]] as const;
+  const official = (id: string, homeTeamId: string, awayTeamId: string, result?: Fixture["result"]) => ({
+    id, homeTeamId, awayTeamId, calendarProvenance: "official-import" as const, ...(result ? { result } : {}),
+  });
+  const imported: Tournament = {
+    ...tied,
+    matchdays: [
+      ...regular,
+      { number: 1, leg: 2, phaseName: "Liguilla Ascenso · Ida", fixtures: quarterfinals.map(([home, away], index) =>
+        official(`official-2026-qf-${index}-ida`, home, away, { homeGoals: 1, awayGoals: 0 })) },
+      { number: 2, leg: 2, phaseName: "Liguilla Ascenso · Vuelta", fixtures: quarterfinals.map(([home, away], index) =>
+        ({ ...official(`official-2026-qf-${index}-vuelta`, away, home, { homeGoals: 0, awayGoals: 1 }),
+          knockoutResolution: "aggregate-then-penalties" as const })) },
+      { number: 1, leg: 3, phaseName: "Liguilla Ascenso · Semifinales · Ida", fixtures: [
+        official("official-2026-63282", "team-08", "team-02"),
+        official("official-2026-63283", "team-07", "team-06"),
+      ] },
+      { number: 2, leg: 3, phaseName: "Liguilla Ascenso · Semifinales · Vuelta", fixtures: [
+        official("official-2026-63284", "team-02", "team-08"),
+        official("official-2026-63285", "team-06", "team-07"),
+      ] },
+    ],
+  };
+  return imported;
+}
+
 describe("advanceChileanAscensoPlayoff", () => {
   it("creates the title decider only when first place is tied and feeds its loser into the semifinals", () => {
     const tied = createFinishedAscenso();
@@ -135,35 +169,7 @@ describe("advanceChileanAscensoPlayoff", () => {
   });
 
   it("keeps an officially published semifinal while the title decider is still pending", () => {
-    const tied = createFinishedAscenso();
-    const regular = tied.matchdays.map(day => ({
-      ...day,
-      fixtures: day.fixtures.map(fixture => ({ ...fixture, result: { homeGoals: 0, awayGoals: 0 } })),
-    }));
-    const quarterfinals = [["team-08", "team-03"], ["team-07", "team-04"], ["team-06", "team-05"]] as const;
-    const official = (id: string, homeTeamId: string, awayTeamId: string, result?: Fixture["result"]) => ({
-      id, homeTeamId, awayTeamId, calendarProvenance: "official-import" as const, ...(result ? { result } : {}),
-    });
-    const imported: Tournament = {
-      ...tied,
-      matchdays: [
-        ...regular,
-        { number: 1, leg: 2, phaseName: "Liguilla Ascenso · Ida", fixtures: quarterfinals.map(([home, away], index) =>
-          official(`official-2026-qf-${index}-ida`, home, away, { homeGoals: 1, awayGoals: 0 })) },
-        { number: 2, leg: 2, phaseName: "Liguilla Ascenso · Vuelta", fixtures: quarterfinals.map(([home, away], index) =>
-          ({ ...official(`official-2026-qf-${index}-vuelta`, away, home, { homeGoals: 0, awayGoals: 1 }),
-            knockoutResolution: "aggregate-then-penalties" as const })) },
-        { number: 1, leg: 3, phaseName: "Liguilla Ascenso · Semifinales · Ida", fixtures: [
-          official("official-2026-63282", "team-08", "team-02"),
-          official("official-2026-63283", "team-07", "team-06"),
-        ] },
-        { number: 2, leg: 3, phaseName: "Liguilla Ascenso · Semifinales · Vuelta", fixtures: [
-          official("official-2026-63284", "team-02", "team-08"),
-          official("official-2026-63285", "team-06", "team-07"),
-        ] },
-      ],
-    };
-
+    const imported = importedWithPublishedSemifinals();
     const pending = advanceChileanAscensoPlayoff(imported);
     expect(getChileanAscensoTitleWinner(pending)).toBeUndefined();
     const semifinalIds = (tournament: Tournament) => tournament.matchdays
@@ -182,6 +188,45 @@ describe("advanceChileanAscensoPlayoff", () => {
     });
     expect(getChileanAscensoTitleWinner(decided)).toBe("team-01");
     expect(semifinalIds(decided)).toEqual(semifinalIds(pending));
+  });
+
+  it("never rewrites an imported semifinal when the recorded decider contradicts it", () => {
+    const pending = advanceChileanAscensoPlayoff(importedWithPublishedSemifinals());
+    expect(getChileanAscensoPublishedTitleOutcome(pending)).toEqual({
+      winnerTeamId: "team-01", loserTeamId: "team-02", evidenceFixtureId: "official-2026-63282",
+    });
+    const semifinals = (tournament: Tournament) => tournament.matchdays
+      .filter(({ phaseName }) => phaseName?.startsWith("Liguilla de Ascenso · Semifinal"))
+      .flatMap(({ fixtures }) => fixtures);
+    const definition = pending.matchdays.find(day => day.phaseName === "Definición del título")!.fixtures[0];
+    const withResult = (tournament: Tournament) => ({
+      ...tournament,
+      matchdays: updateFixture(tournament.matchdays, "official-2026-63282", { homeGoals: 2, awayGoals: 3 }),
+    });
+    // Old data: team-02 recorded as the decider winner, against the published Liguilla.
+    const contradicted = advanceChileanAscensoPlayoff({
+      ...withResult(pending),
+      matchdays: updateFixture(withResult(pending).matchdays, definition.id, {
+        homeGoals: 0, awayGoals: 0, penalties: { homeGoals: 4, awayGoals: 5 },
+      }),
+    });
+    expect(semifinals(contradicted)).toEqual(semifinals(withResult(pending)));
+    expect(semifinals(contradicted)[0]).toMatchObject({
+      id: "official-2026-63282", homeTeamId: "team-08", awayTeamId: "team-02",
+      result: { homeGoals: 2, awayGoals: 3 },
+    });
+    expect(getChileanAscensoTitleWinner(contradicted)).toBe("team-01");
+  });
+
+  it("keeps imported Liguilla fixtures whatever tie the bracket computes", () => {
+    const pending = advanceChileanAscensoPlayoff(importedWithPublishedSemifinals());
+    const official = pending.matchdays.flatMap(({ fixtures }) => fixtures)
+      .filter(({ calendarProvenance }) => calendarProvenance === "official-import");
+    const again = advanceChileanAscensoPlayoff(pending);
+    for (const fixture of official) {
+      const kept = again.matchdays.flatMap(({ fixtures }) => fixtures).find(({ id }) => id === fixture.id);
+      expect(kept).toMatchObject({ homeTeamId: fixture.homeTeamId, awayTeamId: fixture.awayTeamId });
+    }
   });
 
   it("waits for the full league and builds the documented seven-team bracket", () => {

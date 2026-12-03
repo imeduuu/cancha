@@ -13,12 +13,31 @@ import {
 } from "../../domain/services/match-operational-status";
 import { createActivityEvent, saveWithActivity } from "../services/activity-log";
 import { synchronizeArgentinaChampionsTrophy } from "../services/argentina-champions-trophy";
+import {
+  describeChileanAscensoPublishedTitleOutcome,
+  getChileanAscensoPublishedTitleOutcome,
+  getChileanAscensoTitleDefinitionFixture,
+  titleDefinitionResultWinner,
+} from "../../domain/services/chilean-ascenso-playoff-progression";
+import type { MatchResult } from "../../domain/entities/tournament";
 
 export type SimulationMode = "pendingOnly" | "overwrite";
 
 export interface SimulateFixturesResult {
   readonly tournament: Tournament;
   readonly simulatedCount: number;
+  /** Plain-language notes about constraints the simulation respected (e.g. a result implied by the source). */
+  readonly notices?: readonly string[];
+}
+
+function mirrorResult(result: MatchResult): MatchResult {
+  const swap = (score: { readonly homeGoals: number; readonly awayGoals: number }) =>
+    ({ homeGoals: score.awayGoals, awayGoals: score.homeGoals });
+  return {
+    ...swap(result),
+    ...(result.extraTime ? { extraTime: swap(result.extraTime) } : {}),
+    ...(result.penalties ? { penalties: swap(result.penalties) } : {}),
+  };
 }
 
 export function simulateFixtures(
@@ -50,6 +69,10 @@ export function simulateFixtures(
   }
 
   let simulatedCount = 0;
+  const notices: string[] = [];
+  // Liga de Ascenso: an imported Liguilla may already show who won the title decider.
+  const titleDefinition = getChileanAscensoTitleDefinitionFixture(tournament);
+  const publishedTitle = titleDefinition ? getChileanAscensoPublishedTitleOutcome(tournament) : undefined;
   const resultsByFixtureId = new Map(
     knownFixtures.map((fixture) => [fixture.id, fixture.result] as const),
   );
@@ -105,6 +128,10 @@ export function simulateFixtures(
           result = { ...result, penalties: simulatePenaltyShootout(random) };
         }
       }
+      if (publishedTitle && fixture.id === titleDefinition?.id) {
+        if (titleDefinitionResultWinner(fixture, result) !== publishedTitle.winnerTeamId) result = mirrorResult(result);
+        notices.push(`${describeChileanAscensoPublishedTitleOutcome(tournament, publishedTitle)} La simulación respetó ese resultado.`);
+      }
       resultsByFixtureId.set(fixture.id, result);
       return { ...fixture, result,
         ...(fixture.operationalState
@@ -133,7 +160,7 @@ export function simulateFixtures(
     after: Object.fromEntries(updatedResults),
   }));
   synchronizeArgentinaChampionsTrophy(updatedTournament, repository);
-  return { tournament: updatedTournament, simulatedCount };
+  return { tournament: updatedTournament, simulatedCount, ...(notices.length ? { notices } : {}) };
 }
 
 function simulatePenaltyShootout(random: () => number) {

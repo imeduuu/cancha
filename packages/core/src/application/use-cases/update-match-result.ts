@@ -12,6 +12,12 @@ import { createActivityEvent, saveWithActivity } from "../services/activity-log"
 
 import { secondDivisionKind } from "../../domain/services/second-division-rules";
 import { synchronizeArgentinaChampionsTrophy } from "../services/argentina-champions-trophy";
+import {
+  describeChileanAscensoPublishedTitleOutcome,
+  getChileanAscensoPublishedTitleOutcome,
+  getChileanAscensoTitleDefinitionFixture,
+  titleDefinitionResultWinner,
+} from "../../domain/services/chilean-ascenso-playoff-progression";
 
 export function updateMatchResult(
   tournament: Tournament,
@@ -51,6 +57,14 @@ export function updateMatchResult(
   }
   if (!isValidKnockoutResult(result, fixtureResolution, aggregateScore)) {
     throw new DomainError("Cada resultado debe ser un entero entre 0 y 99.");
+  }
+
+  if (getChileanAscensoTitleDefinitionFixture(tournament)?.id === fixtureId) {
+    const publishedTitle = getChileanAscensoPublishedTitleOutcome(tournament);
+    if (publishedTitle && titleDefinitionResultWinner(targetFixture, result) !== publishedTitle.winnerTeamId) {
+      throw new DomainError(`${describeChileanAscensoPublishedTitleOutcome(tournament, publishedTitle)} `
+        + "Para probar otra historia, usa «Duplicar» con los resultados reiniciados.");
+    }
   }
 
   let found = false;

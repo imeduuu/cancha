@@ -152,9 +152,12 @@ export function duplicateTournament(
         eventsCoverage,
         schedule,
         operationalState,
+        sourceSupplement,
         ...fixture
       }) => ({
         ...fixture,
+        // The documented source of a result only describes that result.
+        ...(mode === "copy" && sourceSupplement ? { sourceSupplement: { ...sourceSupplement } } : {}),
         ...(schedule ? { schedule: { ...schedule } } : {}),
         ...(mode === "copy" && result
           ? {

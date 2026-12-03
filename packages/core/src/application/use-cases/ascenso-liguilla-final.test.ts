@@ -10,7 +10,11 @@ import {
   createAscensoWithFinalPending,
   createFinishedAscenso,
   createLegacyAscensoFinalTournament,
+  setAscensoStageResults,
 } from "../../test-utils/chilean-ascenso-fixtures";
+import { getChileanAscensoOutcome } from "../../domain/services/chilean-division-outcome";
+import { calculateTournamentStatistics } from "../../domain/services/tournament-statistics";
+import { getTournamentCompletionStatus } from "../../domain/services/tournament-history";
 import { InMemoryTournamentRepository } from "../services/in-memory-library";
 import { createTournamentArchive, parseTournamentArchive } from "../services/tournament-archive";
 import { getTournamentStorageIssue } from "../validation/tournament-storage";
@@ -130,5 +134,18 @@ describe("Liguilla de Ascenso · final saved with the former single-match rule",
     expect(getChileanAscensoPlayoffWinner(tournament)).toBeDefined();
     expect(getTournamentStorageIssue(tournament)).toBeUndefined();
     expect(repository.findAll().find(({ id }) => id === legacy.id)).toEqual(tournament);
+  });
+});
+
+describe("Liguilla de Ascenso · temporada terminada", () => {
+  it("names the champion even if the relegation tiebreak is still pending", () => {
+    const finished = advanceChileanAscensoPlayoff(setAscensoStageResults(
+      { ...createAscensoWithFinalPending(), placementRules: {
+        championPlaces: 1, playoffPlaces: { from: 2, to: 8 }, relegationPlaces: 1 } },
+      "Final", { homeGoals: 1, awayGoals: 0 }, { homeGoals: 0, awayGoals: 2 }));
+    expect(getChileanAscensoOutcome(finished).pending)
+      .toEqual(["Desempate por el descenso de la Liga de Ascenso pendiente."]);
+    expect(calculateTournamentStatistics(finished).sportingChampionTeamId).toBe("team-01");
+    expect(getTournamentCompletionStatus(finished, "sporting")).toBe("Finalizado");
   });
 });

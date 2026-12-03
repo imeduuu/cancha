@@ -6,6 +6,9 @@ import { LocalStorageTournamentRepository } from "../infrastructure/persistence/
 import { renderApplication } from "../test-utils/render-application";
 import { installTestWebLocks } from "../test-utils/web-locks";
 import { App } from "./app";
+import { createAscensoWithPublishedSemifinals } from "@cancha/core/test-utils/chilean-ascenso-fixtures";
+import { divisionFixture } from "@cancha/core/domain/services/second-division-test-fixtures";
+import { advanceTournamentProgress } from "@cancha/core/application/use-cases/advance-tournament-progress";
 
 const originalShowModal = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, "showModal");
 const originalClose = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, "close");
@@ -163,4 +166,65 @@ it("pide confirmar antes de volver a simular un partido que ya tiene resultado y
   const notice = await screen.findByText("Se simularon 1 partido; se reemplazaron 1 resultado existente.");
   expect(notice).toHaveAttribute("role", "status");
   expect(notice.closest(".toast-region")).toHaveAttribute("aria-live", "polite");
+});
+
+function seedOnly(seeded: Tournament) {
+  localStorage.clear();
+  const repository = new LocalStorageTournamentRepository(false);
+  repository.save(seeded);
+  repository.setActiveTournamentId(seeded.id);
+  return repository;
+}
+
+async function summaryTable() {
+  const summary = await screen.findByRole("region", { name: "Resumen del torneo" });
+  const card = within(summary).getByRole("heading", { name: "Tabla resumida" }).closest("section")!;
+  return within(card as HTMLElement);
+}
+
+it("Liga de Ascenso: la tabla resumida es la de la fase regular durante la definición del título", async () => {
+  seedOnly(createAscensoWithPublishedSemifinals());
+  await renderApplication(<App />);
+  const table = await summaryTable();
+  expect(table.getByText("Fase regular")).toBeInTheDocument();
+  // Los primeros de los 16 clubes, no sólo los dos que juegan la definición.
+  expect(table.getByText("Equipo 03")).toBeInTheDocument();
+  expect(table.getByText("Equipo 05")).toBeInTheDocument();
+});
+
+it("Liga de Ascenso: la tabla resumida sigue visible con la Liguilla en curso", async () => {
+  const pending = createAscensoWithPublishedSemifinals();
+  const decided: Tournament = {
+    ...pending,
+    matchdays: pending.matchdays.map(day => day.phaseName !== "Definición del título" ? day : {
+      ...day,
+      fixtures: day.fixtures.map(fixture => ({ ...fixture, result: fixture.homeTeamId === "team-01"
+        ? { homeGoals: 1, awayGoals: 0 } : { homeGoals: 0, awayGoals: 1 } })),
+    }),
+  };
+  seedOnly(decided);
+  await renderApplication(<App />);
+  const table = await summaryTable();
+  expect(table.getByText("Fase regular")).toBeInTheDocument();
+  expect(table.getByText("Equipo 05")).toBeInTheDocument();
+});
+
+it("Série B: la tabla resumida muestra la fase regular", async () => {
+  seedOnly(advanceTournamentProgress(divisionFixture("brasil")));
+  await renderApplication(<App />);
+  const table = await summaryTable();
+  expect(table.getByText("Fase regular")).toBeInTheDocument();
+  expect(table.getByText("Test Club 0")).toBeInTheDocument();
+});
+
+it("Liga de Ascenso: simular la definición respeta la Liguilla publicada y lo avisa", async () => {
+  seedOnly(createAscensoWithPublishedSemifinals());
+  await renderApplication(<App />);
+  fireEvent.click(await screen.findByRole("button", { name: "Ingresar resultado" }));
+  const decider = await screen.findByRole("group", { name: /^Equipo 0[12] contra Equipo 0[12]$/ });
+  fireEvent.click(within(decider).getByRole("button", { name: /^Acciones del partido:/ }));
+  fireEvent.click(within(decider).getByRole("button", { name: "Simular" }));
+  expect(await screen.findByText(
+    "Se simularon 1 partido. La Liguilla publicada ya incluye a Equipo 02 en semifinales, así que Equipo 01 ganó la definición. La simulación respetó ese resultado.",
+  )).toHaveAttribute("role", "status");
 });

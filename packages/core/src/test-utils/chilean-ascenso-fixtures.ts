@@ -97,3 +97,39 @@ export function createLegacyAscensoFinalTournament(): Tournament {
         ? { ...fixture, knockoutResolution: "extra-time-then-penalties", result: { homeGoals: 1, awayGoals: 0 } }
         : fixture);
 }
+
+/**
+ * Liga de Ascenso empatada en el primer lugar (todo 0-0: team-01 y team-02 igualan en puntos) con la
+ * Liguilla importada hasta las semifinales. team-02 juega la semifinal publicada «official-2026-63282»,
+ * así que perdió la Definición del título, que queda pendiente.
+ */
+export function createAscensoWithPublishedSemifinals(): Tournament {
+  const tied = createFinishedAscenso();
+  const regular = tied.matchdays.map(day => ({
+    ...day,
+    fixtures: day.fixtures.map(fixture => ({ ...fixture, result: { homeGoals: 0, awayGoals: 0 } })),
+  }));
+  const quarterfinals = [["team-08", "team-03"], ["team-07", "team-04"], ["team-06", "team-05"]] as const;
+  const official = (id: string, homeTeamId: string, awayTeamId: string, result?: MatchResult): Fixture => ({
+    id, homeTeamId, awayTeamId, calendarProvenance: "official-import", ...(result ? { result } : {}),
+  });
+  return advanceChileanAscensoPlayoff({
+    ...tied,
+    matchdays: [
+      ...regular,
+      { number: 1, leg: 2, phaseName: "Liguilla Ascenso · Ida", fixtures: quarterfinals.map(([home, away], index) =>
+        official(`official-2026-qf-${index}-ida`, home, away, { homeGoals: 1, awayGoals: 0 })) },
+      { number: 2, leg: 2, phaseName: "Liguilla Ascenso · Vuelta", fixtures: quarterfinals.map(([home, away], index) =>
+        ({ ...official(`official-2026-qf-${index}-vuelta`, away, home, { homeGoals: 0, awayGoals: 1 }),
+          knockoutResolution: "aggregate-then-penalties" as const })) },
+      { number: 1, leg: 3, phaseName: "Liguilla Ascenso · Semifinales · Ida", fixtures: [
+        official("official-2026-63282", "team-08", "team-02", { homeGoals: 2, awayGoals: 3 }),
+        official("official-2026-63283", "team-07", "team-06"),
+      ] },
+      { number: 2, leg: 3, phaseName: "Liguilla Ascenso · Semifinales · Vuelta", fixtures: [
+        official("official-2026-63284", "team-02", "team-08"),
+        official("official-2026-63285", "team-06", "team-07"),
+      ] },
+    ],
+  });
+}

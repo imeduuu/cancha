@@ -221,11 +221,22 @@ export interface MatchOperationalState {
   readonly note?: string;
 }
 
+/**
+ * A match the official fixture omits, added on import from a documented official publication
+ * (e.g. a news note on the organiser's site). Optional JSON v7 field.
+ */
+export interface FixtureSourceSupplement {
+  readonly reference: string;
+  /** https URL of the official publication that documents the match and its result. */
+  readonly documentUrl: string;
+}
+
 export interface Fixture {
   readonly id: string;
   readonly homeTeamId: string;
   readonly awayTeamId: string;
   readonly calendarProvenance?: CalendarProvenance;
+  readonly sourceSupplement?: FixtureSourceSupplement;
   readonly knockoutResolution?: KnockoutResolution;
   readonly result?: MatchResult;
   readonly goalScorers?: readonly GoalScorer[];

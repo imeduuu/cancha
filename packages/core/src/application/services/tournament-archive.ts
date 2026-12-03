@@ -214,6 +214,12 @@ function isMatchSubstitution(value: unknown): value is MatchSubstitution {
       || (Number.isSafeInteger(value.minute) && Number(value.minute) >= 1 && Number(value.minute) <= 180));
 }
 
+function isFixtureSourceSupplement(value: unknown): boolean {
+  if (!isRecord(value) || !isNonEmptyString(value.reference) || typeof value.documentUrl !== "string"
+    || Object.keys(value).some((key) => key !== "reference" && key !== "documentUrl")) return false;
+  try { return new URL(value.documentUrl).protocol === "https:"; } catch { return false; }
+}
+
 function isFixture(value: unknown): value is Fixture {
   return isRecord(value)
     && isNonEmptyString(value.id)
@@ -234,6 +240,7 @@ function isFixture(value: unknown): value is Fixture {
     && (value.eventsCoverage === undefined
       || value.eventsCoverage === "unverified" || value.eventsCoverage === "complete")
     && (value.schedule === undefined || isMatchSchedule(value.schedule))
+    && (value.sourceSupplement === undefined || isFixtureSourceSupplement(value.sourceSupplement))
     && (value.operationalState === undefined || isMatchOperationalState(value.operationalState))
     && (value.result === undefined || isMatchResult(value.result));
 }
@@ -418,6 +425,7 @@ function tournamentSnapshot(tournament: Tournament): Tournament {
         ...(fixture.calendarProvenance !== undefined
           ? { calendarProvenance: fixture.calendarProvenance }
           : {}),
+        ...(fixture.sourceSupplement ? { sourceSupplement: { ...fixture.sourceSupplement } } : {}),
         ...(fixture.knockoutResolution !== undefined
           ? { knockoutResolution: fixture.knockoutResolution }
           : {}),
