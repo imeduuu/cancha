@@ -4,7 +4,7 @@ import type {
   Tournament,
   MatchResult,
 } from "../../domain/entities/tournament";
-import { isValidKnockoutResult } from "../../domain/services/match-result-validation";
+import { isAggregateKnockoutResolution, isValidKnockoutResult } from "../../domain/services/match-result-validation";
 import { getAggregateScoreBeforeFixture } from "../../domain/services/aggregate-knockout-score";
 import type { TournamentRepository } from "../ports/tournament-repository";
 import { advanceTournamentProgress } from "./advance-tournament-progress";
@@ -46,7 +46,7 @@ export function updateMatchResult(
   const aggregateScore = targetMatchday
     ? getAggregateScoreBeforeFixture(tournament.matchdays, targetMatchday, targetFixture)
     : undefined;
-  if (fixtureResolution === "aggregate-then-penalties" && !aggregateScore) {
+  if (isAggregateKnockoutResolution(fixtureResolution) && !aggregateScore) {
     throw new DomainError("Guarda primero el resultado de ida para validar el global de la vuelta.");
   }
   if (!isValidKnockoutResult(result, fixtureResolution, aggregateScore)) {

@@ -5,6 +5,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Tournament } from "@cancha/core/domain/entities/tournament";
 import type { TournamentRepository } from "@cancha/core/application/ports/tournament-repository";
 import { importOfficialTournament } from "@cancha/core/application/use-cases/import-official-tournament";
+import { simulateChampionship } from "@cancha/core/application/use-cases/simulate-championship";
+import { updateMatchResult } from "@cancha/core/application/use-cases/update-match-result";
+import {
+  getChileanAscensoPlayoffWinner,
+  getChileanAscensoTitleWinner,
+} from "@cancha/core/domain/services/chilean-ascenso-playoff-progression";
 import primeraBLiguillaSample from "../../test-utils/fixtures/live/primera-b-liguilla-2026.json";
 import { AnfpOfficialLeagueSource } from "./anfp-official-league-source";
 
@@ -224,7 +230,11 @@ describe("AnfpOfficialLeagueSource · Liguilla Ascenso", () => {
     const returnLeg = season.matchdays.find(({ phaseName, number }) => phaseName === sample.stage && number === 2);
     const importedReturn = tournament.matchdays.find(({ phaseName }) => phaseName === `${sample.stage} · Vuelta`);
 
-    expect(season.knockoutStages).toEqual([{ name: sample.stage, legs: 2, advanceWinners: false }]);
+    expect(season.knockoutStages).toEqual([
+      { name: "Liguilla Ascenso · Semifinales", legs: 2, advanceWinners: false },
+      { name: "Liguilla Ascenso · Final", legs: 2, advanceWinners: false },
+      { name: sample.stage, legs: 2, advanceWinners: false },
+    ]);
     expect(firstLeg?.matches.map(({ id }) => id)).toEqual(["63078", "63079", "63080"]);
     expect(returnLeg?.matches.map(({ id }) => id)).toEqual(["63083", "63082", "63081"]);
     expect(firstLeg?.matches).toHaveLength(3);
@@ -233,6 +243,112 @@ describe("AnfpOfficialLeagueSource · Liguilla Ascenso", () => {
     expect(importedReturn?.fixtures.find(({ id }) => id.endsWith("63083")))
       .toMatchObject({ knockoutResolution: "aggregate-then-penalties" });
     expect(tournament.matchdays.flatMap(({ fixtures }) => fixtures)).toHaveLength(7);
+  });
+
+  interface SampleGame {
+    readonly id: string;
+    readonly home: string;
+    readonly away: string;
+    readonly datetime: string;
+    readonly status: number;
+    readonly homeGoals: string;
+    readonly awayGoals: string;
+    readonly special?: string;
+  }
+  const real = primeraBLiguillaSample as unknown as {
+    readonly stage: string;
+    readonly ties: readonly (readonly SampleGame[])[];
+    readonly laterRounds: readonly { readonly title: string; readonly emptyWrappers: number }[];
+    readonly looseGames: readonly SampleGame[];
+    readonly titleDeciderPublished: boolean;
+    readonly regularSeason: readonly { readonly title: string; readonly matches: readonly SampleGame[] }[];
+  };
+  const card = (match: SampleGame) => game(match.id, match.home, match.away, {
+    status: match.status as 0 | 1,
+    score: `${match.homeGoals}-${match.awayGoals}`,
+    date: match.datetime,
+    ...(match.special ? { special: match.special } : {}),
+  });
+
+  /** The page as campeonatochileno.cl publishes it on 2026-12-01 (same wrappers and order). */
+  function realPage(looseGames = real.looseGames): string {
+    const liguilla = `<div class="anwp-section"><div class="competition__stage-title">${real.stage}</div></div>`
+      + real.ties.map((tie) => `<div class="competition__group-wrapper">${tie.map(card).join("")}</div>`).join("")
+      + real.laterRounds.map((round) => `<div class="anwp-section"><div class="competition__round-title">${round.title}</div></div>`
+        + "<div class=\"competition__group-wrapper\"></div>".repeat(round.emptyWrappers)).join("");
+    const fixture = `<div class="anwp-section"><div class="competition__stage-title">Fixture</div></div>
+      <div class="competition__group-wrapper">${looseGames.map(card).join("")}${real.regularSeason.map((round) =>
+        `<div class="anwp-section"><div class="competition__round-title">${round.title}</div></div>${round.matches.map(card).join("")}`).join("")}</div>`;
+    return liguilla + fixture;
+  }
+
+  it("imports the published Liguilla semifinals, printed before Fecha 1, and the 30 regular rounds", async () => {
+    vi.stubGlobal("DOMParser", new JSDOM("").window.DOMParser);
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(realPage())));
+    const season = await new AnfpOfficialLeagueSource().fetchSeason("primera-b");
+    const semifinals = season.matchdays.filter(({ phaseName }) => phaseName === "Liguilla Ascenso · Semifinales");
+
+    expect(real.laterRounds).toEqual([{ title: "Semifinales", ties: [], emptyWrappers: 2 }]);
+    expect(real.titleDeciderPublished).toBe(false);
+    expect(semifinals.map(({ number, matches }) => [number, matches.map(({ id }) => id)])).toEqual([
+      [1, ["63282", "63283"]],
+      [2, ["63284", "63285"]],
+    ]);
+    expect(semifinals[0].matches[0]).toMatchObject({ homeTeamName: "Deportes Recoleta", awayTeamName: "San Luis" });
+    const regular = season.matchdays.filter(({ phaseName }) => phaseName === undefined);
+    expect(regular).toHaveLength(30);
+    expect(regular.every(({ matches }) => matches.length === 8)).toBe(true);
+    expect(season.matchdays.some(({ phaseName }) => phaseName === "Definición del título")).toBe(false);
+  });
+
+  it("rejects loose Liguilla games that lack their reciprocal match or do not fill the announced ties", async () => {
+    vi.stubGlobal("DOMParser", new JSDOM("").window.DOMParser);
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(realPage(real.looseGames.slice(0, 3)))));
+    await expect(new AnfpOfficialLeagueSource().fetchSeason("primera-b")).rejects.toThrow(/sin su partido recíproco/);
+
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(realPage(
+      real.looseGames.filter(({ id }) => id === "63282" || id === "63284")))));
+    await expect(new AnfpOfficialLeagueSource().fetchSeason("primera-b")).rejects.toThrow(/no coinciden/);
+  });
+
+  it("with the real title decider recorded, the imported season reaches the final and promotes a club", async () => {
+    vi.stubGlobal("DOMParser", new JSDOM("").window.DOMParser);
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(realPage())));
+    const source = new AnfpOfficialLeagueSource();
+    const repository = createRepository();
+    const imported = await importOfficialTournament(
+      source, repository, () => new Date("2026-12-01T12:00:00.000Z"), "primera-b",
+    );
+    const name = (tournament: Tournament, id?: string) => tournament.teams.find((team) => team.id === id)?.name;
+    const phase = (tournament: Tournament, phaseName: string) =>
+      tournament.matchdays.find((matchday) => matchday.phaseName === phaseName)?.fixtures ?? [];
+
+    // The source does not publish the decider: core schedules it, pending, between the two leaders.
+    const [decider] = phase(imported, "Definición del título");
+    expect([name(imported, decider.homeTeamId), name(imported, decider.awayTeamId)]).toEqual(["Cobreloa", "San Luis"]);
+    expect(decider.result).toBeUndefined();
+    expect(phase(imported, "Liguilla de Ascenso · Semifinal · Ida").map(({ id }) => id))
+      .toEqual(["official-2026-63282", "official-2026-63283"]);
+
+    // 21-11-2026: Cobreloa 0-0 San Luis, Cobreloa 5-4 en penales (registrado por el usuario).
+    const decided = updateMatchResult(imported, decider.id, {
+      homeGoals: 0, awayGoals: 0, penalties: { homeGoals: 5, awayGoals: 4 },
+    }, repository);
+    let state = 5;
+    const random = () => { state = (state * 16807) % 2147483647; return state / 2147483647; };
+    const { tournament } = simulateChampionship(decided, "pendingOnly", repository, random);
+
+    expect(name(tournament, getChileanAscensoTitleWinner(tournament))).toBe("Cobreloa");
+    expect(phase(tournament, "Liguilla de Ascenso · Semifinal · Vuelta").map(({ id }) => id))
+      .toEqual(["official-2026-63284", "official-2026-63285"]);
+    expect(phase(tournament, "Liguilla de Ascenso · Semifinal · Ida")[0])
+      .toMatchObject({ homeTeamId: phase(imported, "Liguilla de Ascenso · Semifinal · Ida")[0].homeTeamId });
+    expect(phase(tournament, "Liguilla de Ascenso · Final · Ida")).toHaveLength(1);
+    const [finalReturn] = phase(tournament, "Liguilla de Ascenso · Final · Vuelta");
+    expect(finalReturn.knockoutResolution).toBe("aggregate-then-extra-time-then-penalties");
+    const promoted = getChileanAscensoPlayoffWinner(tournament);
+    expect(promoted).toBeDefined();
+    expect(promoted).not.toBe(getChileanAscensoTitleWinner(tournament));
   });
 
   it("rejects a published pair when the return leg does not reverse the same clubs", async () => {

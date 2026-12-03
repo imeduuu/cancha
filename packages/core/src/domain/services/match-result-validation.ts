@@ -13,6 +13,14 @@ export function isValidMatchResult(result: MatchResult): boolean {
     && (result.penalties === undefined || isValidScore(result.penalties));
 }
 
+/** Resoluciones de vuelta que dependen del marcador global de la serie. */
+export function isAggregateKnockoutResolution(
+  resolution: KnockoutResolution | undefined,
+): resolution is "aggregate-then-penalties" | "aggregate-then-extra-time-then-penalties" {
+  return resolution === "aggregate-then-penalties"
+    || resolution === "aggregate-then-extra-time-then-penalties";
+}
+
 export function isValidKnockoutResult(
   result: MatchResult,
   resolution: KnockoutResolution | undefined,
@@ -33,6 +41,19 @@ export function isValidKnockoutResult(
       && (result.penalties === undefined
         ? !aggregateIsTied
         : aggregateIsTied && result.penalties.homeGoals !== result.penalties.awayGoals);
+  }
+  if (resolution === "aggregate-then-extra-time-then-penalties") {
+    const aggregateIsTied = aggregateScore !== undefined
+      && aggregateScore.homeGoals + result.homeGoals
+        === aggregateScore.awayGoals + result.awayGoals;
+    if (!aggregateIsTied) {
+      return result.extraTime === undefined && result.penalties === undefined;
+    }
+    if (!result.extraTime) return false;
+    const tiedAfterExtraTime = result.extraTime.homeGoals === result.extraTime.awayGoals;
+    return tiedAfterExtraTime
+      ? result.penalties !== undefined && result.penalties.homeGoals !== result.penalties.awayGoals
+      : result.penalties === undefined;
   }
   const isRegulationDraw = result.homeGoals === result.awayGoals;
   if (!isRegulationDraw) {

@@ -123,7 +123,9 @@ export interface TournamentPlacementRules {
 export type KnockoutResolution =
   | "penalties"
   | "extra-time-then-penalties"
-  | "aggregate-then-penalties";
+  | "aggregate-then-penalties"
+  /** Vuelta de una serie: si el global queda igualado, prórroga y, si persiste, penales. */
+  | "aggregate-then-extra-time-then-penalties";
 
 export interface MatchScore {
   readonly homeGoals: number;
