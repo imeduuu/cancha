@@ -110,9 +110,50 @@ async function openSection(page: Page, name: string) {
   }
   await expect(section).toHaveAttribute("aria-current", "page");
 }
+/**
+ * Botón de herramienta de la vista (Ver calendario, Pendientes…). En móvil viven en el desplegable
+ * «Herramientas de esta vista»: se abre antes, como haría una persona.
+ */
+async function viewTool(page: Page, name: string) {
+  const toggle = page.getByRole("button", { name: "Herramientas de esta vista", exact: true });
+  if (await toggle.isVisible() && await toggle.getAttribute("aria-expanded") !== "true") await toggle.click();
+  return page.getByRole("button", { name, exact: true });
+}
 async function saved(page: Page): Promise<Tournament[]> {
   return page.evaluate(() => JSON.parse(localStorage.getItem("cancha.tournaments") ?? "[]"));
 }
+
+test("móvil 375 × 812: el primer partido se ve sin desplazarse; herramientas en un desplegable", async ({ page }, info) => {
+  test.skip(!info.project.name.endsWith("-mobile"), "Sólo la vista compacta");
+  await page.setViewportSize({ width: 375, height: 812 });
+  const tournament: Tournament = { ...league(), sourceName: "Fuente de prueba", sourceUrl: "https://example.com/fuente" };
+  await seed(page, [tournament]);
+  await expect(game(page)).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const first = await game(page).boundingBox();
+  expect(first, "primer partido").not.toBeNull();
+  expect(first!.y + first!.height).toBeLessThanOrEqual(812);
+  // «Ver fuente ↗»: área táctil de al menos 24 px.
+  const source = await page.getByRole("link", { name: "Ver fuente ↗", exact: true }).boundingBox();
+  expect(source!.height).toBeGreaterThanOrEqual(24);
+  expect(source!.width).toBeGreaterThanOrEqual(24);
+  // Las herramientas de la vista quedan plegadas hasta abrir el menú.
+  const toggle = page.getByRole("button", { name: "Herramientas de esta vista", exact: true });
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByRole("button", { name: "Ver calendario", exact: true })).toBeHidden();
+  await toggle.click();
+  await expect(page.getByRole("button", { name: "Historial de actividad", exact: true })).toBeVisible();
+  await toggle.press("Escape");
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  // Al guardar, la confirmación es un aviso breve, no un texto fijo sobre los partidos.
+  await openFixtureDetails(game(page));
+  await game(page).getByRole("spinbutton").nth(0).fill("2");
+  await game(page).getByRole("spinbutton").nth(1).fill("1");
+  await saveFixtureScore(game(page));
+  await expect(page.locator(".toast-region").getByRole("status")).toBeVisible();
+  await expect(page.locator(".persistence-status-saved")).toHaveCount(0);
+  await layout(page, info, "matches-375");
+});
 
 test("rutas de torneo admiten apertura directa y navegación Atrás/Adelante", async ({ page }) => {
   const tournament = league();
@@ -123,7 +164,7 @@ test("rutas de torneo admiten apertura directa y navegación Atrás/Adelante", a
   await expect.poll(() => page.evaluate(() => (document.activeElement as HTMLElement | null)?.tagName)).toBe("H1");
   await expect(page.locator("main.page-shell")).toHaveAttribute("aria-busy","false");
 
-  await page.getByRole("button", { name: "Pendientes de la temporada", exact: true }).dispatchEvent("click");
+  await (await viewTool(page, "Pendientes de la temporada")).dispatchEvent("click");
   await expect(page).toHaveURL(new RegExp(`/torneos/${tournament.id}/herramientas/pendientes$`));
   await expect(page).toHaveTitle("Pendientes de la temporada · Cancha");
   await page.goBack();
@@ -537,11 +578,11 @@ test("borradores entre resumen, calendario y biblioteca; separación y recarga r
   await seed(page, [a, b]); await openFixtureDetails(game(page)); await game(page).getByRole("spinbutton").nth(0).fill("7");
   await closeFixtureDetails(page);
   await expect(page.locator(".fixture-detail-panel:visible")).toHaveCount(0);
-  await page.getByRole("button", { name: "Ver calendario", exact: true }).click();
+  await (await viewTool(page, "Ver calendario")).click();
   const calendar = page.getByRole("region", { name: `Calendario de ${a.name}` });
   await expect(calendar).toBeVisible();
   await layout(page, info, "calendar");
-  await page.getByRole("button",{name:"Volver al resumen",exact:true}).click();
+  await (await viewTool(page, "Volver al resumen")).click();
   await openSection(page, "Partidos");
   await openFixtureDetails(game(page)); await expect(game(page).getByRole("spinbutton").nth(0)).toHaveValue("7");
   await library(page); await page.getByRole("listitem", { name: b.name, exact: true }).getByRole("button", { name: "Abrir torneo", exact: true }).click();
@@ -614,7 +655,7 @@ test("copas nacionales de ida y vuelta y partido único", async ({ page }, info)
     await expect(game(page)).toBeVisible(); await simulateFixture(game(page));
     await openFixtureDetails(game(page));
     await closeFixtureDetails(page);
-    await page.getByRole("button", { name: "Ver calendario", exact: true }).click();
+    await (await viewTool(page, "Ver calendario")).click();
     await expect(page.getByRole("region", { name: `Calendario de ${cup.name}` })).toBeVisible();
     await layout(page, info, `national-cup-${kind}`);
   }
@@ -678,11 +719,11 @@ test("carga lenta del calendario presenta su estado y conserva las ediciones", a
   let release!: () => void; const gate = new Promise<void>(resolve => { release = resolve; });
   await page.route("**/match-calendar-*.js", async route => { await gate; await route.continue(); });
   try {
-    await page.getByRole("button", { name: "Ver calendario", exact: true }).click();
+    await (await viewTool(page, "Ver calendario")).click();
   await expect(page.getByRole("status").filter({ hasText: "Cargando calendario" })).toBeVisible();
   } finally { release(); }
   await expect(page.getByRole("region", { name: "Calendario de Liga de navegador" })).toBeVisible();
-  await page.getByRole("button",{name:"Volver al resumen",exact:true}).click();
+  await (await viewTool(page, "Volver al resumen")).click();
   await openFixtureDetails(game(page)); await expect(game(page).getByRole("spinbutton").nth(0)).toHaveValue("6");
 });
 

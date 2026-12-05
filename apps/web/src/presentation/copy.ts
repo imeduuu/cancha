@@ -157,6 +157,16 @@ export const feedbackCopy = {
   overwriteWarning: "Esta acción no se puede deshacer. Si quieres conservar una copia, crea antes un punto de guardado.",
   overwriteConfirm: "Sí, reemplazar resultados",
   goToMatches: "Ir a Partidos",
+  /** Confirmación de guardado dentro de un torneo (permanente en escritorio, aviso breve en móvil). */
+  savedOnDevice: "Cambio guardado en este dispositivo. Cada operación se confirma al escribirla.",
+} as const;
+
+/** Vista del torneo en pantallas angostas: herramientas agrupadas y detalles plegados. */
+export const compactViewCopy = {
+  toolsMenu: "Herramientas",
+  /** Nombre accesible del menú (empieza con el texto visible): lo distingue de la pestaña «Herramientas». */
+  toolsMenuLabel: "Herramientas de esta vista",
+  moreInformation: "Más información",
 } as const;
 
 /** Aviso mientras la API despierta (el servidor gratuito duerme sin uso). */

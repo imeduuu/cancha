@@ -97,6 +97,8 @@ Tres niveles. Cada pantalla tiene **como máximo un primario**.
 | `--highlight-fg` sobre `--surface-3` (tinte verde) | 9,5:1 | 5,9:1 | Cumple |
 
 - El foco es doble (`base.css`): una sombra de 2 px en `--focus-gap` y, por fuera, el anillo de 2 px en `--focus`, así se ve también sobre los botones verdes. Las pantallas ya no redefinen el foco.
+- **Vista del torneo en móvil (≤ 560 px, `useCompactViewport`)**: para que el primer partido de «Partidos» se vea sin desplazarse a 375 × 812, la confirmación «Cambio guardado en este dispositivo…» no ocupa espacio fijo (es un aviso breve, salvo que la acción ya haya dado el suyo), «Ver calendario», «Programar calendario», «Pendientes de la temporada» e «Historial de actividad» van en el desplegable «Herramientas» (`.view-tools-menu`, se cierra al elegir o con Escape; flecha dibujada con bordes para no entrar en el nombre accesible), la descripción del formato queda en «Más información» y «Acceso rápido» se reduce a una fila sin la etiqueta. El quiebre es el mismo que el de las pestañas en grilla: si cambias uno, cambia el otro.
+- «Ver fuente ↗» (`.official-source-link a`) tiene un área táctil de al menos 24 px (WCAG 2.5.8) sin cambiar el tamaño del texto.
 - «Ir al partido» dejó el relleno amarillo (`--highlight`) porque competía con el primario verde; ahora es secundario. El amarillo queda para marcar (barra de «Acceso rápido» y de «Próximo paso», columna de puntos, zona de campeón), no para acciones.
 
 ## Inicio

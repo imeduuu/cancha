@@ -104,7 +104,8 @@ function getInitialTournamentLeg(tournament: Tournament): number {
 }
 
 import { secondDivisionKind } from "@cancha/core/domain/services/second-division-rules";
-import { feedbackCopy, homeCopy, terms, toolNames } from "./copy";
+import { compactViewCopy, feedbackCopy, homeCopy, terms, toolNames } from "./copy";
+import { useCompactViewport } from "./use-compact-viewport";
 import { ToastProvider, useToast, type ToastTone } from "./components/toast-region";
 import { ServerWakeNotice } from "./components/server-wake-notice";
 import { LoadingSkeleton } from "./components/loading-skeleton";
@@ -291,11 +292,33 @@ function Application({ libraryBackend }: AppProps) {
   const writing = useRef(false);
   const [externalChange, setExternalChange] = useState(false);
   const toast = useToast();
+  const compact = useCompactViewport();
+  const [viewToolsOpen, setViewToolsOpen] = useState(false);
+  /** Hora del último aviso breve y de la última confirmación de guardado (ver `savedSerial`). */
+  const lastNoticeAt = useRef(Number.NEGATIVE_INFINITY);
+  const lastSavedAt = useRef(0);
   /** Aviso breve (simular, guardar, importar, eliminar); sin región de avisos, mensaje en la pantalla. */
   const notify = useCallback((message: string, tone: ToastTone = "success") => {
+    lastNoticeAt.current = Date.now();
     if (toast) toast(message, tone);
     else setFeedback(message);
   }, [toast]);
+  const [persistenceStatus, setPersistenceStatusState] = useState<"ready" | "saved" | "error">("ready");
+  /** Cuenta cada confirmación de guardado: en móvil cada una se avisa como aviso breve. */
+  const [savedSerial, setSavedSerial] = useState(0);
+  const setPersistenceStatus = useCallback((status: "ready" | "saved" | "error") => {
+    setPersistenceStatusState(status);
+    if (status === "saved") { lastSavedAt.current = Date.now(); setSavedSerial(serial => serial + 1); }
+  }, []);
+  // En móvil la confirmación no ocupa espacio fijo sobre los partidos: es un aviso breve. Si la misma
+  // acción ya dio su propio aviso (p. ej. «Se simularon…»), no se reemplaza por uno genérico.
+  useEffect(() => {
+    if (savedSerial === 0) return;
+    const ownNotice = Math.abs(lastSavedAt.current - lastNoticeAt.current) < 1000;
+    if (compact && screen === "tournament" && toast && !ownNotice) toast(feedbackCopy.savedOnDevice);
+    // Sólo reacciona a una confirmación nueva, no a cambios de pantalla o de ancho.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [savedSerial]);
   const runWrite = useCallback(async function runWrite<T>(action: () => T): Promise<T> {
     if (writing.current) { setFeedback("Ya hay una escritura en curso. Espera a que termine."); throw new Error("Ya hay una escritura en curso. Espera a que termine."); }
     writing.current = true;
@@ -316,7 +339,7 @@ function Application({ libraryBackend }: AppProps) {
       catch { setExternalChange(true); }
       throw error;
     } finally { writing.current = false; }
-  }, [repository]);
+  }, [repository, setPersistenceStatus]);
   useEffect(() => repository.subscribeExternalChanges?.(() => {
     try { setExternalChange(repository.snapshot() !== acknowledgedLibrary.current); }
     catch { setExternalChange(true); }
@@ -517,7 +540,6 @@ function Application({ libraryBackend }: AppProps) {
     catch (error) { setLoadError(error instanceof Error ? error.message : "No se pudo leer el historial."); }
   }
   const [recoverySnapshotAvailable, setRecoverySnapshotAvailable] = useState(false);
-  const [persistenceStatus, setPersistenceStatus] = useState<"ready" | "saved" | "error">("ready");
   const isCreatingTournament = screen === "setup";
   const phases = useMemo(() => tournament?.format === "staged"
     ? getTournamentPhases(tournament.matchdays)
@@ -1140,7 +1162,9 @@ function Application({ libraryBackend }: AppProps) {
       setAlertsView(false);
       setSavedTournaments(allTournaments);
       setFeedback("");
-      setPersistenceStatus("saved");
+      // Abrir sólo recuerda el torneo activo: mantiene la confirmación de escritorio, pero en móvil
+      // no es un cambio de la persona que merezca un aviso breve.
+      setPersistenceStatusState("saved");
       setLoadError("");
       return true;
     } catch (error) {
@@ -1708,9 +1732,9 @@ function Application({ libraryBackend }: AppProps) {
         </div>}
         {/* La confirmación es del torneo abierto: fuera de él (asistente, biblioteca) la dan los avisos breves.
             El error, en cambio, se muestra siempre. */}
-        {persistenceStatus === "saved" && screen === "tournament" && (
+        {persistenceStatus === "saved" && screen === "tournament" && !compact && (
           <p className="persistence-status persistence-status-saved" aria-live="polite">
-            Cambio guardado en este dispositivo. Cada operación se confirma al escribirla.
+            {feedbackCopy.savedOnDevice}
           </p>
         )}
         {persistenceStatus === "error" && (
@@ -1835,48 +1859,68 @@ function Application({ libraryBackend }: AppProps) {
               <div className="preview-topline">
                 <div className="preview-topline-actions">
                   <span className="live-dot" />
-                  {!alertsView && <button
-                    aria-pressed={calendarView}
-                    className="small-action"
-                    onClick={toggleCalendarView}
+                  {compact && <button
+                    aria-controls="view-tools-menu"
+                    aria-expanded={viewToolsOpen}
+                    aria-label={compactViewCopy.toolsMenuLabel}
+                    className="small-action view-tools-toggle"
+                    onClick={() => setViewToolsOpen(open => !open)}
+                    onKeyDown={event => { if (event.key === "Escape") setViewToolsOpen(false); }}
                     type="button"
                   >
-                    {calendarView ? "Volver al resumen" : toolNames.calendar}
-                  </button>}
-                  {!alertsView && <button className="small-action" type="button"
-                    aria-pressed={programmingView}
-                    onClick={() => {
-                      navigate(tournamentPath(tournament.id, programmingView ? "resumen" : "herramientas/programacion"));
-                      setProgrammingReturnToCalendar(false);
-                      setProgrammingView((current) => !current);
-                      setCalendarView(false);
-                      setAlertsView(false);
-                    }}>
-                    {programmingView ? "Cerrar programación" : toolNames.programCalendar}
+                    {compactViewCopy.toolsMenu}
                   </button>}
                   {canGenerateSeasonCalendar(tournament) && <button className="small-action primary-library-action" type="button"
                     onClick={() => { void runWrite(handleGenerateSeasonCalendar).catch(() => {}); }}>
                     Generar calendario
                   </button>}
-                  <button
-                    aria-pressed={alertsView}
-                    className="small-action"
-                    onClick={() => {
-                      navigate(tournamentPath(tournament.id, alertsView ? "resumen" : "herramientas/pendientes"));
-                      setAlertsView((current) => !current);
-                      setCalendarView(false);
-                    }}
-                    type="button"
+                  {/* En móvil, las herramientas van en un desplegable compacto; al elegir una se cierra. */}
+                  <div
+                    className={compact ? "view-tools-menu" : "view-tools-inline"}
+                    hidden={compact && !viewToolsOpen}
+                    id={compact ? "view-tools-menu" : undefined}
+                    onClick={event => { if (compact && (event.target as HTMLElement).closest("button")) setViewToolsOpen(false); }}
+                    onKeyDown={event => { if (compact && event.key === "Escape") { setViewToolsOpen(false); document.querySelector<HTMLElement>(".view-tools-toggle")?.focus(); } }}
                   >
-                    {alertsView ? "Volver al torneo" : toolNames.pending}
-                  </button>
-                  <button
-                    className="small-action"
-                    type="button"
-                    onClick={() => { navigate(tournamentPath(tournament.id, "herramientas/actividad")); setActivityFocus({ tournamentId: tournament.id }); }}
-                  >
-                    {toolNames.activity}
-                  </button>
+                    {!alertsView && <button
+                      aria-pressed={calendarView}
+                      className="small-action"
+                      onClick={toggleCalendarView}
+                      type="button"
+                    >
+                      {calendarView ? "Volver al resumen" : toolNames.calendar}
+                    </button>}
+                    {!alertsView && <button className="small-action" type="button"
+                      aria-pressed={programmingView}
+                      onClick={() => {
+                        navigate(tournamentPath(tournament.id, programmingView ? "resumen" : "herramientas/programacion"));
+                        setProgrammingReturnToCalendar(false);
+                        setProgrammingView((current) => !current);
+                        setCalendarView(false);
+                        setAlertsView(false);
+                      }}>
+                      {programmingView ? "Cerrar programación" : toolNames.programCalendar}
+                    </button>}
+                    <button
+                      aria-pressed={alertsView}
+                      className="small-action"
+                      onClick={() => {
+                        navigate(tournamentPath(tournament.id, alertsView ? "resumen" : "herramientas/pendientes"));
+                        setAlertsView((current) => !current);
+                        setCalendarView(false);
+                      }}
+                      type="button"
+                    >
+                      {alertsView ? "Volver al torneo" : toolNames.pending}
+                    </button>
+                    <button
+                      className="small-action"
+                      type="button"
+                      onClick={() => { navigate(tournamentPath(tournament.id, "herramientas/actividad")); setActivityFocus({ tournamentId: tournament.id }); }}
+                    >
+                      {toolNames.activity}
+                    </button>
+                  </div>
                 </div>
               </div>
               {alertsView ? (
@@ -1988,13 +2032,15 @@ function Application({ libraryBackend }: AppProps) {
                   <span aria-hidden="true">↓</span>
                 </button>
               </div>
-              {tournament.format === "staged" && (
-                <p className="staged-format-note">
-                  {tournament.rulesNote ?? (isArgentinaTournament
-                    ? "Los partidos de playoffs no se suman a las tablas de fase regular."
-                    : "Se muestra únicamente la etapa seleccionada; sus resultados y clasificación se mantienen separados de las demás etapas.")}
-                </p>
-              )}
+              {tournament.format === "staged" && (() => {
+                const note = tournament.rulesNote ?? (isArgentinaTournament
+                  ? "Los partidos de playoffs no se suman a las tablas de fase regular."
+                  : "Se muestra únicamente la etapa seleccionada; sus resultados y clasificación se mantienen separados de las demás etapas.");
+                // En móvil la descripción del formato se pliega para que los partidos queden a la vista.
+                return compact
+                  ? <details className="staged-format-note staged-format-details"><summary>{compactViewCopy.moreInformation}</summary><p>{note}</p></details>
+                  : <p className="staged-format-note">{note}</p>;
+              })()}
               {tournament.sourceUrl && (
                 <p className="official-source-link">
                   Resultados importados desde {tournament.sourceName ?? "fuente externa"} ·{" "}

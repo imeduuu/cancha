@@ -252,6 +252,8 @@
 .official-import-progress progress { width: 100%; height: 8px; accent-color: var(--accent-fg); }
 .official-import-availability { margin: 0; }
 .official-source-link { margin: 0 0 var(--space-3); color: var(--fg-soft); font-size: var(--fs-xs); }
+/* Área táctil mínima de 24 px (WCAG 2.5.8) sin cambiar el tamaño del texto. */
+.official-source-link a { display: inline-flex; min-height: var(--space-6); align-items: center; padding-inline: var(--space-1); margin-inline: calc(-1 * var(--space-1)); }
 .staged-format-note { max-width: var(--measure); margin: 0 0 var(--space-3); color: var(--fg-soft); font-size: var(--fs-sm); line-height: 1.5; }
 .official-zone-options { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 7px; }
 .official-zone-options > span { grid-column: 1 / -1; color: var(--fg-soft); font-size: var(--fs-xs); font-weight: 600; }
@@ -332,7 +334,9 @@
 .empty-footer { margin-top: 35px; color: var(--muted); font-size: var(--fs-2xs); }
 .empty-footer span { margin-right: 7px; color: var(--accent-fg); font-size: var(--fs-md); vertical-align: -1px; }
 .preview-topline { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--stack-gap); }
-.preview-topline-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.preview-topline-actions { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+/* Escritorio: las herramientas de la vista quedan en línea, como antes. */
+.view-tools-inline { display: contents; }
 .live-dot { width: 8px; height: 8px; margin-right: var(--space-1); border-radius: 50%; background: var(--primary); box-shadow: 0 0 10px var(--primary); }
 .preview-panel > h2 { margin: var(--space-3) 0 var(--space-1); }
 .preview-summary { margin: 0 0 var(--space-5); color: var(--muted); font-size: var(--fs-sm); }
@@ -1168,4 +1172,30 @@
   .home-path { padding: var(--space-4); }
   .home-continue { padding: var(--space-4); }
   .home .primary-button.home-continue-action { width: 100%; }
+}
+
+/* Vista del torneo en móvil (mismo quiebre que `compactViewportQuery` en use-compact-viewport.ts):
+   herramientas en un desplegable, formato plegado y «Acceso rápido» en una fila, para que el primer
+   partido se vea sin desplazarse a 375 × 812. */
+@media (max-width: 560px) {
+  .workspace:has(> .preview-panel) { padding-top: var(--space-2); }
+  .tournament-board { gap: var(--space-2); }
+  .preview-topline { margin-bottom: var(--space-2); }
+  .view-tools-menu { position: absolute; z-index: 20; top: calc(100% + var(--space-1)); left: 0; display: grid; min-width: max-content; gap: var(--space-1); padding: var(--space-2); border: 1px solid var(--line-strong); border-radius: var(--radius-md); background: var(--surface); box-shadow: var(--shadow-md); }
+  .view-tools-menu[hidden] { display: none; }
+  /* Flecha dibujada con bordes (sin texto): no entra en el nombre accesible del botón. */
+  .view-tools-toggle { gap: var(--space-2); }
+  .view-tools-toggle::after { content: ""; width: 6px; height: 6px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); }
+  .view-tools-toggle[aria-expanded="true"]::after { transform: translateY(2px) rotate(-135deg); }
+  .view-tools-menu > .small-action { justify-content: flex-start; text-align: left; }
+  .preview-summary { margin-bottom: var(--space-2); }
+  .staged-format-details { margin-bottom: var(--space-2); }
+  .staged-format-details > summary { display: inline-flex; min-height: var(--space-6); align-items: center; cursor: pointer; color: var(--accent-fg); font-weight: 600; }
+  .staged-format-details > p { margin: var(--space-1) 0 0; }
+  .next-match-navigation { flex-wrap: nowrap; gap: var(--space-2); padding-left: var(--space-3); margin-bottom: var(--space-2); }
+  .next-match-navigation > div { min-width: 0; }
+  .next-match-navigation .eyebrow { display: none; }
+  .next-match-navigation p { margin: 0; font-size: var(--fs-sm); }
+  .next-match-button { flex: none; padding-inline: var(--btn-padding-sm); }
+  .board-controls .simulation-controls { padding: var(--space-2); }
 }
