@@ -191,3 +191,12 @@ export const fixtureCopy = {
   penaltiesNeeded: "El empate se define por penales: ingresa la tanda antes de guardar.",
   extraTimeNeeded: "El empate obliga a jugar prórroga: ingresa sus goles y, si siguen igualados, los penales.",
 } as const;
+
+/** Página para rutas desconocidas (main.tsx con `isKnownAppPath`). */
+export const notFoundCopy = {
+  documentTitle: "Página no encontrada · Cancha",
+  eyebrow: "ERROR 404",
+  title: "Página no encontrada",
+  description: "La dirección que abriste no existe o cambió. Tus torneos siguen guardados.",
+  homeAction: "Ir al inicio",
+} as const;

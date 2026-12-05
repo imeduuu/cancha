@@ -40,11 +40,10 @@ const test = base.extend<{ browserAudit: void }>({
       page.on("response", response => { if (response.status() >= 400) failed.push(`${response.status()} ${response.url()}`); });
     }
     auditPage(page); context.on("page", auditPage);
-    // Network-independent layout: external fonts use the existing system fallbacks.
+    // Sin red externa: las fuentes se sirven desde el mismo origen (public/fonts).
     await context.route("**/*", route => {
       const url = new URL(route.request().url());
       if (url.origin === "http://127.0.0.1:4179" && !/^\/(official-source|third-division-source|argentina-cup-source|brazil-cup-source)(\/|$)/.test(url.pathname)) return route.continue();
-      if (url.hostname === "fonts.googleapis.com") return route.fulfill({ contentType: "text/css", body: "" });
       return route.abort("blockedbyclient");
     });
     await page.route("http://127.0.0.1:4179/__e2e_storage", route => route.fulfill({ contentType: "text/html", body: "<!doctype html><title>E2E storage preparation</title>" }));
@@ -137,6 +136,34 @@ test("rutas de torneo admiten apertura directa y navegación Atrás/Adelante", a
   await page.goto(`/torneos/${tournament.id}/tabla`);
   await expect(page.getByRole("region", { name: "Tabla de posiciones" }).first()).toBeVisible();
   await expect(page).toHaveTitle("Tabla · Cancha");
+});
+
+test("una ruta desconocida muestra «Página no encontrada» y vuelve al inicio", async ({ page }) => {
+  const response = await page.goto("/esta-ruta-no-existe");
+  // vite preview envía las cabeceras de vercel.json: la CSP no debe bloquear nada (browserAudit).
+  expect(response?.headers()["content-security-policy"]).toContain("default-src 'self'");
+  expect(response?.headers()["x-frame-options"]).toBe("DENY");
+  await expect(page.getByRole("heading", { level: 1, name: "Página no encontrada" })).toBeVisible();
+  await expect(page).toHaveTitle("Página no encontrada · Cancha");
+  await page.getByRole("link", { name: "Ir al inicio" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.locator("main.page-shell")).toHaveAttribute("aria-busy", "false");
+  await expect(page.locator("h1:visible")).toHaveCount(1);
+});
+
+test("robots.txt, sitemap.xml y favicon.ico son archivos, no la SPA; las fuentes vienen del mismo origen", async ({ page, request }) => {
+  for (const [path, type] of [["/robots.txt", "text/plain"], ["/sitemap.xml", "xml"], ["/favicon.ico", "icon"]] as const) {
+    const response = await request.get(path);
+    expect(response.status(), path).toBe(200);
+    expect(response.headers()["content-type"], path).toContain(type);
+    expect(await response.text(), path).not.toContain('<div id="root">');
+  }
+  await openHome(page);
+  await expect.poll(() => page.evaluate(async () => {
+    await document.fonts.ready;
+    const loaded = [...document.fonts].filter(face => face.status === "loaded").map(face => face.family.replaceAll('"', ""));
+    return ["Inter", "Barlow Condensed"].every(family => loaded.includes(family));
+  })).toBe(true);
 });
 
 test("Resumen es la vista inicial y reúne el estado de la temporada", async ({ page }, info) => {

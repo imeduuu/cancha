@@ -2,6 +2,13 @@
 
 ## [Sin publicar]
 
+### Web en producción: archivos públicos, página no encontrada, cabeceras y fuentes
+
+- `/robots.txt`, `/sitemap.xml` y `/favicon.ico` son archivos reales (antes devolvían la página de la aplicación). Nuevo ícono de la web.
+- Una dirección que no existe muestra «Página no encontrada» con un enlace al inicio, y Vercel responde 404 en vez de 200.
+- Cabeceras de seguridad en Vercel: `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` y una política de contenido que sólo admite el mismo origen y la API de ESPN.
+- Las fuentes Inter y Barlow Condensed se sirven desde la propia web, precargadas y con `font-display: swap`: la página ya no espera a Google Fonts para mostrarse.
+
 ### Revisión de producción del 4 de diciembre: playoffs de ascenso de Primera Nacional y Série B
 
 - La Série B y la Primera Nacional vuelven a importarse con sus fases de ascenso publicadas por ESPN: playoffs de la Série B, final por el primer ascenso y Reducido (primera fase, cuartos, semifinales y, cuando se publique, la final). Cada partido publicado se comprueba contra los cruces que fija el reglamento 2026 a partir de la tabla; si no coincide, no se importa nada y el mensaje explica qué falta.

@@ -482,7 +482,7 @@ Ver [docs/deployment.md](docs/deployment.md) para el flujo completo.
   - Declara todas las variables sin secretos: `MONGODB_URI` y `CORS_ORIGINS` se pegan en el panel y `JWT_ACCESS_SECRET` lo genera Render.
 - [`apps/web/vercel.json`](apps/web/vercel.json): Root Directory `apps/web`.
   - Instala desde la raíz sólo el workspace de la web (`cd ../.. && npm ci -w @cancha/web`) y ejecuta `npm run build`.
-  - Reenvía `/graphql` y las 4 rutas de fuentes oficiales a la API (mismo origen para la cookie y sin CORS) y usa `index.html` como fallback de la SPA.
+  - Reenvía `/graphql` y las 4 rutas de fuentes oficiales a la API (mismo origen para la cookie y sin CORS) envía a `index.html` sólo las rutas que la SPA conoce (el resto, 404 con `404.html`) y agrega cabeceras de seguridad (CSP, `X-Frame-Options`, `nosniff`, `Referrer-Policy`).
   - Hay que reemplazar el marcador `REEMPLAZAR-URL-DE-LA-API.onrender.com` por la URL de Render. `scripts/vercel-config.test.mjs` comprueba que las rutas coincidan con las del proxy.
   - Necesita la opción de Vercel "Include files outside the root directory": la web compila `packages/core` desde la fuente.
 - En producción, la API no arranca si falta `JWT_ACCESS_SECRET` o `CORS_ORIGINS`, o si queda un valor de desarrollo o de plantilla. Lo mismo pasa con:

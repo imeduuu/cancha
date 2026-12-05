@@ -19,11 +19,10 @@ test.beforeEach(async ({ page, context }, info) => {
   test.skip(!/-(desktop|mobile)$/.test(info.project.name), "La auditoría cubre escritorio y 360 px.");
   if (info.project.name.endsWith("-mobile")) await page.setViewportSize({ width: 360, height: 800 });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  // Sin red externa: las fuentes usan los respaldos del sistema, igual que en cancha.e2e.ts.
+  // Sin red externa (igual que en cancha.e2e.ts): las fuentes se sirven desde el mismo origen.
   await context.route("**/*", route => {
     const url = new URL(route.request().url());
     if (url.origin === origin) return route.continue();
-    if (url.hostname === "fonts.googleapis.com") return route.fulfill({ contentType: "text/css", body: "" });
     return route.abort("blockedbyclient");
   });
   await page.route(`${origin}/__e2e_storage`, route =>
