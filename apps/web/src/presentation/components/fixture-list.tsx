@@ -30,7 +30,7 @@ import {
 } from "@cancha/core/domain/services/match-operational-status";
 import { secondDivisionKind } from "@cancha/core/domain/services/second-division-rules";
 import { MatchDetailsPanel } from "./match-details-panel";
-import { terms } from "../copy";
+import { fixtureCopy, provenanceLabels, terms } from "../copy";
 
 export interface FixtureListProps {
   idPrefix?: string;
@@ -703,6 +703,59 @@ function FixtureRow({
           </div>
         </div>
       </div>
+      {(showExtraTime || showPenalties) && (
+        <div className="fixture-resolution-fields" role="group" aria-label={fixtureCopy.resolutionGroup(homeTeam, awayTeam)}>
+          <p className="fixture-resolution-note">{showExtraTime ? fixtureCopy.extraTimeNeeded : fixtureCopy.penaltiesNeeded}</p>
+          {showExtraTime && (
+            <div className="resolution-score">
+              <span>Goles en prórroga</span>
+              <input
+                aria-label={`Goles de ${homeTeam} en prórroga`}
+                min="0"
+                max="99"
+                step="1"
+                type="number"
+                value={extraTimeHomeGoals}
+                onChange={(event) => setExtraTimeHomeGoals(event.target.value)}
+              />
+              <span>—</span>
+              <input
+                aria-label={`Goles de ${awayTeam} en prórroga`}
+                min="0"
+                max="99"
+                step="1"
+                type="number"
+                value={extraTimeAwayGoals}
+                onChange={(event) => setExtraTimeAwayGoals(event.target.value)}
+              />
+            </div>
+          )}
+          {showPenalties && (
+            <div className="resolution-score">
+              <span>Penales</span>
+              <input
+                aria-label={`Penales de ${homeTeam}`}
+                min="0"
+                max="99"
+                step="1"
+                type="number"
+                value={penaltiesHomeGoals}
+                onChange={(event) => setPenaltiesHomeGoals(event.target.value)}
+              />
+              <span>—</span>
+              <input
+                aria-label={`Penales de ${awayTeam}`}
+                min="0"
+                max="99"
+                step="1"
+                type="number"
+                value={penaltiesAwayGoals}
+                onChange={(event) => setPenaltiesAwayGoals(event.target.value)}
+              />
+            </div>
+          )}
+        </div>
+      )}
       <section
         aria-label={`Detalle del partido: ${homeTeam} contra ${awayTeam}`}
         className="fixture-detail-panel"
@@ -750,6 +803,10 @@ function FixtureRow({
       <span className="fixture-schedule-status">
         Encuentro: {fixtureProvenanceLabel(fixture.calendarProvenance, tournament.calendarProvenance, tournament.sourceUrl)}
       </span>
+      {fixture.sourceSupplement && <span className="fixture-schedule-status">
+        {provenanceLabels.documentedSupplement}:{" "}
+        <a href={fixture.sourceSupplement.documentUrl} target="_blank" rel="noreferrer">{fixture.sourceSupplement.reference}</a>
+      </span>}
       <div className="fixture">
         <span>{homeTeam}{homeProviderId && homeNameAmbiguous
           ? <small className="club-provider-id" aria-hidden="true">CBF {homeProviderId}</small> : null}</span>
@@ -837,54 +894,6 @@ function FixtureRow({
           <span className="muted">
             Guarda primero el resultado de ida para calcular si el global requiere penales.
           </span>
-        )}
-        {showExtraTime && (
-          <div className="resolution-score">
-            <span>Goles en prórroga</span>
-            <input
-              aria-label={`Goles de ${homeTeam} en prórroga`}
-              min="0"
-              max="99"
-              step="1"
-              type="number"
-              value={extraTimeHomeGoals}
-              onChange={(event) => setExtraTimeHomeGoals(event.target.value)}
-            />
-            <span>—</span>
-            <input
-              aria-label={`Goles de ${awayTeam} en prórroga`}
-              min="0"
-              max="99"
-              step="1"
-              type="number"
-              value={extraTimeAwayGoals}
-              onChange={(event) => setExtraTimeAwayGoals(event.target.value)}
-            />
-          </div>
-        )}
-        {showPenalties && (
-          <div className="resolution-score">
-            <span>Penales</span>
-            <input
-              aria-label={`Penales de ${homeTeam}`}
-              min="0"
-              max="99"
-              step="1"
-              type="number"
-              value={penaltiesHomeGoals}
-              onChange={(event) => setPenaltiesHomeGoals(event.target.value)}
-            />
-            <span>—</span>
-            <input
-              aria-label={`Penales de ${awayTeam}`}
-              min="0"
-              max="99"
-              step="1"
-              type="number"
-              value={penaltiesAwayGoals}
-              onChange={(event) => setPenaltiesAwayGoals(event.target.value)}
-            />
-          </div>
         )}
       </details>
       <details className="goal-scorers-editor">

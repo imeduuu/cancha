@@ -15,13 +15,14 @@ async function createTournament(page: Page, name: string) {
   await page.getByRole("spinbutton", { name: "Ruedas (veces que se enfrentan entre sí)" }).fill("1");
   await page.getByRole("button", { name: "Siguiente" }).click();
   await page.getByRole("button", { name: /Crear campeonato/ }).click();
-  await expect(page.getByRole("heading", { name })).toBeVisible();
+  // El nombre se repite en la tarjeta del resumen (h3): se espera el h1 de la pantalla.
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
 }
 
-/** Con torneos, la aplicación termina abriendo el torneo activo: se espera su botón "Biblioteca" y se vuelve. */
+/** Abre «Mis torneos» (la biblioteca) desde la cabecera, esté donde esté la aplicación. */
 async function openLibrary(page: Page) {
-  const library = page.getByRole("button", { name: "Biblioteca", exact: true });
-  await library.waitFor({ state: "visible", timeout: 5000 }).then(() => library.click(), () => {});
+  await page.getByRole("button", { name: "Mis torneos", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Mis torneos", exact: true })).toBeVisible();
 }
 
 /** Texto visible (no las opciones ocultas de un selector). */

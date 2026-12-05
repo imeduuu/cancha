@@ -410,7 +410,8 @@ function getSportingChampionFrom(
   if (isArgentinaAnnualLeague(tournament)) return getArgentinaLeagueChampion(tournament).champion;
   if (isChileanAscenso(tournament)) {
     const outcome = getChileanAscensoOutcome(tournament);
-    return allFixturesPlayed && outcome.complete ? outcome.champion : undefined;
+    // The title and the Liguilla decide the season; a pending relegation tiebreak does not withhold the champion.
+    return allFixturesPlayed && outcome.playoffWinner ? outcome.champion : undefined;
   }
   if (secondDivisionKind(tournament)) {
     if (!hasCompleteDivisionLeague(tournament)) return undefined;

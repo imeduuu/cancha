@@ -211,6 +211,13 @@ describe("planning Chile 2027 from confirmed simulated closures", () => {
     const plan = projectSeasonPlanning(input(p, ascenso), memory.state.tournaments, memory.state.activity);
     expect(plan.blockers).toEqual([]);expect(plan.simulatedSources).toBe(true);
     expect(plan.states).not.toContain("Pendiente de reglamento");
+    // The Liga de Ascenso is «Primera B»; «Segunda» is the Liga de Segunda below it.
+    const roles = [...plan.participants.map(p => p.role), ...plan.movements.map(m => m.role)];
+    expect(roles).toEqual(expect.arrayContaining([
+      "Desciende a Primera B por cálculo", "Asciende a Primera por cálculo", "Asciende desde Primera B",
+      "Permanece en Primera B según movimientos calculados", "Salida de Primera B según el cálculo existente",
+    ]));
+    expect(roles.filter(role => /Segunda/.test(role))).toEqual(["Ascendido desde Segunda aportado por el usuario (simulado)"]);
     const winner = getChileanAscensoOutcome(ascenso).playoffWinner!;
     const created = confirmSeasonPlanning(reviewSeasonPlanning(input(p, ascenso), repository), repository, true);
     const names = (t: Tournament) => t.teams.map(team => team.name).sort();

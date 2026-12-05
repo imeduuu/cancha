@@ -6,7 +6,13 @@
  * `Content-Type: application/json` satisface la protección CSRF de Apollo
  * (`csrfPrevention`), y `credentials: "same-origin"` envía la cookie
  * `cancha_refresh` (Path=/graphql) sólo a nuestro origen.
+ *
+ * Si la API está despertando (Render gratis), `fetchWakingServer` reintenta:
+ * las consultas, ante cualquier señal de servidor dormido o lentitud; las
+ * mutations, sólo cuando la respuesta prueba que no llegaron a la API.
  */
+
+import { fetchWakingServer } from "./server-wake";
 
 export type GraphqlVariables = Readonly<Record<string, unknown>>;
 
@@ -67,6 +73,11 @@ export interface GraphqlClientOptions {
   readonly fetch?: typeof fetch;
 }
 
+/** Una mutation puede cambiar datos: sólo se reenvía si es seguro que no llegó. */
+export function isMutation(query: string): boolean {
+  return /^\s*mutation\b/.test(query);
+}
+
 export function createGraphqlClient(options: GraphqlClientOptions = {}): GraphqlClient {
   const endpoint = options.endpoint ?? "/graphql";
   return {
@@ -76,13 +87,13 @@ export function createGraphqlClient(options: GraphqlClientOptions = {}): Graphql
       if (request.token) headers.Authorization = `Bearer ${request.token}`;
       let response: Response;
       try {
-        response = await send(endpoint, {
+        response = await fetchWakingServer(send, endpoint, {
           method: "POST",
           headers,
           credentials: "same-origin",
           body: JSON.stringify(variables ? { query, variables } : { query }),
           signal: request.signal,
-        });
+        }, { mode: isMutation(query) ? "unsafe" : "idempotent" });
       } catch (error) {
         if (error instanceof DOMException && error.name === "AbortError") throw error;
         throw new ApiNetworkError();

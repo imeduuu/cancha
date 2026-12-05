@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   ApiConflictError,
   ApiError,
@@ -6,6 +6,7 @@ import {
   ApiUnauthenticatedError,
   ApiValidationError,
   createGraphqlClient,
+  isMutation,
 } from "./graphql-client";
 
 const json = (body: unknown, status = 200) =>
@@ -52,5 +53,45 @@ describe("createGraphqlClient", () => {
 
     const tooLarge = createGraphqlClient({ fetch: async () => new Response("", { status: 413 }) });
     await expect(tooLarge.request("{ x }")).rejects.toThrow(/demasiado grandes/);
+  });
+
+  describe("servidor despertando (Render gratis tras el rewrite de Vercel)", () => {
+    afterEach(() => { vi.useRealTimers(); });
+    const renderAsleep = () => new Response("<html>waking</html>", { status: 503, headers: { "Content-Type": "text/html" } });
+    const vercel = (status: number, code: string) => new Response(code, { status, headers: { "x-vercel-error": code } });
+
+    it("distingue mutations de consultas", () => {
+      expect(isMutation("mutation Login { login }")).toBe(true);
+      expect(isMutation("  \n mutation X { x }")).toBe(true);
+      expect(isMutation("query LibrarySnapshot { librarySnapshot }")).toBe(false);
+      expect(isMutation("{ x }")).toBe(false);
+    });
+
+    it("reintenta una mutation ante el 503 HTML de Render y ante un error de conexión de Vercel", async () => {
+      vi.useFakeTimers();
+      const fetch = vi.fn(async (_url: RequestInfo | URL, _init?: RequestInit) => json({ data: { ok: true } }))
+        .mockResolvedValueOnce(renderAsleep())
+        .mockResolvedValueOnce(vercel(502, "ROUTER_EXTERNAL_TARGET_CONNECTION_ERROR"));
+      const pending = createGraphqlClient({ fetch }).request("mutation Logout { logout }");
+      await vi.advanceTimersByTimeAsync(3_000);
+      await expect(pending).resolves.toEqual({ ok: true });
+      expect(fetch).toHaveBeenCalledTimes(3);
+    });
+
+    it("un timeout de Vercel reintenta la consulta pero no reenvía la mutation (mismo error de siempre)", async () => {
+      vi.useFakeTimers();
+      const timeout = () => vercel(504, "ROUTER_EXTERNAL_TARGET_TIMEOUT");
+      const queryFetch = vi.fn(async (_url: RequestInfo | URL, _init?: RequestInit) => json({ data: { ok: true } }))
+        .mockResolvedValueOnce(timeout());
+      const query = createGraphqlClient({ fetch: queryFetch }).request("query Q { ok }");
+      await vi.advanceTimersByTimeAsync(1_000);
+      await expect(query).resolves.toEqual({ ok: true });
+      expect(queryFetch).toHaveBeenCalledTimes(2);
+
+      const mutationFetch = vi.fn(async (_url: RequestInfo | URL, _init?: RequestInit) => timeout());
+      await expect(createGraphqlClient({ fetch: mutationFetch }).request("mutation M { m }"))
+        .rejects.toMatchObject({ name: "ApiNetworkError", status: 504, message: "El servidor respondió de forma inesperada (HTTP 504)." });
+      expect(mutationFetch).toHaveBeenCalledTimes(1);
+    });
   });
 });

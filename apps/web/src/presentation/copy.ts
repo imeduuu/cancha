@@ -35,6 +35,8 @@ export const provenanceLabels = {
   local: "Datos creados o modificados aquí",
   provider: "Datos externos sin verificar",
   unknown: "Origen sin confirmar",
+  /** Partido que el calendario oficial omite y se agregó desde otra publicación oficial. */
+  documentedSupplement: "Corrección documentada de la fuente",
 } as const;
 
 /** Otros términos compartidos. */
@@ -48,6 +50,7 @@ export const terms = {
   staleReviews: "Revisiones que necesitan actualizarse",
   registerDecision: "Registrar una decisión disponible",
   notInUniverse: "No está incluida en este grupo de torneos",
+  regularPhase: "Fase regular",
 } as const;
 
 /** Selector de tema de la cabecera. */
@@ -155,7 +158,35 @@ export const feedbackCopy = {
   goToMatches: "Ir a Partidos",
 } as const;
 
+/** Aviso mientras la API despierta (el servidor gratuito duerme sin uso). */
+export const serverWakeCopy = {
+  waking: "Despertando el servidor, puede tardar hasta un minuto…",
+} as const;
+
 /** Contenedores con desplazamiento horizontal (tablas anchas): nombre del grupo enfocable. */
 export const scrollCopy = {
   label: (name: string) => `${name}, con desplazamiento horizontal`,
+} as const;
+
+/** Planificación de temporadas: estados y textos sin identificadores internos. */
+export const planningCopy = {
+  participantStatus: (status: string) =>
+    status === "confirmed" ? "Confirmado por cálculo" : status === "provisional" ? "Provisional" : "Pendiente",
+  documentStatus: (status: string) =>
+    status === "verified" ? "Verificado por el usuario" : status === "provisional" ? "Provisional" : "Pendiente",
+  linkedHistory: "Con historial vinculado",
+  noLinkedHistory: "Sin vínculo histórico",
+  noSeason: "sin año",
+  unavailableOrigin: "Origen no disponible",
+  otherCompetition: "Otra competición",
+  supersededDecision: "Reemplazada por una revisión posterior",
+  lowerChampion: (names: string) => `Campeón de la Liga de Segunda calculado en esta biblioteca: ${names}.`,
+  useLowerChampion: "Usar la propuesta de la Liga de Segunda",
+} as const;
+
+/** Fila del partido: desempates que se ingresan junto al marcador. */
+export const fixtureCopy = {
+  resolutionGroup: (home: string, away: string) => `Desempate de ${home} contra ${away}`,
+  penaltiesNeeded: "El empate se define por penales: ingresa la tanda antes de guardar.",
+  extraTimeNeeded: "El empate obliga a jugar prórroga: ingresa sus goles y, si siguen igualados, los penales.",
 } as const;

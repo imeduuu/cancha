@@ -8,6 +8,7 @@ import type {
 } from "@cancha/core/application/ports/official-league-source";
 import { normalizeTeamName } from "@cancha/core/domain/services/team-name";
 import { chileanPrimera2026PlacementRules } from "@cancha/core/domain/services/chilean-primera-placement-rules";
+import { fetchFromApi } from "../api/server-wake";
 
 interface LeaguePageConfig {
   readonly id: string;
@@ -659,7 +660,7 @@ export class AnfpOfficialLeagueSource implements OfficialLeagueSource {
       : baseConfig;
     let response: Response;
     try {
-      response = await fetch(`/official-source${config.path}`);
+      response = await fetchFromApi(`/official-source${config.path}`);
     } catch (error) {
       const detail = error instanceof Error ? ` (${error.message})` : "";
       throw new Error(

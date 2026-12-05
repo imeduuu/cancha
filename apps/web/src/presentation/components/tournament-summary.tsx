@@ -10,6 +10,8 @@ interface TournamentSummaryProps {
   readonly tournament: Tournament;
   readonly standings: readonly TeamStanding[];
   readonly showStandings: boolean;
+  /** Phase the summary table comes from when it is not the active one (e.g. "Fase regular"). */
+  readonly standingsPhase?: string;
   readonly nextMatchday?: Matchday;
   readonly nextFixture?: Matchday["fixtures"][number];
   readonly onOpenNextFixture: (matchday: Matchday, fixture: Matchday["fixtures"][number]) => void;
@@ -21,6 +23,7 @@ export function TournamentSummary({
   tournament,
   standings,
   showStandings,
+  standingsPhase,
   nextMatchday,
   nextFixture,
   onOpenNextFixture,
@@ -127,6 +130,7 @@ export function TournamentSummary({
               onOpenStandings();
             }}>Ver tabla completa</a>
           </div>
+          {showStandings && standingsPhase && <p className="tournament-summary-phase">{standingsPhase}</p>}
           {showStandings ? (
             <>
               <ScrollArea className="standings-scroll" label={"Tabla resumida"}>

@@ -23,7 +23,7 @@ const browserAndServerGlobals = [
 ].map(name => ({ name, message: `packages/core no puede usar el global ${name}: entra por un puerto de application/ports.` }));
 
 export default [
-  { ignores: ["**/node_modules/**", "**/dist/**", "**/playwright-report/**", "**/test-results/**", "docs/**"] },
+  { ignores: ["**/node_modules/**", "**/dist/**", "**/playwright-report/**", "**/test-results/**", "**/coverage/**", "docs/**"] },
   {
     files: tsFiles,
     languageOptions: { parser: tseslint.parser, parserOptions: { ecmaFeatures: { jsx: true } } },

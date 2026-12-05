@@ -74,6 +74,12 @@ Con los cuartos ya jugados, la página agregó bajo `Liguilla Ascenso` un títul
 
 Cobreloa y San Luis terminaron con 57 puntos, pero la página **no publica la definición del título** (entre ellos solo aparecen las fechas 9 y 24). El núcleo programa la definición pendiente y, mientras no tenga resultado, conserva la semifinal publicada contra el ganador peor ubicado de cuartos. Los cruces publicados coinciden con el art. 85 d) de las bases: el 2.º enfrenta al clasificado peor ubicado (Recoleta, 7.º), que es local en la ida. La muestra se volvió a capturar con `node scripts/capture-live-import-samples.mjs primera-b` (sólo campeonatochileno.cl) e incluye ahora la fase regular, las rondas posteriores y los partidos sueltos.
 
+### Revisión del 3 de diciembre de 2026: definición del título documentada
+
+En producción, simular la definición con victoria de San Luis reemplazaba la semifinal publicada «Deportes Recoleta 2–3 San Luis» por un partido inventado con Cobreloa. Ahora los partidos importados de la Liguilla nunca se reescriben, y la semifinal publicada indica quién perdió la definición (San Luis), así que Cobreloa la ganó.
+
+El resultado real se agrega al importar como corrección documentada de la fuente (`packages/core/src/application/services/official-source-supplements.ts`): Cobreloa 0–0 San Luis, 5–4 en penales, 21-11-2026, Estadio Santa Laura Universidad SEK. Referencia: «Campeonato Chileno: Cobreloa es el campeón de la Liga de Ascenso Caixun 2026 (21-11-2026)», <https://www.campeonatochileno.cl/?p=63194>. La URL se comprobó con `node --use-system-ca scripts/capture-live-import-samples.mjs primera-b-decider` (HTTP 200, redirige a la nota); la muestra `primera-b-title-decider-2026.json` guarda el título, la fecha de publicación y los datos del partido leídos de la nota (`match`: fecha, estadio, clubes, marcador, penales y si hubo prórroga), no su texto; si la nota no permite leer alguno, la captura falla. El complemento deja de aplicarse si la página publica su propia «Definición del título».
+
 ## Resultado por competición
 
 Todos los resultados de esta tabla proceden de **consultas reales**, no de los mocks de las pruebas. Los partidos son los normalizados por el adaptador; los descartes respecto de los registros brutos se detallan después.

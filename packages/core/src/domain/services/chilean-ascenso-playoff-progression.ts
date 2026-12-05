@@ -1,4 +1,4 @@
-import type { Fixture, KnockoutResolution, Matchday, Tournament } from "../entities/tournament";
+import type { Fixture, KnockoutResolution, Matchday, MatchResult, Tournament } from "../entities/tournament";
 import type { Team } from "../entities/team";
 import { calculateStandings } from "./standings";
 import { reconcileFixtureParticipants } from "./knockout-fixture-reconciliation";
@@ -48,6 +48,10 @@ function isPlayoffMatchday(matchday: Matchday): boolean {
 function isRegularMatchday(matchday: Matchday): boolean {
   return !isPlayoffMatchday(matchday)
     && (!matchday.phaseName || matchday.phaseName === REGULAR_PHASE);
+}
+
+function isOfficialFixture(fixture: Fixture): boolean {
+  return fixture.calendarProvenance === "official-import";
 }
 
 function hasValidTeams(teams: readonly Team[]): boolean {
@@ -199,17 +203,25 @@ function reconcileStageMatchday(
     ?? [];
   const fixtures: Fixture[] = [];
   const usedTeams = new Set<string>();
+  // Imported fixtures are never rewritten: a computed tie that disagrees with them is dropped instead.
+  const officialFixtures = previousFixtures.filter(isOfficialFixture);
+  const involves = (fixture: Fixture, teamIds: readonly string[]) =>
+    teamIds.includes(fixture.homeTeamId) || teamIds.includes(fixture.awayTeamId);
 
   ties.forEach((tie, index) => {
     if (!tie || tie.homeTeamId === tie.awayTeamId) return;
     if (usedTeams.has(tie.homeTeamId) || usedTeams.has(tie.awayTeamId)) return;
-    usedTeams.add(tie.homeTeamId);
-    usedTeams.add(tie.awayTeamId);
 
     const candidate = makeFixture(current.id, spec.name, index + 1, tie, spec.returnLeg, spec.resolution);
     const previous = previousFixtures.find(({ id }) => id === candidate.id)
       ?? previousFixtures.find(fixture => fixture.homeTeamId === candidate.homeTeamId
         && fixture.awayTeamId === candidate.awayTeamId);
+    const samePair = previous?.homeTeamId === candidate.homeTeamId && previous.awayTeamId === candidate.awayTeamId;
+    if (previous && isOfficialFixture(previous) && !samePair) return;
+    if (officialFixtures.some(official => official !== previous
+      && involves(official, [candidate.homeTeamId, candidate.awayTeamId]))) return;
+    usedTeams.add(tie.homeTeamId);
+    usedTeams.add(tie.awayTeamId);
     const reconciled = previous
       ? reconcileFixtureParticipants(previous, candidate.homeTeamId, candidate.awayTeamId)
       : candidate;
@@ -219,6 +231,13 @@ function reconcileStageMatchday(
       ...(spec.resolution ? { knockoutResolution: spec.resolution } : {}),
     });
   });
+  for (const official of officialFixtures) {
+    if (fixtures.some(({ id }) => id === official.id)
+      || usedTeams.has(official.homeTeamId) || usedTeams.has(official.awayTeamId)) continue;
+    usedTeams.add(official.homeTeamId);
+    usedTeams.add(official.awayTeamId);
+    fixtures.push({ ...official, ...(spec.resolution ? { knockoutResolution: spec.resolution } : {}) });
+  }
 
   return {
     number: regularMatchdays.length + spec.leg - 1,
@@ -274,12 +293,86 @@ function getTitleDefinitionWinner(tournament: Tournament, first: string, second:
   if (!definitionDay || !fixture || !result
     || [fixture.homeTeamId, fixture.awayTeamId].sort().join("|") !== [first, second].sort().join("|")
     || !isValidFixtureResult(tournament, definitionDay, fixture)) return undefined;
+  return titleDefinitionResultWinner(fixture, result);
+}
+
+/** What the published Liguilla says about the title decider between the two leaders. */
+export interface ChileanAscensoPublishedTitleOutcome {
+  readonly winnerTeamId: string;
+  readonly loserTeamId: string;
+  /** Imported semifinal that places the loser in the Liguilla. */
+  readonly evidenceFixtureId: string;
+}
+
+/**
+ * Art. 83: the decider's loser enters the Liguilla directly in the semifinals. An imported
+ * semifinal with one of the two leaders therefore tells who won the decider.
+ */
+function publishedTitleOutcome(
+  tournament: Tournament,
+  first: string,
+  second: string,
+): ChileanAscensoPublishedTitleOutcome | undefined {
+  const evidence = tournament.matchdays
+    .filter(day => isStagePhase(day, "Semifinal", false) || isStagePhase(day, "Semifinal", true))
+    .flatMap(({ fixtures }) => fixtures)
+    .filter(isOfficialFixture);
+  const losers = new Map<string, string>();
+  for (const fixture of evidence) {
+    for (const teamId of [fixture.homeTeamId, fixture.awayTeamId]) {
+      if ((teamId === first || teamId === second) && !losers.has(teamId)) losers.set(teamId, fixture.id);
+    }
+  }
+  if (losers.size !== 1) return undefined;
+  const [[loserTeamId, evidenceFixtureId]] = [...losers];
+  return { winnerTeamId: loserTeamId === first ? second : first, loserTeamId, evidenceFixtureId };
+}
+
+function tiedLeaders(tournament: Tournament): readonly [string, string] | undefined {
+  const regular = tournament.matchdays.filter(isRegularMatchday);
+  if (!hasCompleteRoundRobin(tournament, regular)) return undefined;
+  const standings = calculateStandings({ ...tournament, matchdays: regular });
+  return standings.length > 1 && standings[0].points === standings[1].points
+    ? [standings[0].teamId, standings[1].teamId]
+    : undefined;
+}
+
+/** Decider outcome implied by the imported Liguilla; undefined if no imported semifinal shows it. */
+export function getChileanAscensoPublishedTitleOutcome(
+  tournament: Tournament,
+): ChileanAscensoPublishedTitleOutcome | undefined {
+  if (!isChileanAscenso(tournament)) return undefined;
+  const leaders = tiedLeaders(tournament);
+  return leaders ? publishedTitleOutcome(tournament, leaders[0], leaders[1]) : undefined;
+}
+
+/** The title-decider fixture (published, supplemented or generated), if the season has one. */
+export function getChileanAscensoTitleDefinitionFixture(tournament: Tournament): Fixture | undefined {
+  if (!isChileanAscenso(tournament)) return undefined;
+  return tournament.matchdays.find(day =>
+    normalizeTeamName(day.phaseName ?? "") === normalizeTeamName(TITLE_PHASE))?.fixtures[0];
+}
+
+/** Winner of a single-match decider result (regulation, then penalties); undefined if undecided. */
+export function titleDefinitionResultWinner(
+  fixture: Pick<Fixture, "homeTeamId" | "awayTeamId">,
+  result: MatchResult,
+): string | undefined {
   if (result.homeGoals !== result.awayGoals) {
     return result.homeGoals > result.awayGoals ? fixture.homeTeamId : fixture.awayTeamId;
   }
   const penalties = result.penalties;
   if (!penalties || penalties.homeGoals === penalties.awayGoals) return undefined;
   return penalties.homeGoals > penalties.awayGoals ? fixture.homeTeamId : fixture.awayTeamId;
+}
+
+/** "La Liguilla publicada ya incluye a San Luis en semifinales, así que Cobreloa ganó la definición." */
+export function describeChileanAscensoPublishedTitleOutcome(
+  tournament: Tournament,
+  outcome: ChileanAscensoPublishedTitleOutcome,
+): string {
+  const name = (teamId: string) => tournament.teams.find(({ id }) => id === teamId)?.name ?? teamId;
+  return `La Liguilla publicada ya incluye a ${name(outcome.loserTeamId)} en semifinales, así que ${name(outcome.winnerTeamId)} ganó la definición.`;
 }
 
 function computeBracket(tournament: Tournament): AscensoBracket | undefined {
@@ -289,7 +382,11 @@ function computeBracket(tournament: Tournament): AscensoBracket | undefined {
   if (standings.length < 8) return undefined;
   const seeds = standings.slice(0, 8).map(({ teamId }) => teamId);
   const tiedForFirst = standings.length > 1 && standings[0].points === standings[1].points;
-  const titleWinner = tiedForFirst ? getTitleDefinitionWinner(tournament, seeds[0], seeds[1]) : undefined;
+  // The imported Liguilla prevails over a decider result that contradicts it.
+  const titleWinner = tiedForFirst
+    ? publishedTitleOutcome(tournament, seeds[0], seeds[1])?.winnerTeamId
+      ?? getTitleDefinitionWinner(tournament, seeds[0], seeds[1])
+    : undefined;
   const quarterfinals: Tie[] = [
     { homeTeamId: seeds[7], awayTeamId: seeds[2] },
     { homeTeamId: seeds[6], awayTeamId: seeds[3] },
@@ -307,18 +404,7 @@ function computeBracket(tournament: Tournament): AscensoBracket | undefined {
   const otherWinners = lowestWinner
     ? availableWinners.filter(id => id !== lowestWinner)
     : [];
-  // While the title decider is pending, the direct seed is unknown here; a semifinal already
-  // published by the official source against the lowest winner is kept instead of discarded.
-  const publishedDirectSeed = tiedForFirst && !topSeed && lowestWinner
-    ? tournament.matchdays
-      .filter(day => isStagePhase(day, "Semifinal", false))
-      .flatMap(day => day.fixtures)
-      .filter(fixture => fixture.calendarProvenance === "official-import")
-      .map(fixture => fixture.homeTeamId === lowestWinner ? fixture.awayTeamId
-        : fixture.awayTeamId === lowestWinner ? fixture.homeTeamId : undefined)
-      .find(teamId => teamId === seeds[0] || teamId === seeds[1])
-    : undefined;
-  const directSeed = topSeed ?? publishedDirectSeed;
+  const directSeed = topSeed;
   const semifinalPairs: (readonly [string, string] | undefined)[] = [
     directSeed && lowestWinner ? [directSeed, lowestWinner] : undefined,
     otherWinners.length === 2 ? [otherWinners[0], otherWinners[1]] : undefined,
@@ -351,7 +437,9 @@ export function getChileanAscensoTitleWinner(tournament: Tournament): string | u
   if (!hasCompleteRoundRobin(tournament, regular)) return undefined;
   const standings = calculateStandings({ ...tournament, matchdays: regular });
   if (standings.length < 2 || standings[0].points !== standings[1].points) return standings[0]?.teamId;
-  return getTitleDefinitionWinner(tournament, standings[0].teamId, standings[1].teamId);
+  // The title needs the decider played; a recorded result that contradicts the imported Liguilla yields to it.
+  const recorded = getTitleDefinitionWinner(tournament, standings[0].teamId, standings[1].teamId);
+  return recorded && (publishedTitleOutcome(tournament, standings[0].teamId, standings[1].teamId)?.winnerTeamId ?? recorded);
 }
 
 export function advanceChileanAscensoPlayoff(tournament: Tournament): Tournament {

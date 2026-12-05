@@ -44,6 +44,10 @@ export interface ApiEnvironment {
   /** Consultas por IP en cada ventana (cuenta también los aciertos de caché). */
   readonly OFFICIAL_SOURCE_RATE_LIMIT: number;
   readonly OFFICIAL_SOURCE_RATE_TTL_SECONDS: number;
+  /** Esperas antes de cada reintento ante 403/429/5xx o error de red; [] = sin reintentos. */
+  readonly OFFICIAL_SOURCE_RETRY_DELAYS_MS: readonly number[];
+  /** Ventana de stale-if-error tras vencer la caché; 0 la desactiva. */
+  readonly OFFICIAL_SOURCE_STALE_IF_ERROR_SECONDS: number;
 }
 
 const defaultPort = 3000;
@@ -97,6 +101,29 @@ function integer(
     problems.push(`${name} debe ser un entero entre ${min} y ${max} (se recibió "${value}").`);
   }
   return parsed;
+}
+
+/** Reintentos del proxy de fuentes oficiales: como mucho 5, cada uno de 0 a 30 s. */
+export const maximumOfficialSourceRetries = 5;
+const maximumOfficialSourceRetryDelayMs = 30_000;
+
+/** Lista de milisegundos separados por comas (`250,1000,3000`), o `none` para no reintentar. */
+function delayList(raw: unknown, name: string, fallback: readonly number[], problems: string[]): readonly number[] {
+  const value = text(raw);
+  if (value === undefined) return fallback;
+  if (value.toLowerCase() === "none") return [];
+  // Una entrada vacía ("250,,1000") no es 0: Number("") lo sería.
+  const delays = value.split(",").map(part => (part.trim() === "" ? Number.NaN : Number(part.trim())));
+  if (
+    delays.length > maximumOfficialSourceRetries
+    || delays.some(delay => !Number.isInteger(delay) || delay < 0 || delay > maximumOfficialSourceRetryDelayMs)
+  ) {
+    problems.push(
+      `${name} debe ser none o hasta ${maximumOfficialSourceRetries} enteros entre 0 y ${maximumOfficialSourceRetryDelayMs} separados por comas (se recibió "${value}").`,
+    );
+    return fallback;
+  }
+  return delays;
 }
 
 function boolean(raw: unknown, name: string, fallback: boolean, problems: string[]): boolean {
@@ -196,6 +223,8 @@ export function validateEnvironment(raw: Record<string, unknown>): ApiEnvironmen
   const sourceCacheBytes = integer(raw.OFFICIAL_SOURCE_CACHE_MAX_BYTES, "OFFICIAL_SOURCE_CACHE_MAX_BYTES", sourceDefaults.cacheMaxBytes, mebibyte, 1024 * mebibyte, problems);
   const sourceRateLimit = integer(raw.OFFICIAL_SOURCE_RATE_LIMIT, "OFFICIAL_SOURCE_RATE_LIMIT", sourceDefaults.rateLimit, 1, 100_000, problems);
   const sourceRateTtl = integer(raw.OFFICIAL_SOURCE_RATE_TTL_SECONDS, "OFFICIAL_SOURCE_RATE_TTL_SECONDS", sourceDefaults.rateWindowMs / 1000, 1, 86_400, problems);
+  const sourceRetryDelays = delayList(raw.OFFICIAL_SOURCE_RETRY_DELAYS_MS, "OFFICIAL_SOURCE_RETRY_DELAYS_MS", sourceDefaults.retryDelaysMs, problems);
+  const sourceStaleIfError = integer(raw.OFFICIAL_SOURCE_STALE_IF_ERROR_SECONDS, "OFFICIAL_SOURCE_STALE_IF_ERROR_SECONDS", sourceDefaults.staleIfErrorMs / 1000, 0, 7 * 86_400, problems);
 
   if (problems.length > 0) {
     throw new Error(`Configuración inválida de la API:\n- ${problems.join("\n- ")}`);
@@ -222,5 +251,7 @@ export function validateEnvironment(raw: Record<string, unknown>): ApiEnvironmen
     OFFICIAL_SOURCE_CACHE_MAX_BYTES: sourceCacheBytes,
     OFFICIAL_SOURCE_RATE_LIMIT: sourceRateLimit,
     OFFICIAL_SOURCE_RATE_TTL_SECONDS: sourceRateTtl,
+    OFFICIAL_SOURCE_RETRY_DELAYS_MS: sourceRetryDelays,
+    OFFICIAL_SOURCE_STALE_IF_ERROR_SECONDS: sourceStaleIfError,
   };
 }

@@ -6,6 +6,7 @@ import { advanceTournamentProgress } from "./advance-tournament-progress";
 export interface SimulateChampionshipResult {
   readonly tournament: Tournament;
   readonly simulatedCount: number;
+  readonly notices?: readonly string[];
 }
 
 function progressTournament(
@@ -35,6 +36,7 @@ export function simulateChampionship(
   );
   let currentTournament = progressTournament(firstPass.tournament, repository);
   let simulatedCount = firstPass.simulatedCount;
+  const notices = [...firstPass.notices ?? []];
   const knownFixtureIds = new Set(originalFixtureIds);
 
   for (let round = 0; round < 12; round += 1) {
@@ -53,8 +55,9 @@ export function simulateChampionship(
       random,
     );
     simulatedCount += nextPass.simulatedCount;
+    notices.push(...nextPass.notices ?? []);
     currentTournament = progressTournament(nextPass.tournament, repository);
   }
 
-  return { tournament: currentTournament, simulatedCount };
+  return { tournament: currentTournament, simulatedCount, ...(notices.length ? { notices } : {}) };
 }

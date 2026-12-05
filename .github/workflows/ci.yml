@@ -1,5 +1,6 @@
 # CI de Cancha: lint, build y pruebas (core, proxy, web y API con MongoDB en
-# memoria) y un recorrido de Playwright sólo en Chromium. Ver README ("CI").
+# memoria), un recorrido de Playwright sólo en Chromium y, en PR a main y push a
+# production, el e2e con sesión (web + API compilada). Ver README ("CI").
 name: CI
 
 on:
@@ -59,9 +60,19 @@ jobs:
       - name: Build
         run: npm run build
 
+      # Falla si el JS inicial de la web (gzip) supera apps/web/bundle-budget.json
+      # (línea base + 10 %). Subir el límite: docs/bundle-performance.md.
+      - name: Tamaño del JS inicial
+        run: npm run check:bundle
+
       # Incluye los recorridos de App (test:flows) y la API con mongodb-memory-server.
       - name: Pruebas
         run: npm test
+
+      # Vuelve a correr las pruebas de core midiendo cobertura: falla si domain o
+      # application bajan de los umbrales de packages/core/vitest.config.ts.
+      - name: Cobertura de core
+        run: npm run test:coverage -w @cancha/core
 
   e2e:
     name: Playwright (Chromium)
@@ -80,24 +91,10 @@ jobs:
       - name: Instalar dependencias
         run: npm ci
 
-      - name: Versión de Playwright
-        id: playwright
-        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
-
-      - name: Caché de navegadores de Playwright
-        id: playwright-cache
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}-chromium
-
-      - name: Instalar Chromium
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps chromium
-
-      - name: Dependencias del sistema de Chromium
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: npx playwright install-deps chromium
+      # Navegador cacheado por versión y dependencias del sistema con
+      # reintentos; compartido con e2e-session (misma clave de caché).
+      - name: Chromium de Playwright
+        uses: ./.github/actions/playwright-chromium
 
       - name: Playwright (chromium-desktop y chromium-mobile)
         run: npm run test:e2e -w @cancha/web -- --project=chromium-desktop --project=chromium-mobile
@@ -110,4 +107,56 @@ jobs:
           path: |
             apps/web/playwright-report/
             apps/web/test-results/
+          retention-days: 14
+
+  # E2e de la biblioteca con sesión: web compilada + API compilada sobre un
+  # MongoMemoryReplSet (sin Docker). Sólo en PR a main y push a production
+  # (no en cada push a main): alarga el ciclo y cubre lo que va a desplegarse.
+  # Render (autoDeployTrigger: checksPass) espera también a este job.
+  e2e-session:
+    name: Playwright con sesión (web + API)
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/production'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      # Misma clave que en checks: reutiliza el binario de mongod.
+      - name: Versión de MongoDB de las pruebas
+        id: mongo
+        run: echo "version=$(node -p "require('./apps/api/package.json').config.mongodbMemoryServer.version")" >> "$GITHUB_OUTPUT"
+
+      - name: Caché del binario de MongoDB
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.MONGOMS_DOWNLOAD_DIR }}
+          key: mongodb-binaries-${{ runner.os }}-${{ runner.arch }}-${{ steps.mongo.outputs.version }}
+
+      # Misma clave que en e2e: reutiliza Chromium.
+      - name: Chromium de Playwright
+        uses: ./.github/actions/playwright-chromium
+
+      # Compila core, el proxy y la API, y la web (webServer de
+      # playwright.session.config.mjs); la API arranca en :3100 y la web en :4180.
+      - name: Playwright con sesión
+        run: npm run test:e2e:session
+
+      - name: Subir reporte de Playwright con sesión
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-session
+          path: |
+            apps/web/playwright-report-session/
+            apps/web/test-results-session/
           retention-days: 14

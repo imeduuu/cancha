@@ -52,7 +52,9 @@ type ControlStatus = "sin-comenzar" | "en-curso" | "finalizado" | "incompleto" |
 type TournamentSort = "name" | "progress" | "season";
 
 function getControlStatus(tournament: Tournament): ControlStatus {
-  const status = getTournamentCompletionStatus(tournament);
+  // The sporting outcome decides whether a season is over; whether its rules are verified
+  // is shown next to the champion, not by turning a finished season into "Indeterminado".
+  const status = getTournamentCompletionStatus(tournament, "sporting");
   if (status === "Finalizado") return "finalizado";
   if (status === "Incompleto") return "incompleto";
   const statistics = calculateTournamentStatistics(tournament);
@@ -960,7 +962,6 @@ export function TournamentLibrary({
             {visibleTournaments.map((tournament) => {
               const active = tournament.id === activeTournamentId;
               const season = tournament.season ? String(tournament.season) : undefined;
-              const completionStatus = getTournamentCompletionStatus(tournament);
               const statistics = calculateTournamentStatistics(tournament);
               const finalStandings = getFinalStandings(tournament);
               const controlStatus = getControlStatus(tournament);
@@ -1010,7 +1011,7 @@ export function TournamentLibrary({
                   )}
                   <div className="tournament-card-meta">
                     <span>{tournament.teams.length} equipos</span>
-                    <span className={completionStatus === "Finalizado"
+                    <span className={controlStatus === "finalizado"
                       ? "tournament-status finished"
                       : "tournament-status"}>
                       {getControlStatusLabel(controlStatus)}
@@ -1407,7 +1408,7 @@ function CompetitionSummary({
             && `${statistics.invalidDetails} partido(s) tienen detalles individuales inválidos, excluidos de esas estadísticas.`}
         </p>
       )}
-      {!statistics.sportingChampionTeamId && getTournamentCompletionStatus(tournament) === "Indeterminado" && (
+      {!statistics.sportingChampionTeamId && getTournamentCompletionStatus(tournament, "sporting") === "Indeterminado" && (
         <p className="history-warning" role="note">
           El formato o las etapas pendientes no permiten confirmar el campeón con los datos actuales.
         </p>

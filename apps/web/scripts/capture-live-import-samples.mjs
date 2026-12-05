@@ -1,10 +1,10 @@
 import {JSDOM} from "jsdom";
 import {writeFile} from "node:fs/promises";
-// Uso: node scripts/capture-live-import-samples.mjs [anfa] [cbf] [espn] [primera-b]
+// Uso: node scripts/capture-live-import-samples.mjs [anfa] [cbf] [espn] [primera-b] [primera-b-decider]
 // Sin argumentos captura todas las muestras; con argumentos, sólo las fuentes indicadas.
 const base="src/test-utils/fixtures/live/";
 const only=new Set(process.argv.slice(2));
-const known=new Set(["anfa","cbf","espn","primera-b"]);
+const known=new Set(["anfa","cbf","espn","primera-b","primera-b-decider"]);
 for(const name of only)if(!known.has(name))throw new Error(`Fuente desconocida: ${name}`);
 const want=name=>only.size===0||only.has(name);
 function arrayAfter(body,index){const marker=body.lastIndexOf('"data":',index);const start=body.indexOf("[",marker);let depth=0,string=false,escaped=false;
@@ -106,4 +106,35 @@ const sample={capturedAt:new Date().toISOString(),sourceUrl,stage:"Liguilla Asce
 await writeFile(base+"primera-b-liguilla-2026.json",JSON.stringify(sample,null,2)+"\n");page.window.close();
 console.log(JSON.stringify({ties:ties.length,laterRounds:laterRounds.map(r=>({title:r.title,ties:r.ties.length,emptyWrappers:r.emptyWrappers})),looseGames:looseGames.length,
  titleDeciderPublished:sample.titleDeciderPublished,regularRounds:regularSeason.length,regularMatches:regularSeason.reduce((n,r)=>n+r.matches.length,0)}));
+}
+
+if(want("primera-b-decider")){
+// Nota oficial que documenta la Definición del título 2026, ausente del fixture publicado.
+// Se guardan título, fecha de publicación y los datos del partido leídos de la nota (no su texto).
+// Si la nota no permite leer alguno de ellos, la captura falla en vez de guardar datos incompletos.
+const noteUrl="https://www.campeonatochileno.cl/?p=63194";
+const response=await fetch(noteUrl,{signal:AbortSignal.timeout(25000)});if(!response.ok)throw new Error(`Campeonato Chileno HTTP ${response.status}`);
+const page=new JSDOM(await response.text());const document=page.window.document;
+const title=(document.querySelector("h1")?.textContent??document.title).trim();
+const published=document.querySelector('meta[property="article:published_time"]')?.getAttribute("content")
+ ??document.querySelector("time[datetime]")?.getAttribute("datetime")??null;
+for(const node of document.querySelectorAll("style,script,noscript"))node.remove();
+const body=(document.querySelector("article")??document.body).textContent.replace(/\s+/g," ");
+const read=(pattern,what)=>{const found=pattern.exec(body);if(!found)throw new Error(`La nota no permite leer ${what}.`);return found;};
+// Orden de la definición: el 1.º de la fase regular (Cobreloa) figura como local.
+const [home,away]=["Cobreloa","San Luis"];
+for(const team of [home,away])if(!body.includes(team))throw new Error(`La nota no menciona a ${team}.`);
+const months=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+const [,day,month]=read(/disputada[^.]*?\b(\d{1,2}) de ([a-záéíóú]+)/i,"la fecha del partido");
+const monthNumber=months.indexOf(month.toLowerCase())+1;
+if(!monthNumber||!published)throw new Error("La nota no permite fechar el partido.");
+const date=`${published.slice(0,4)}-${String(monthNumber).padStart(2,"0")}-${day.padStart(2,"0")}`;
+const venue=read(/en el (Estadio [^,.]+)/,"el estadio")[1].trim();
+const score=read(/igualaron (\d+)-(\d+)/,"el marcador").slice(1,3).map(Number);
+const penalties=read(/(\d+)-(\d+) mediante lanzamientos penales/,"los penales").slice(1,3).map(Number);
+const extraTime=/pr[oó]rroga|alargue|tiempo suplementario/i.test(body);
+const sample={capturedAt:new Date().toISOString(),sourceUrl:noteUrl,finalUrl:response.url,status:response.status,title,published,
+ match:{date,venue,home,away,score,penalties,extraTime}};
+await writeFile(base+"primera-b-title-decider-2026.json",JSON.stringify(sample,null,2)+"\n");page.window.close();
+console.log(JSON.stringify(sample,null,2));
 }

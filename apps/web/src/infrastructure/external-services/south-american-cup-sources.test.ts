@@ -180,3 +180,14 @@ describe("CopaDoBrasilOfficialSource", () => {
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 });
+
+describe("fuentes de copas a través de la API", () => {
+  it("un 502 del proxy de fuentes (sin x-vercel-error) no se reintenta y conserva su mensaje", async () => {
+    const fetchMock = vi.fn(async () => new Response("La fuente oficial respondió con HTTP 500.", { status: 502, headers: { "Content-Type": "text/plain" } }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(new CopaArgentinaOfficialSource().fetchSeason("copa-argentina"))
+      .rejects.toThrow("respondió con HTTP 502.");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});

@@ -7,6 +7,7 @@ import type {
   OfficialMatch,
   OfficialMatchday,
 } from "@cancha/core/application/ports/official-league-source";
+import { fetchFromApi } from "../api/server-wake";
 
 const seasonYear = 2026;
 const sourceBaseUrl = "https://anfaterceradivision.cl/assets/php/";
@@ -269,7 +270,7 @@ export class AnfaThirdDivisionSource implements OfficialLeagueSource {
     const roundParam = roundNumber ? `?${calendar.roundQuery}=${roundNumber}` : "";
     let response: Response;
     try {
-      response = await fetch(
+      response = await fetchFromApi(
         `/third-division-source/assets/php/${calendar.path}${roundParam}`,
         { signal },
       );

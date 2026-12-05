@@ -1,0 +1,77 @@
+# Actualizaciones automáticas de dependencias. Cómo revisar estos PR:
+# docs/dependency-updates.md.
+#
+# Dependabot no hace merge: cada PR pasa por el CI (pull_request a main) y se
+# revisa a mano. Asigna cada dependencia al PRIMER grupo que coincide, así que el
+# orden de los grupos importa.
+version: 2
+
+updates:
+  # npm: los cuatro workspaces se declaran en el package.json de la raíz y
+  # comparten el package-lock.json de la raíz, así que basta con "/".
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: America/Santiago
+    open-pull-requests-limit: 10
+    commit-message:
+      prefix: "build(deps)"
+      prefix-development: "build(deps-dev)"
+    groups:
+      # Dependencias fijadas a una versión exacta a propósito. No se ignoran
+      # (queremos enterarnos de sus versiones nuevas, también de seguridad), pero
+      # se agrupan en un PR propio, con cualquier tipo de cambio (también mayor),
+      # para revisarlas juntas:
+      # - graphql, @nestjs/graphql, @nestjs/apollo y @apollo/server forman una
+      #   sola pila: Nest, Apollo y el esquema deben usar la MISMA instancia de
+      #   graphql (si no, fallan los instanceof: escalar JSON, GraphQLError), y
+      #   apps/web/src/infrastructure/api/operations.test.ts valida las
+      #   operaciones de la web con graphql en la misma versión exacta que la API.
+      #   Subir una sin las otras rompe la API o las pruebas.
+      graphql-stack:
+        patterns:
+          - "graphql"
+          - "@nestjs/graphql"
+          - "@nestjs/apollo"
+          - "@apollo/server"
+      # - mongodb-memory-server(-core): arranca el replica set de las pruebas de
+      #   la API y del e2e con sesión. La versión del binario de mongod está en
+      #   config.mongodbMemoryServer.version de apps/api/package.json y debe ser
+      #   igual al tag de docker-compose.yml; esa versión NO la cambia
+      #   Dependabot. Un cambio del paquete puede alterar la descarga o la caché
+      #   del binario en el CI, así que se revisa aparte.
+      mongodb-memory-server:
+        patterns:
+          - "mongodb-memory-server*"
+      # - @vitest/coverage-v8 (packages/core) está fijada exacta a la versión de
+      #   vitest y la exige como peer: deben subir juntas, también en una mayor.
+      vitest:
+        patterns:
+          - "vitest"
+          - "@vitest/*"
+      # Resto: menores y parches en un solo PR. Las versiones mayores no entran
+      # en ningún grupo, así que llegan en un PR por paquete.
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
+
+  # Acciones de los workflows y de la acción compuesta local.
+  - package-ecosystem: github-actions
+    directories:
+      - "/"
+      - "/.github/actions/playwright-chromium"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: America/Santiago
+    commit-message:
+      prefix: "ci(deps)"
+    groups:
+      github-actions:
+        patterns:
+          - "*"

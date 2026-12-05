@@ -69,4 +69,24 @@ describe("AnfaThirdDivisionSource", () => {
     await expect(new AnfaThirdDivisionSource().fetchSeason("tercera-a"))
       .rejects.toThrow(`ANFA Tercera División respondió con HTTP ${status} al consultar Tercera A Nacional.`);
   });
+
+  it("espera a que la API despierte (503 HTML de Render o error de Vercel) antes de consultar", async () => {
+    vi.useFakeTimers();
+    try {
+      let call = 0;
+      vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+        call += 1;
+        if (call === 1) return new Response("<html>waking</html>", { status: 503, headers: { "Content-Type": "text/html" } });
+        if (call === 2) return new Response("", { status: 504, headers: { "x-vercel-error": "ROUTER_EXTERNAL_TARGET_TIMEOUT" } });
+        return new Response(String(input).includes("?j=") ? calendarPage("2-1") : '<a href="calendario_ta.php?j=1">1</a>');
+      }));
+      const pending = new AnfaThirdDivisionSource().fetchSeason("tercera-a");
+      await vi.advanceTimersByTimeAsync(3_000);
+      const season = await pending;
+      expect(season.matchdays[0].matches[0]).toMatchObject({ homeGoals: 2, awayGoals: 1 });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
+

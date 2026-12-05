@@ -45,9 +45,26 @@ Los nombres llevan hashes que pueden variar con cambios posteriores. Vite decide
 
 `React.lazy` se declara fuera de `App` para conservar la identidad de los componentes. Cada panel tiene su propio `Suspense`, con un estado de carga accesible. El calendario conserva el montaje una vez abierto y se oculta al volver al resumen; una prueba comprueba que una edición sin guardar sobrevive a ese recorrido. Se conservaron las condiciones y claves anteriores de los demás paneles.
 
+## Límite del JS inicial
+
+`npm run check:bundle` (paso «Tamaño del JS inicial» del job `checks` del CI, después del build) mide el JS inicial con la misma lógica que `npm run analyze:bundle` (`apps/web/scripts/bundle-size.mjs`: entradas más sus importaciones estáticas, gzip de `node:zlib`) y falla si supera `maxInitialGzipBytes` de [`apps/web/bundle-budget.json`](../apps/web/bundle-budget.json). El mensaje de error dice cuánto creció respecto de la línea base (kB y %), por cuánto supera el límite y los valores sugeridos para una línea base nueva.
+
+| Campo | Valor actual | Significado |
+| --- | ---: | --- |
+| `baselineInitialGzipBytes` | 211 746 (211,75 kB) | JS inicial gzip medido el `measuredAt` (2026-12-04, 707,06 kB sin comprimir) |
+| `maxInitialGzipBytes` | 232 921 (232,92 kB) | Línea base + 10 %, redondeado hacia arriba |
+| `measuredAt` / `reason` | | Fecha de la medición y por qué se fijó este límite |
+
+El margen absorbe crecimientos pequeños y diferencias de `zlib` entre versiones de Node (la medición local se hizo con Node 26; el CI usa Node 22). Si el chequeo falla:
+
+1. Ejecuta `npm run analyze:bundle` y mira los fragmentos con `initial: true` y `largestModules`: casi siempre es un import estático nuevo de algo que puede cargarse con `import()` o `React.lazy`, como los paneles de este documento.
+2. **Sólo si el crecimiento es intencional** (la función nueva se necesita al abrir la app), sube el límite a conciencia: en un commit propio o junto al cambio que lo explica, reemplaza `baselineInitialGzipBytes` por el `initialGzip` medido, `maxInitialGzipBytes` por `ceil(línea base × 1,1)` (el mensaje de error trae ambos números), actualiza `measuredAt` y escribe en `reason` qué se agregó y por qué no puede diferirse. Actualiza también la tabla de arriba. No subas sólo `maxInitialGzipBytes` (el margen dejaría de medirse desde lo real) ni pongas un margen mayor que el 10 %: `bundle-budget.test.mjs` lo exige.
+3. Si el JS inicial baja mucho, conviene bajar también la línea base con el mismo procedimiento, para que el margen siga siendo del 10 % sobre lo real.
+
 ## Reproducción y validación
 
 - `npm run analyze:bundle`: compila en memoria, recorre las importaciones estáticas desde la entrada y reporta por separado los bytes iniciales y diferidos, gzip y los módulos de mayor contribución. No escribe en `dist`. Gzip usa `node:zlib` con su configuración predeterminada; puede diferir ligeramente del gzip informado por Vite.
+- `npm run check:bundle`: compara el JS inicial gzip con `apps/web/bundle-budget.json` (ver «Límite del JS inicial»); la lógica pura y su prueba están en `apps/web/scripts/bundle-budget.mjs` y `bundle-budget.test.mjs`.
 - `npm run build`: genera el paquete de producción, sin el aviso de fragmentos superiores a 500 kB y sin cambiar el umbral de Vite.
 - `npm test`: incluye navegación real por componentes diferidos, importación bajo demanda, selección de todos los proveedores originales, propagación de errores y conservación de ediciones del calendario, además de las pruebas deportivas, archivos JSON v7 e historial existentes.
 

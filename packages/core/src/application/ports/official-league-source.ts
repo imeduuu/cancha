@@ -6,6 +6,7 @@ import type {
   KnockoutStage,
   OperationalMatchStatus,
   MatchSchedule,
+  FixtureSourceSupplement,
 } from "../../domain/entities/tournament";
 
 export interface OfficialMatch {
@@ -24,6 +25,8 @@ export interface OfficialMatch {
   readonly penalties?: { readonly homeGoals: number; readonly awayGoals: number };
   readonly operationalStatus?: OperationalMatchStatus;
   readonly schedule?: MatchSchedule;
+  /** Only for matches core adds from a documented official publication (see official-source-supplements). */
+  readonly sourceSupplement?: FixtureSourceSupplement;
 }
 
 export interface OfficialMatchday {
