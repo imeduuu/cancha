@@ -123,7 +123,22 @@ Corrige en **Environment** y guarda con **Save, rebuild, and deploy**.
 
 `render.yaml` usa `branch: production` y `autoDeployTrigger: checksPass`: los cambios de `main` se publican al fusionar `main` en `production`; Render despliega cada push a `production` **sólo cuando el CI de GitHub termina en verde**. Consulta [Flujo de ramas y publicación manual](#flujo-de-ramas-y-publicaci%C3%B3n-manual). Cambiar una variable en **Environment** también redespliega.
 
-> **Plan free de Render:** el servicio se duerme tras 15 minutos sin tráfico. La primera petición después tarda cerca de un minuto (la web mostrará la carga de la sesión mientras tanto). Al despertar, la caché de fuentes oficiales y los contadores de rate limit empiezan vacíos: están en memoria.
+> **Plan free de Render:** el servicio se duerme tras 15 minutos sin tráfico. La primera petición después tarda cerca de un minuto. Al despertar, la caché de fuentes oficiales y los contadores de rate limit empiezan vacíos: están en memoria. La web espera sola a que despierte (ver [Servidor dormido: reintentos de la web](#servidor-dormido-reintentos-de-la-web)).
+
+### Servidor dormido: reintentos de la web
+
+Las peticiones a `/graphql` y a las rutas de fuentes oficiales (`/official-source`, `/third-division-source`, `/argentina-cup-source`, `/brazil-cup-source`) pasan por `apps/web/src/infrastructure/api/server-wake.ts`. Mientras esperan, la web muestra «Despertando el servidor, puede tardar hasta un minuto…» en una región `aria-live`. Reintenta con esperas crecientes (1, 2, 4, 8 y luego 15 s) hasta **90 s en total**; después muestra el error de siempre.
+
+| Respuesta | Consultas (`query`, GET de fuentes) | Mutations |
+| --- | --- | --- |
+| 503 con HTML (página de Render mientras arranca) | Reintenta | Reintenta: no llegó a la API |
+| 502/504 con `x-vercel-error` de conexión o handshake (`ROUTER_EXTERNAL_TARGET_CONNECTION_ERROR`, `…_HANDSHAKE_ERROR`) | Reintenta | Reintenta: Vercel no pudo conectar con Render |
+| 502/504 con cualquier otro `x-vercel-error` (p. ej. un timeout esperando la respuesta, o `ROUTER_EXTERNAL_TARGET_ERROR`) | Reintenta | **No reenvía**: pudo haber llegado; error de siempre |
+| Más de 5 s sin respuesta | Aborta y reintenta (límite por intento de 5, 10, 20… s) | Espera la misma respuesta con el aviso; **nunca la reenvía** |
+| 502/504 sin `x-vercel-error` (errores del proxy de fuentes oficiales) | Sin cambios: error de la fuente | Sin cambios |
+| Error de red del navegador | Sin reintento | Sin reintento |
+
+Un código de Vercel que no mencione conexión o handshake se trata como «pudo haber llegado»: así una mutation nunca se aplica dos veces. ESPN se consulta directamente (no pasa por Render) y no usa estos reintentos.
 
 ### 2.4 `JWT_ACCESS_SECRET`: qué pasa si se regenera
 
@@ -308,7 +323,7 @@ Hazla en la URL de producción de Vercel (no en una vista previa), con la API ya
 | Ingresar funciona, pero al recargar se pierde la sesión | `CORS_ORIGINS` no coincide con la URL de la web | Paso 3.4. |
 | La API no arranca: `Configuración inválida de la API:` | Variable faltante, marcador o valor de desarrollo | Lee la lista del log y corrige en **Environment**. |
 | `/health` responde 503 con `mongo: down` | Atlas rechaza la conexión | Acceso de red `0.0.0.0/0` (1.3), usuario y contraseña (1.2). |
-| La primera visita tarda un minuto | Render free se durmió | Normal en el plan gratuito (2.3). |
+| La primera visita tarda un minuto («Despertando el servidor…») | Render free se durmió | Normal en el plan gratuito: la web reintenta sola hasta 90 s (2.3). |
 | `Demasiados intentos` para todos a la vez | `TRUST_PROXY` demasiado bajo | Paso 4. |
 
 ## Probar la imagen en local

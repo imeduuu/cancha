@@ -49,6 +49,7 @@ Restaurar respaldos (MERGE o REPLACE) y migrar la biblioteca local van por `rest
 - **Puntos de guardado** (`infrastructure/api/server-checkpoint-service.ts`): el centro de guardado usa los puntos de la cuenta (hasta 20). Restaurar exige que ni la biblioteca ni el punto hayan cambiado desde la vista previa.
 - **Migración** (`components/account-migration.tsx`): al iniciar sesión con una biblioteca en este navegador, se ofrece subirla (cuenta vacía), agregarla o reemplazar la de la cuenta. Reemplazar exige confirmar y guarda antes el punto «Antes de migrar la biblioteca local». La biblioteca del navegador sólo se lee; una marca por cuenta (`cancha.accountMigration.<id>`) evita volver a preguntar.
 - Al cerrar sesión vuelve la biblioteca de este navegador, intacta.
+- **Servidor dormido** (`infrastructure/api/server-wake.ts`): si la API está despertando (Render gratis), el cliente GraphQL reintenta hasta 90 s y muestra «Despertando el servidor…». Las mutations sólo se reenvían si la respuesta prueba que no llegaron a la API. Detalle en `docs/deployment.md`.
 
 ## Desarrollo local
 

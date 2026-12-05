@@ -7,6 +7,7 @@ import type {
   OfficialMatch,
   OfficialMatchday,
 } from "@cancha/core/application/ports/official-league-source";
+import { fetchFromApi } from "../api/server-wake";
 
 const argentinaFixtureUrl = "https://www.copaargentina.org/es/fixture.html";
 const argentinaFeedPath = "/es/fixture/feed/editions.json";
@@ -44,7 +45,7 @@ function parseScore(value: unknown, matchId: string, description: string): numbe
 async function fetchText(path: string, sourceName: string, headers?: HeadersInit, signal?: AbortSignal): Promise<string> {
   let response: Response;
   try {
-    response = await fetch(path, { headers, signal });
+    response = await fetchFromApi(path, { headers, signal });
   } catch (error) {
     if (signal?.aborted) throw error;
     const detail = error instanceof Error ? ` (${error.message})` : "";

@@ -158,6 +158,11 @@ export const feedbackCopy = {
   goToMatches: "Ir a Partidos",
 } as const;
 
+/** Aviso mientras la API despierta (el servidor gratuito duerme sin uso). */
+export const serverWakeCopy = {
+  waking: "Despertando el servidor, puede tardar hasta un minuto…",
+} as const;
+
 /** Contenedores con desplazamiento horizontal (tablas anchas): nombre del grupo enfocable. */
 export const scrollCopy = {
   label: (name: string) => `${name}, con desplazamiento horizontal`,

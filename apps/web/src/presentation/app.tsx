@@ -106,6 +106,7 @@ function getInitialTournamentLeg(tournament: Tournament): number {
 import { secondDivisionKind } from "@cancha/core/domain/services/second-division-rules";
 import { feedbackCopy, homeCopy, terms, toolNames } from "./copy";
 import { ToastProvider, useToast, type ToastTone } from "./components/toast-region";
+import { ServerWakeNotice } from "./components/server-wake-notice";
 import { LoadingSkeleton } from "./components/loading-skeleton";
 import { ConfirmationDialog } from "./components/confirmation-dialog";
 import { HomeScreen } from "./components/home-screen";
@@ -131,7 +132,7 @@ export interface AppProps {
 }
 
 export function App({ libraryBackend }: AppProps = {}) {
-  return <AccountProvider><ToastProvider><LibraryHost libraryBackend={libraryBackend} /></ToastProvider></AccountProvider>;
+  return <AccountProvider><ToastProvider><LibraryHost libraryBackend={libraryBackend} /><ServerWakeNotice /></ToastProvider></AccountProvider>;
 }
 
 type SessionLibrary =
