@@ -1,0 +1,7 @@
+{
+  "$comment": "Límite del JS inicial de la web (gzip de node:zlib, medido como npm run analyze:bundle). Lo comprueba npm run check:bundle en el CI. Para subirlo, sigue docs/bundle-performance.md («Límite del JS inicial»).",
+  "baselineInitialGzipBytes": 211746,
+  "maxInitialGzipBytes": 232921,
+  "measuredAt": "2026-12-04",
+  "reason": "Línea base inicial del chequeo: JS inicial actual + 10 %."
+}

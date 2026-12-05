@@ -393,7 +393,7 @@ El reglamento anual permite registrar puntos, criterios ordenados, referencias d
 
 Los paneles de partidos, calendario, estadísticas, segundas divisiones, preparación de temporadas e importación se cargan con `React.lazy` y `Suspense`. Los proveedores externos se descargan únicamente al solicitar la importación correspondiente. La biblioteca y los servicios compartidos siguen en la carga inicial.
 
-La medición inicial bajó de 589,23 kB a 419,04 kB de JavaScript (28,9 %), incluyendo todas las dependencias estáticas de arranque. El total disponible, con todos los fragmentos diferidos, es 597,02 kB. El build no necesita elevar el límite de advertencia de Vite. Ejecuta `npm run analyze:bundle` para repetir la medición; consulta [el análisis de tamaños y las decisiones de carga](docs/bundle-performance.md).
+La medición inicial bajó de 589,23 kB a 419,04 kB de JavaScript (28,9 %), incluyendo todas las dependencias estáticas de arranque. El total disponible, con todos los fragmentos diferidos, es 597,02 kB. El build no necesita elevar el límite de advertencia de Vite. Ejecuta `npm run analyze:bundle` para repetir la medición. El CI ejecuta `npm run check:bundle`, que falla si el JS inicial comprimido (gzip) supera en más de 10 % la línea base de `apps/web/bundle-budget.json`; consulta [el análisis de tamaños y las decisiones de carga](docs/bundle-performance.md).
 
 
 ## Auditoría de integridad
@@ -483,7 +483,7 @@ Ver [docs/deployment.md](docs/deployment.md) para el flujo completo.
 
 | Job | Qué hace |
 | --- | --- |
-| `checks` | `npm ci`, `npm run lint`, `npm run build` y `npm test`, que incluye los recorridos de `test:flows` y la API contra un MongoDB en memoria. El binario de `mongod` se cachea con la versión de `config.mongodbMemoryServer.version` de `apps/api/package.json` como clave. |
+| `checks` | `npm ci`, `npm run lint`, `npm run build`, `npm run check:bundle` (límite del JS inicial, ver `docs/bundle-performance.md`) y `npm test`, que incluye los recorridos de `test:flows` y la API contra un MongoDB en memoria. El binario de `mongod` se cachea con la versión de `config.mongodbMemoryServer.version` de `apps/api/package.json` como clave. |
 | `e2e` | Playwright sólo en `chromium-desktop` y `chromium-mobile`, con los navegadores cacheados por versión de Playwright y las dependencias del sistema instaladas con hasta 3 intentos (los espejos de Ubuntu fallan a veces). Si falla, sube `playwright-report/` y `test-results/` como artefacto `playwright-report` (14 días). |
 | `e2e-session` | `npm run test:e2e:session`: la web compilada contra la API compilada sobre un MongoDB en memoria (sin Docker). Sólo en `pull_request` a `main` y `push` a `production`, no en cada push a `main`. Reutiliza las cachés de `mongod` y de Chromium de los otros jobs. Si falla, sube `playwright-report-session/` y `test-results-session/` como artefacto `playwright-report-session` (14 días). Como Render despliega sólo con el CI en verde, también bloquea el despliegue. |
 

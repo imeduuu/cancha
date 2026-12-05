@@ -9,6 +9,7 @@
     "test": "vitest run",
     "preview": "node --use-system-ca ../../node_modules/vite/bin/vite.js preview",
     "analyze:bundle": "node scripts/analyze-bundle.mjs",
+    "check:bundle": "node scripts/check-bundle-size.mjs",
     "verify:live": "node --use-system-ca scripts/verify-live-importers.mjs",
     "test:flows": "vitest run src/presentation/app.test.tsx src/presentation/app-lazy.test.tsx src/presentation/app-journeys.test.tsx src/presentation/app-competitions.test.tsx src/presentation/components/deferred-panel.test.tsx src/presentation/app-checkpoints.test.tsx src/presentation/app-closure.test.tsx src/presentation/app-archive.test.tsx src/presentation/app-draws.test.tsx src/presentation/app-decisions.test.tsx",
     "dev:public": "node --use-system-ca scripts/dev-public.mjs",

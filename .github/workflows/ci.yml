@@ -60,6 +60,11 @@ jobs:
       - name: Build
         run: npm run build
 
+      # Falla si el JS inicial de la web (gzip) supera apps/web/bundle-budget.json
+      # (línea base + 10 %). Subir el límite: docs/bundle-performance.md.
+      - name: Tamaño del JS inicial
+        run: npm run check:bundle
+
       # Incluye los recorridos de App (test:flows) y la API con mongodb-memory-server.
       - name: Pruebas
         run: npm test
