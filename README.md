@@ -484,7 +484,7 @@ Ver [docs/deployment.md](docs/deployment.md) para el flujo completo.
 | Job | Qué hace |
 | --- | --- |
 | `checks` | `npm ci`, `npm run lint`, `npm run build` y `npm test`, que incluye los recorridos de `test:flows` y la API contra un MongoDB en memoria. El binario de `mongod` se cachea con la versión de `config.mongodbMemoryServer.version` de `apps/api/package.json` como clave. |
-| `e2e` | Playwright sólo en `chromium-desktop` y `chromium-mobile`, con los navegadores cacheados por versión de Playwright. Si falla, sube `playwright-report/` y `test-results/` como artefacto `playwright-report` (14 días). |
+| `e2e` | Playwright sólo en `chromium-desktop` y `chromium-mobile`, con los navegadores cacheados por versión de Playwright y las dependencias del sistema instaladas con hasta 3 intentos (los espejos de Ubuntu fallan a veces). Si falla, sube `playwright-report/` y `test-results/` como artefacto `playwright-report` (14 días). |
 
 Firefox, WebKit y las demás resoluciones (`npm run test:e2e`) y `test:e2e:session` se siguen ejecutando en local. Para validar el workflow sin instalar nada: `docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.7` (en Git Bash de Windows, con `MSYS_NO_PATHCONV=1` y `$(pwd -W)`).
 

@@ -91,13 +91,30 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}-chromium
 
+      # apt-get contra los espejos de Ubuntu falla a veces por timeouts
+      # (run #59): hasta 3 intentos con espera creciente (30 s, 60 s).
+      # install-deps ejecuta apt-get update en cada intento.
+      - name: Dependencias del sistema de Chromium
+        timeout-minutes: 15
+        run: |
+          for attempt in 1 2 3; do
+            if npx playwright install-deps chromium; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              wait_seconds=$((attempt * 30))
+              echo "::warning::Falló la instalación de dependencias de Chromium (intento $attempt de 3); se reintenta en ${wait_seconds} s."
+              sleep "$wait_seconds"
+            fi
+          done
+          echo "::error::No se pudieron instalar las dependencias de Chromium tras 3 intentos."
+          exit 1
+
+      # Sólo el navegador (CDN de Playwright, sin apt): las dependencias
+      # del sistema ya se instalaron arriba con reintentos.
       - name: Instalar Chromium
         if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps chromium
-
-      - name: Dependencias del sistema de Chromium
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: npx playwright install-deps chromium
+        run: npx playwright install chromium
 
       - name: Playwright (chromium-desktop y chromium-mobile)
         run: npm run test:e2e -w @cancha/web -- --project=chromium-desktop --project=chromium-mobile
