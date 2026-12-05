@@ -15,10 +15,12 @@
   "scripts": {
     "build": "tsc -p tsconfig.json && tsdown && node scripts/smoke-node.mjs",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",
+    "@vitest/coverage-v8": "5.0.4",
     "tsdown": "0.23.7",
     "typescript": "~5.7.2",
     "vitest": "^5.0.4"

@@ -69,6 +69,11 @@ jobs:
       - name: Pruebas
         run: npm test
 
+      # Vuelve a correr las pruebas de core midiendo cobertura: falla si domain o
+      # application bajan de los umbrales de packages/core/vitest.config.ts.
+      - name: Cobertura de core
+        run: npm run test:coverage -w @cancha/core
+
   e2e:
     name: Playwright (Chromium)
     runs-on: ubuntu-24.04

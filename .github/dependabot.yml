@@ -46,6 +46,12 @@ updates:
       mongodb-memory-server:
         patterns:
           - "mongodb-memory-server*"
+      # - @vitest/coverage-v8 (packages/core) está fijada exacta a la versión de
+      #   vitest y la exige como peer: deben subir juntas, también en una mayor.
+      vitest:
+        patterns:
+          - "vitest"
+          - "@vitest/*"
       # Resto: menores y parches en un solo PR. Las versiones mayores no entran
       # en ningún grupo, así que llegan en un PR por paquete.
       minor-and-patch:

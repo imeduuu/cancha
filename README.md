@@ -158,6 +158,23 @@ npm run build
 
 `npm test` ejecuta las pruebas de todos los workspaces: las unitarias de `packages/core` (entorno Node, sin DOM), las de `apps/api` (chequeo de tipos + Vitest) y las de `apps/web`, incluidas las pruebas React de interacción real. El archivo `apps/web/src/presentation/app.test.tsx` usa React Testing Library, `user-event` y el entorno jsdom mediante la anotación de Vitest; no hace falta una orden adicional. `npm run build` primero comprueba los tipos de `packages/core` sin la biblioteca DOM, lo compila a `packages/core/dist` para Node y luego compila la web en `apps/web/dist` (la web no usa `packages/core/dist`).
 
+### Cobertura de core
+
+```bash
+npm run test:coverage -w @cancha/core
+```
+
+Corre las pruebas de `packages/core` con `@vitest/coverage-v8` (versión exacta, igual a la de `vitest`; actualízalas juntas) y deja el informe en `packages/core/coverage/` (HTML en `index.html`; ignorado por git). Mide sólo `src/domain` y `src/application`, sin los `*.test.ts`. `npm test` no mide cobertura; el CI sí, en un paso aparte del job `checks`.
+
+Los umbrales de `packages/core/vitest.config.ts` son la cobertura medida al agregarla, redondeada hacia abajo, y se comprueban por carpeta: si una baja, el comando falla.
+
+| Carpeta | Sentencias | Ramas | Funciones | Líneas |
+| --- | --- | --- | --- | --- |
+| `src/domain` | 89 % | 82 % | 93 % | 92 % |
+| `src/application` | 74 % | 69 % | 77 % | 79 % |
+
+Si la cobertura sube, puedes subir los umbrales al nuevo valor redondeado hacia abajo; no los bajes para que pase un cambio: agrega pruebas.
+
 ## API
 
 `apps/api` es una API NestJS 12 que consume `@cancha/core` compilado (`packages/core/dist`) y persiste en MongoDB. Expone los casos de uso de core por GraphQL en `/graphql`, ejecutados mediante una unidad de trabajo. Desde la fase 4 exige una sesión: cuentas con email y contraseña, access token JWT y refresh token rotativo en una cookie HttpOnly.
@@ -483,7 +500,7 @@ Ver [docs/deployment.md](docs/deployment.md) para el flujo completo.
 
 | Job | Qué hace |
 | --- | --- |
-| `checks` | `npm ci`, `npm run lint`, `npm run build`, `npm run check:bundle` (límite del JS inicial, ver `docs/bundle-performance.md`) y `npm test`, que incluye los recorridos de `test:flows` y la API contra un MongoDB en memoria. El binario de `mongod` se cachea con la versión de `config.mongodbMemoryServer.version` de `apps/api/package.json` como clave. |
+| `checks` | `npm ci`, `npm run lint`, `npm run build`, `npm run check:bundle` (límite del JS inicial, ver `docs/bundle-performance.md`) y `npm test`, que incluye los recorridos de `test:flows` y la API contra un MongoDB en memoria, y después `npm run test:coverage -w @cancha/core` (umbrales de cobertura de `domain` y `application`, ver «Cobertura de core»). El binario de `mongod` se cachea con la versión de `config.mongodbMemoryServer.version` de `apps/api/package.json` como clave. |
 | `e2e` | Playwright sólo en `chromium-desktop` y `chromium-mobile`, con los navegadores cacheados por versión de Playwright y las dependencias del sistema instaladas con hasta 3 intentos (los espejos de Ubuntu fallan a veces). Si falla, sube `playwright-report/` y `test-results/` como artefacto `playwright-report` (14 días). |
 | `e2e-session` | `npm run test:e2e:session`: la web compilada contra la API compilada sobre un MongoDB en memoria (sin Docker). Sólo en `pull_request` a `main` y `push` a `production`, no en cada push a `main`. Reutiliza las cachés de `mongod` y de Chromium de los otros jobs. Si falla, sube `playwright-report-session/` y `test-results-session/` como artefacto `playwright-report-session` (14 días). Como Render despliega sólo con el CI en verde, también bloquea el despliegue. |
 
