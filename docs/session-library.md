@@ -83,5 +83,5 @@ La API genera 256 bits aleatorios y guarda únicamente el SHA-256 del token en `
 
 - `npm test`: core (validación de envíos, reatribución, réplica en memoria), API (`library-changes.e2e`, `library-universes.e2e`, puntos de guardado, esquema publicado) y web (cliente y sesión, réplica, puntos, migración y recorridos de `App` contra un servidor en memoria que usa las validaciones reales de core).
 - `apps/api/schema.graphql` es el esquema publicado de la API: una prueba de la API exige que coincida con el real (`UPDATE_GRAPHQL_SCHEMA=1` lo regenera) y `apps/web/src/infrastructure/api/operations.test.ts` valida contra él cada operación que envía la web.
-- `npm run test:e2e:session`: Playwright (Chromium) con la pila real (web compilada, proxy de Vite, API compilada y MongoDB en memoria, sin Docker): registro, migración, guardado, recarga con la sesión recuperada, cambio desde otro dispositivo y cierre de sesión.
+- `npm run test:e2e:session`: Playwright (Chromium) con la pila real (web compilada, proxy de Vite, API compilada y MongoDB en memoria, sin Docker): registro, migración, guardado, recarga con la sesión recuperada, cambio desde otro dispositivo y cierre de sesión. El CI lo ejecuta (job `e2e-session`) en cada pull request a `main` y en cada push a `production`.
 - `npm run test:flows` mantiene sus 92 pruebas sin cambios: el modo sin sesión no cambió.

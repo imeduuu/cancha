@@ -1,0 +1,48 @@
+# Chromium de Playwright para los jobs e2e y e2e-session: navegador cacheado por
+# versión de @playwright/test (misma clave en ambos jobs) y dependencias del
+# sistema con reintentos. Requiere checkout y npm ci previos.
+name: Chromium de Playwright
+description: Instala Chromium (caché por versión) y sus dependencias del sistema con reintentos.
+
+runs:
+  using: composite
+  steps:
+    - name: Versión de Playwright
+      id: playwright
+      shell: bash
+      run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+    - name: Caché de navegadores de Playwright
+      id: playwright-cache
+      uses: actions/cache@v6
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}-chromium
+
+    # apt-get contra los espejos de Ubuntu falla a veces por timeouts
+    # (run #59): hasta 3 intentos con espera creciente (30 s, 60 s).
+    # install-deps ejecuta apt-get update en cada intento. Las acciones
+    # compuestas no admiten timeout-minutes por paso: `timeout` de 270 s por
+    # intento mantiene el tope de 15 min (3 × 270 s + 30 s + 60 s).
+    - name: Dependencias del sistema de Chromium
+      shell: bash
+      run: |
+        for attempt in 1 2 3; do
+          if timeout 270 npx playwright install-deps chromium; then
+            exit 0
+          fi
+          if [ "$attempt" -lt 3 ]; then
+            wait_seconds=$((attempt * 30))
+            echo "::warning::Falló la instalación de dependencias de Chromium (intento $attempt de 3); se reintenta en ${wait_seconds} s."
+            sleep "$wait_seconds"
+          fi
+        done
+        echo "::error::No se pudieron instalar las dependencias de Chromium tras 3 intentos."
+        exit 1
+
+    # Sólo el navegador (CDN de Playwright, sin apt): las dependencias
+    # del sistema ya se instalaron arriba con reintentos.
+    - name: Instalar Chromium
+      if: steps.playwright-cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: npx playwright install chromium

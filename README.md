@@ -479,14 +479,15 @@ Ver [docs/deployment.md](docs/deployment.md) para el flujo completo.
 
 ## Integración continua (CI)
 
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml) se ejecuta en cada `push` y `pull_request` a `main`, con permisos de sólo lectura (`contents: read`). Una corrida nueva de la misma rama o PR cancela la anterior.
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) se ejecuta en cada `push` y `pull_request` a `main` y en cada `push` a `production`, con permisos de sólo lectura (`contents: read`). Una corrida nueva de la misma rama o PR cancela la anterior.
 
 | Job | Qué hace |
 | --- | --- |
 | `checks` | `npm ci`, `npm run lint`, `npm run build` y `npm test`, que incluye los recorridos de `test:flows` y la API contra un MongoDB en memoria. El binario de `mongod` se cachea con la versión de `config.mongodbMemoryServer.version` de `apps/api/package.json` como clave. |
 | `e2e` | Playwright sólo en `chromium-desktop` y `chromium-mobile`, con los navegadores cacheados por versión de Playwright y las dependencias del sistema instaladas con hasta 3 intentos (los espejos de Ubuntu fallan a veces). Si falla, sube `playwright-report/` y `test-results/` como artefacto `playwright-report` (14 días). |
+| `e2e-session` | `npm run test:e2e:session`: la web compilada contra la API compilada sobre un MongoDB en memoria (sin Docker). Sólo en `pull_request` a `main` y `push` a `production`, no en cada push a `main`. Reutiliza las cachés de `mongod` y de Chromium de los otros jobs. Si falla, sube `playwright-report-session/` y `test-results-session/` como artefacto `playwright-report-session` (14 días). Como Render despliega sólo con el CI en verde, también bloquea el despliegue. |
 
-Firefox, WebKit y las demás resoluciones (`npm run test:e2e`) y `test:e2e:session` se siguen ejecutando en local. Para validar el workflow sin instalar nada: `docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.7` (en Git Bash de Windows, con `MSYS_NO_PATHCONV=1` y `$(pwd -W)`).
+Firefox, WebKit y las demás resoluciones (`npm run test:e2e`) se siguen ejecutando en local. Para validar el workflow sin instalar nada: `docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.7` (en Git Bash de Windows, con `MSYS_NO_PATHCONV=1` y `$(pwd -W)`).
 
 ## Competiciones y temporadas
 
