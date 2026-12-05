@@ -489,6 +489,10 @@ Ver [docs/deployment.md](docs/deployment.md) para el flujo completo.
 
 Firefox, WebKit y las demás resoluciones (`npm run test:e2e`) se siguen ejecutando en local. Para validar el workflow sin instalar nada: `docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.7` (en Git Bash de Windows, con `MSYS_NO_PATHCONV=1` y `$(pwd -W)`).
 
+### Actualizaciones de dependencias
+
+[`.github/dependabot.yml`](.github/dependabot.yml) abre PR semanales a `main`: menores y parches de npm en un solo PR, cada versión mayor aparte, las acciones de GitHub en otro, y las dependencias fijadas a propósito (pila de GraphQL y `mongodb-memory-server`) en grupos propios para revisarlas juntas. Cómo revisarlos (CI en verde y CHANGELOG de cada paquete): [docs/dependency-updates.md](docs/dependency-updates.md).
+
 ## Competiciones y temporadas
 
 Desde **Biblioteca → Competiciones y temporadas** puedes consultar los torneos activos y archivados por país/confederación, competición y año, con su cobertura, reglamento, procedencia y pendientes. Las relaciones y discrepancias utilizan los antecedentes registrados; los escenarios locales se distinguen de las importaciones. No se duplica almacenamiento ni cambia JSON v7. Consulta [el alcance y la verificación](docs/competition-center.md).
