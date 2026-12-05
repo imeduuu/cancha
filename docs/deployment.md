@@ -292,6 +292,8 @@ Todas van en el servicio de Render (**Environment**). `render.yaml` ya declara t
 | `OFFICIAL_SOURCE_CACHE_MAX_ENTRIES` | `200` | No | |
 | `OFFICIAL_SOURCE_CACHE_MAX_BYTES` | `67108864` (64 MiB) | No | Cabe en los 512 MB del plan free. |
 | `OFFICIAL_SOURCE_RATE_LIMIT` / `OFFICIAL_SOURCE_RATE_TTL_SECONDS` | `300` / `60` | No | Consultas por IP y por minuto (cuentan también los aciertos de caché). |
+| `OFFICIAL_SOURCE_RETRY_DELAYS_MS` | `250,1000,3000` | No | Esperas antes de reintentar ante 403/429/5xx o error de red (`none` = sin reintentos). |
+| `OFFICIAL_SOURCE_STALE_IF_ERROR_SECONDS` | `86400` | No | Si el origen falla, sirve la copia vencida hace menos de esto, con `X-Cancha-Stale: 1` (0 = desactivado). |
 
 Nunca pongas `MONGODB_URI` ni `JWT_ACCESS_SECRET` en el repositorio, en `render.yaml`, en `vercel.json` ni en un `.env` versionado. Detalle de cada variable en [`apps/api/.env.example`](../apps/api/.env.example).
 

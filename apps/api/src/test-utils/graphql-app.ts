@@ -76,6 +76,10 @@ export async function startGraphqlApp(
     // Valores fijos para que una prueba anterior del mismo worker no los deje cambiados.
     TRUST_PROXY: "0",
     OFFICIAL_SOURCE_RATE_LIMIT: "1000",
+    // Reintentos breves: los e2e no esperan 250 ms + 1 s + 3 s por cada error del origen falso.
+    OFFICIAL_SOURCE_RETRY_DELAYS_MS: "1,1,1",
+    OFFICIAL_SOURCE_CACHE_TTL_SECONDS: "600",
+    OFFICIAL_SOURCE_STALE_IF_ERROR_SECONDS: "86400",
     ...env,
   });
   const { AppModule } = await import("../app.module.js");

@@ -29,6 +29,8 @@ import { OFFICIAL_SOURCE_PROXY, OFFICIAL_SOURCE_TARGETS } from "./official-sourc
         cacheMaxBytes: config.get("OFFICIAL_SOURCE_CACHE_MAX_BYTES", { infer: true }),
         rateLimit: config.get("OFFICIAL_SOURCE_RATE_LIMIT", { infer: true }),
         rateWindowMs: config.get("OFFICIAL_SOURCE_RATE_TTL_SECONDS", { infer: true }) * 1000,
+        retryDelaysMs: config.get("OFFICIAL_SOURCE_RETRY_DELAYS_MS", { infer: true }),
+        staleIfErrorMs: config.get("OFFICIAL_SOURCE_STALE_IF_ERROR_SECONDS", { infer: true }) * 1000,
       }),
     },
   ],

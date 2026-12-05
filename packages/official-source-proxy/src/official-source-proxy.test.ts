@@ -3,6 +3,7 @@ import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
   createOfficialSourceProxy,
+  defaultOfficialSourceLimits,
   officialSourceMessages,
   officialSourcePrefixes,
   officialSourceTargets,
@@ -97,8 +98,9 @@ afterAll(async () => {
 
 beforeEach(() => { hits.length = 0; counter = 0; });
 
+/** Sin reintentos salvo que la prueba los pida: cada consulta llega una vez al origen. */
 function proxyWith(options: OfficialSourceProxyOptions = {}) {
-  return createOfficialSourceProxy({ targets, rateLimit: 0, ...options });
+  return createOfficialSourceProxy({ targets, rateLimit: 0, retryDelaysMs: [], ...options });
 }
 
 function body(response: OfficialSourceResponse): string {
@@ -295,7 +297,7 @@ describe("límites", () => {
     await new Promise<void>(resolve => closed.listen(0, "127.0.0.1", resolve));
     const url = `http://127.0.0.1:${(closed.address() as AddressInfo).port}`;
     await new Promise<void>(resolve => closed.close(() => resolve()));
-    const proxy = createOfficialSourceProxy({ targets: { ...targets, "/official-source": url }, rateLimit: 0 });
+    const proxy = createOfficialSourceProxy({ targets: { ...targets, "/official-source": url }, rateLimit: 0, retryDelaysMs: [] });
     const response = await proxy.respond(get("/official-source/ok"));
     expect(response.status).toBe(502);
     expect(body(response)).toBe(officialSourceMessages.unreachable);
@@ -310,32 +312,195 @@ describe("límites", () => {
 });
 
 describe("reintentos del origen", () => {
-  it.each([403, 429, 503])("reintenta una vez un HTTP %i transitorio", async status => {
-    let attempts = 0;
-    const proxy = proxyWith({ fetch: async () => {
-      attempts += 1;
-      return attempts === 1
-        ? new Response("temporal", { status })
-        : new Response("recuperado", { status: 200, headers: { "content-type": "text/plain" } });
-    } });
+  /** Origen programado: cada intento toma la siguiente respuesta (o lanza, como un error de red). */
+  function scripted(steps: readonly (number | "network")[]) {
+    const calls: number[] = [];
+    const started = Date.now();
+    const fetch: typeof globalThis.fetch = async () => {
+      calls.push(Date.now() - started);
+      const step = steps[Math.min(calls.length - 1, steps.length - 1)];
+      if (step === "network") throw new TypeError("fetch failed");
+      return step === 200
+        ? new Response("recuperado", { status: 200, headers: { "content-type": "text/plain" } })
+        : new Response("temporal", { status: step });
+    };
+    return { fetch, calls };
+  }
 
-    const response = await proxy.respond(get("/official-source/transient"));
-    expect(response.status).toBe(200);
-    expect(body(response)).toBe("recuperado");
-    expect(attempts).toBe(2);
+  it("usa por defecto esperas de 250 ms, 1 s y 3 s", () => {
+    expect(defaultOfficialSourceLimits.retryDelaysMs).toEqual([250, 1_000, 3_000]);
   });
 
-  it("limita a uno el reintento si el origen sigue bloqueando", async () => {
-    let attempts = 0;
-    const proxy = proxyWith({ fetch: async () => {
-      attempts += 1;
-      return new Response("bloqueado", { status: 403 });
-    } });
+  it.each([403, 429, 500, 503, "network"] as const)("reintenta ante %s y se recupera", async step => {
+    const origin = scripted([step, step, 200]);
+    const response = await proxyWith({ fetch: origin.fetch, retryDelaysMs: [1, 1, 1] }).respond(get("/official-source/transient"));
+    expect(response.status).toBe(200);
+    expect(body(response)).toBe("recuperado");
+    expect(origin.calls).toHaveLength(3);
+  });
 
-    const response = await proxy.respond(get("/official-source/still-blocked"));
+  it("espera de forma creciente entre intentos", async () => {
+    const origin = scripted([403, 403, 403, 200]);
+    const response = await proxyWith({ fetch: origin.fetch, retryDelaysMs: [20, 60, 120] }).respond(get("/official-source/backoff"));
+    expect(response.status).toBe(200);
+    const gaps = origin.calls.slice(1).map((at, index) => at - origin.calls[index]);
+    expect(gaps).toHaveLength(3);
+    // Holgura de 5 ms por la resolución de los temporizadores.
+    expect(gaps[0]).toBeGreaterThanOrEqual(15);
+    expect(gaps[1]).toBeGreaterThanOrEqual(55);
+    expect(gaps[2]).toBeGreaterThanOrEqual(115);
+  });
+
+  it("deja de reintentar al agotar las esperas y responde el último error", async () => {
+    const origin = scripted([403]);
+    const response = await proxyWith({ fetch: origin.fetch, retryDelaysMs: [1, 1, 1] }).respond(get("/official-source/still-blocked"));
     expect(response.status).toBe(502);
-    expect(body(response)).toMatch(/HTTP 403/);
-    expect(attempts).toBe(2);
+    expect(body(response)).toBe("La fuente oficial respondió con HTTP 403.");
+    expect(origin.calls).toHaveLength(4);
+  });
+
+  it("un error de red persistente responde 502 tras los reintentos", async () => {
+    const origin = scripted(["network"]);
+    const response = await proxyWith({ fetch: origin.fetch, retryDelaysMs: [1, 1] }).respond(get("/official-source/down"));
+    expect(response.status).toBe(502);
+    expect(body(response)).toBe(officialSourceMessages.unreachable);
+    expect(origin.calls).toHaveLength(3);
+  });
+
+  it.each([404, 400, 401])("no reintenta un HTTP %i", async status => {
+    const origin = scripted([status]);
+    const response = await proxyWith({ fetch: origin.fetch, retryDelaysMs: [1, 1, 1] }).respond(get("/official-source/missing"));
+    expect(response.status).toBe(502);
+    expect(origin.calls).toHaveLength(1);
+  });
+
+  it("no reintenta una redirección a otro host", async () => {
+    const response = await proxyWith({ retryDelaysMs: [1, 1, 1] }).respond(get("/official-source/redirect-foreign"));
+    expect(response.status).toBe(502);
+    expect(hits).toHaveLength(1);
+  });
+
+  it("no hace un reintento cuya espera excede el plazo total", async () => {
+    const origin = scripted([403, 403, 200]);
+    const started = Date.now();
+    const response = await proxyWith({ fetch: origin.fetch, timeoutMs: 1_000, retryDelaysMs: [10, 5_000] }).respond(get("/official-source/deadline"));
+    expect(response.status).toBe(502);
+    expect(body(response)).toBe("La fuente oficial respondió con HTTP 403.");
+    expect(origin.calls).toHaveLength(2);
+    expect(Date.now() - started).toBeLessThan(1_000);
+  });
+
+  it("el timeout corta los reintentos con 504", async () => {
+    const response = await proxyWith({ timeoutMs: 150, retryDelaysMs: [1, 1, 1] }).respond(get("/official-source/slow"));
+    expect(response.status).toBe(504);
+    expect(hits).toHaveLength(1);
+  });
+});
+
+describe("stale-if-error", () => {
+  /** Origen controlable: responde 200 con un contador o el status de `failWith`. */
+  function controllable() {
+    let served = 0;
+    const state = { failWith: undefined as number | "network" | undefined, calls: 0 };
+    const fetch: typeof globalThis.fetch = async () => {
+      state.calls += 1;
+      if (state.failWith === "network") throw new TypeError("fetch failed");
+      if (state.failWith !== undefined) return new Response("bloqueado", { status: state.failWith });
+      served += 1;
+      return new Response(`v${served}`, { status: 200, headers: { "content-type": "text/plain" } });
+    };
+    return { fetch, state };
+  }
+
+  const hour = 60 * 60_000;
+
+  it("usa por defecto una ventana de 24 h", () => {
+    expect(defaultOfficialSourceLimits.staleIfErrorMs).toBe(24 * hour);
+  });
+
+  it.each([403, 503, "network"] as const)("si el origen falla (%s), sirve la copia vencida marcada como stale", async failure => {
+    let clock = 0;
+    const origin = controllable();
+    const proxy = proxyWith({ fetch: origin.fetch, cacheTtlMs: 60_000, staleIfErrorMs: 24 * hour, retryDelaysMs: [1, 1, 1], now: () => clock });
+    expect(body(await proxy.respond(get("/official-source/stale")))).toBe("v1");
+
+    clock = 60_000 + 23 * hour;
+    origin.state.failWith = failure;
+    origin.state.calls = 0;
+    const stale = await proxy.respond(get("/official-source/stale"));
+    expect(stale.status).toBe(200);
+    expect(body(stale)).toBe("v1");
+    expect(stale.headers["x-cancha-stale"]).toBe("1");
+    expect(stale.headers["x-cancha-source-cache"]).toBe("stale");
+    expect(stale.headers["content-type"]).toBe("text/plain");
+    // Antes de recurrir a la copia agotó los reintentos.
+    expect(origin.state.calls).toBe(4);
+  });
+
+  it("no sirve una copia vencida hace más que la ventana", async () => {
+    let clock = 0;
+    const origin = controllable();
+    const proxy = proxyWith({ fetch: origin.fetch, cacheTtlMs: 60_000, staleIfErrorMs: hour, now: () => clock });
+    await proxy.respond(get("/official-source/old"));
+    clock = 60_000 + hour;
+    origin.state.failWith = 403;
+    const response = await proxy.respond(get("/official-source/old"));
+    expect(response.status).toBe(502);
+    expect(response.headers["x-cancha-stale"]).toBeUndefined();
+  });
+
+  it("con la ventana en 0 no sirve copias vencidas", async () => {
+    let clock = 0;
+    const origin = controllable();
+    const proxy = proxyWith({ fetch: origin.fetch, cacheTtlMs: 60_000, staleIfErrorMs: 0, now: () => clock });
+    await proxy.respond(get("/official-source/off"));
+    clock = 60_001;
+    origin.state.failWith = 500;
+    expect((await proxy.respond(get("/official-source/off"))).status).toBe(502);
+  });
+
+  it("una copia vencida no se usa si el origen responde: se renueva", async () => {
+    let clock = 0;
+    const origin = controllable();
+    const proxy = proxyWith({ fetch: origin.fetch, cacheTtlMs: 60_000, now: () => clock });
+    await proxy.respond(get("/official-source/renew"));
+    clock = 60_000;
+    const renewed = await proxy.respond(get("/official-source/renew"));
+    expect(body(renewed)).toBe("v2");
+    expect(renewed.headers["x-cancha-source-cache"]).toBe("miss");
+    expect(renewed.headers["x-cancha-stale"]).toBeUndefined();
+  });
+
+  it("servir una copia vencida no la renueva ni guarda el error", async () => {
+    let clock = 0;
+    const origin = controllable();
+    const proxy = proxyWith({ fetch: origin.fetch, cacheTtlMs: 60_000, now: () => clock });
+    await proxy.respond(get("/official-source/keep"));
+    clock = 120_000;
+    origin.state.failWith = 403;
+    expect((await proxy.respond(get("/official-source/keep"))).headers["x-cancha-stale"]).toBe("1");
+    origin.state.calls = 0;
+    // La siguiente consulta vuelve a ir al origen (la copia sigue vencida).
+    expect((await proxy.respond(get("/official-source/keep"))).headers["x-cancha-stale"]).toBe("1");
+    expect(origin.state.calls).toBe(1);
+    origin.state.failWith = undefined;
+    const fresh = await proxy.respond(get("/official-source/keep"));
+    expect(body(fresh)).toBe("v2");
+    expect(fresh.headers["x-cancha-source-cache"]).toBe("miss");
+  });
+
+  it("sin copia previa el error llega al cliente", async () => {
+    const origin = controllable();
+    origin.state.failWith = 403;
+    const response = await proxyWith({ fetch: origin.fetch }).respond(get("/official-source/none"));
+    expect(response.status).toBe(502);
+    expect(response.headers["x-cancha-stale"]).toBeUndefined();
+  });
+
+  it("no aplica a errores de la petición (ruta inválida)", async () => {
+    const proxy = proxyWith();
+    await proxy.respond(get("/official-source/ok"));
+    expect((await proxy.respond(get("/official-source/../ok"))).status).toBe(400);
   });
 });
 
@@ -357,8 +522,8 @@ describe("caché", () => {
     expect(hits).toHaveLength(2);
   });
 
-  it("no guarda errores del origen", async () => {
-    const proxy = proxyWith();
+  it("no guarda errores del origen (ni tras agotar los reintentos)", async () => {
+    const proxy = proxyWith({ retryDelaysMs: [1] });
     await proxy.respond(get("/official-source/fail"));
     await proxy.respond(get("/official-source/fail"));
     expect(hits).toHaveLength(4);

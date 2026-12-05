@@ -25,15 +25,25 @@ Los sitios de ANFP (Campeonato Chileno), ANFA (Tercera División), Copa Argentin
 - **Sólo GET**: cualquier otro método (también HEAD) responde 405 con `Allow: GET`.
 - **Cabeceras**:
   - Al origen sólo llegan `User-Agent: Cancha (importador de fuentes oficiales)` y `Accept: */*`, más `RSC: 1` hacia la CBF si la web la envía. Nunca se reenvían `Cookie`, `Authorization`, `Origin`, `Referer`, `X-Forwarded-*` ni ninguna otra.
-  - Al cliente sólo vuelve `Content-Type`, más `Cache-Control: no-store`, `X-Content-Type-Options: nosniff` y `X-Cancha-Source-Cache: hit|miss`. Ninguna cookie del sitio oficial llega al navegador.
+  - Al cliente sólo vuelve `Content-Type`, más `Cache-Control: no-store`, `X-Content-Type-Options: nosniff` y `X-Cancha-Source-Cache: hit|miss|stale` (con `stale`, también `X-Cancha-Stale: 1`; ver "Copia vencida si el origen falla"). Ninguna cookie del sitio oficial llega al navegador.
 - **Redirecciones**: se siguen hasta 3, sólo dentro del mismo origen y con la misma validación de ruta. Una redirección a otro host (o a `http:`) responde 502 "La fuente oficial redirigió a un sitio no permitido.".
 - **Timeout**: cubre conexión, redirecciones y lectura del cuerpo. Si se supera, responde 504 "La fuente oficial no respondió a tiempo.".
 - **Tamaño máximo**: se mide sobre el cuerpo descomprimido y se corta en cuanto lo supera, o antes de leer si `Content-Length` ya lo excede. La respuesta es 502 "La respuesta de la fuente oficial supera el tamaño permitido.".
 - **Errores del origen**:
   - un status que no es 2xx responde 502 "La fuente oficial respondió con HTTP <n>.";
   - un error de red o TLS responde 502 "No se pudo conectar con la fuente oficial.".
-  - 403, 429 y 5xx del origen reciben un solo reintento tras 250 ms, dentro del timeout total de la consulta. No se reintentan errores de red, otros 4xx, fallos de validación/redirección ni el 429 del rate limit local.
   - Los errores van en texto plano en español. La web los trata como hoy: el importador lanza "… respondió con HTTP 502." y no hay importación parcial.
+- **Reintentos** (`OFFICIAL_SOURCE_RETRY_DELAYS_MS`, por defecto `250,1000,3000`):
+  - ANFP responde a veces 403 a Render en la primera consulta tras un rato sin tráfico, y un único reintento a los 250 ms no siempre bastaba.
+  - Ante 403, 429, 5xx o un error de red (también si la conexión se corta mientras llega el cuerpo) se reintenta tras 250 ms, 1 s y 3 s: hasta 4 intentos.
+  - Todo cabe en el timeout total (`OFFICIAL_SOURCE_TIMEOUT_MS`): si la espera siguiente ya no entra en el plazo, no se reintenta y se responde el último error. Un timeout corta los reintentos con 504.
+  - No se reintentan otros 4xx, las redirecciones a otro host o en bucle, el tamaño excedido, las rutas inválidas ni el 429 del rate limit local.
+- **Copia vencida si el origen falla** (stale-if-error, `OFFICIAL_SOURCE_STALE_IF_ERROR_SECONDS`, por defecto 86400):
+  - Una entrada vencida se conserva en la caché durante esa ventana, pero sólo se usa si la descarga falla después de agotar los reintentos.
+  - En ese caso responde 200 con la copia, `X-Cancha-Stale: 1` y `X-Cancha-Source-Cache: stale`. La copia no se renueva: la siguiente consulta vuelve a intentar con el origen.
+  - Sin copia, o con una vencida hace más que la ventana, el error llega al cliente como siempre. Con `OFFICIAL_SOURCE_CACHE_TTL_SECONDS=0` no hay caché y tampoco copia; con la ventana en 0 se desactiva.
+  - Un error nunca se guarda en la caché.
+  - Las entradas vencidas siguen contando para los límites de entradas y bytes, y la expulsión LRU las trata igual que a las vigentes.
 - **Caché en memoria** (LRU):
   - La clave es la URL final de destino, más `RSC` si se envió.
   - Tiene TTL y dos límites: entradas y bytes (sin el de bytes, 200 entradas de 5 MiB serían 1 GB).
@@ -57,6 +67,8 @@ Tamaños medidos en `docs/live-importers-results.json` (17/10/2026). Las muestra
 | `OFFICIAL_SOURCE_CACHE_MAX_BYTES` | 67108864 (64 MiB) | 1 MiB–1 GiB | Memoria acotada aunque todas las entradas sean grandes. |
 | `OFFICIAL_SOURCE_RATE_LIMIT` | 300 | 1–100000 | 5 importaciones completas de ANFA por minuto. |
 | `OFFICIAL_SOURCE_RATE_TTL_SECONDS` | 60 | 1–86400 | |
+| `OFFICIAL_SOURCE_RETRY_DELAYS_MS` | `250,1000,3000` | `none` o hasta 5 enteros de 0–30000 separados por comas | 4,25 s de espera en total: cabe en el timeout de 20 s y cubre el 403 intermitente de ANFP. |
+| `OFFICIAL_SOURCE_STALE_IF_ERROR_SECONDS` | 86400 (24 h) | 0–604800 (0 = desactivado) | Un resultado de ayer es mejor que una importación fallida; la cabecera permite distinguirlo. |
 
 ## Acceso sin sesión
 
@@ -97,9 +109,12 @@ La caché y el rate limit están en memoria y valen **por instancia**, igual que
   - redirección dentro del sitio, hacia otro host y en bucle;
   - `Content-Length` excesivo, stream excesivo sin `Content-Length` y respuesta justo en el límite;
   - timeout (504), origen caído y 500 (502);
+  - reintentos: 403/429/5xx/red con recuperación, esperas crecientes, último error al agotarlos, sin reintento para otros 4xx ni redirecciones a otro host, y sin pasar el plazo total;
+  - stale-if-error: copia vencida con `X-Cancha-Stale: 1` dentro de la ventana, error fuera de ella o con la ventana en 0, renovación si el origen responde y sin errores en caché;
   - caché: hit, TTL, TTL 0, expulsión por entradas y por bytes, coalescencia;
   - rate limit por cliente, con aciertos de caché y sin clave.
 - `apps/api/src/official-sources/official-sources.e2e.test.ts`: la app completa sin sesión. Comprueba que el token y la cookie no llegan al origen, `RSC`, caché, 405, 400, que `/official-sourcex` no coincide, 502 sin caché y la redirección a otro host.
+- `official-sources-stale.e2e.test.ts`: con TTL de 1 s, un 403 tras vencer la caché devuelve la copia con `X-Cancha-Stale: 1` después de los 4 intentos. `startGraphqlApp` fija `OFFICIAL_SOURCE_RETRY_DELAYS_MS=1,1,1` para que los e2e no esperen 4,25 s por cada error.
 - `official-sources-rate-limit.e2e.test.ts` y `official-sources-trust-proxy.e2e.test.ts`: los casos de `X-Forwarded-For` descritos arriba (una app por archivo, porque `ConfigModule` lee `process.env` al importar).
 
 ## Verificación manual

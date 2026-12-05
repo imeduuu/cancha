@@ -28,6 +28,8 @@ describe("validateEnvironment", () => {
       OFFICIAL_SOURCE_CACHE_MAX_BYTES: 64 * 1024 * 1024,
       OFFICIAL_SOURCE_RATE_LIMIT: 300,
       OFFICIAL_SOURCE_RATE_TTL_SECONDS: 60,
+      OFFICIAL_SOURCE_RETRY_DELAYS_MS: [250, 1_000, 3_000],
+      OFFICIAL_SOURCE_STALE_IF_ERROR_SECONDS: 86_400,
     });
   });
 
@@ -174,6 +176,8 @@ describe("validateEnvironment", () => {
         OFFICIAL_SOURCE_CACHE_MAX_BYTES: "16777216",
         OFFICIAL_SOURCE_RATE_LIMIT: "20",
         OFFICIAL_SOURCE_RATE_TTL_SECONDS: "30",
+        OFFICIAL_SOURCE_RETRY_DELAYS_MS: " 100, 500 ",
+        OFFICIAL_SOURCE_STALE_IF_ERROR_SECONDS: "0",
       });
       expect(env).toMatchObject({
         OFFICIAL_SOURCE_TIMEOUT_MS: 5000,
@@ -183,7 +187,18 @@ describe("validateEnvironment", () => {
         OFFICIAL_SOURCE_CACHE_MAX_BYTES: 16_777_216,
         OFFICIAL_SOURCE_RATE_LIMIT: 20,
         OFFICIAL_SOURCE_RATE_TTL_SECONDS: 30,
+        OFFICIAL_SOURCE_RETRY_DELAYS_MS: [100, 500],
+        OFFICIAL_SOURCE_STALE_IF_ERROR_SECONDS: 0,
       });
+    });
+
+    it("OFFICIAL_SOURCE_RETRY_DELAYS_MS=none desactiva los reintentos", () => {
+      expect(validateEnvironment({ MONGODB_URI: uri, OFFICIAL_SOURCE_RETRY_DELAYS_MS: "none" }).OFFICIAL_SOURCE_RETRY_DELAYS_MS).toEqual([]);
+    });
+
+    it.each(["250,abc", "-1", "250,,1000", "40000", "1,1,1,1,1,1", "1.5"])("rechaza OFFICIAL_SOURCE_RETRY_DELAYS_MS=%s", value => {
+      expect(() => validateEnvironment({ MONGODB_URI: uri, OFFICIAL_SOURCE_RETRY_DELAYS_MS: value }))
+        .toThrow(/OFFICIAL_SOURCE_RETRY_DELAYS_MS debe ser none o hasta 5 enteros/);
     });
 
     it.each([
@@ -194,6 +209,8 @@ describe("validateEnvironment", () => {
       ["OFFICIAL_SOURCE_CACHE_MAX_BYTES", "1000"],
       ["OFFICIAL_SOURCE_RATE_LIMIT", "0"],
       ["OFFICIAL_SOURCE_RATE_TTL_SECONDS", "abc"],
+      ["OFFICIAL_SOURCE_STALE_IF_ERROR_SECONDS", "-1"],
+      ["OFFICIAL_SOURCE_STALE_IF_ERROR_SECONDS", String(8 * 86_400)],
     ])("rechaza %s=%s", (name, value) => {
       expect(() => validateEnvironment({ MONGODB_URI: uri, [name]: value })).toThrow(new RegExp(`${name} debe ser un entero`));
     });

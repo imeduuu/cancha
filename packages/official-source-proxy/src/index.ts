@@ -31,6 +31,17 @@ export interface OfficialSourceLimits {
   /** Consultas por cliente en cada ventana; 0 = sin límite. */
   readonly rateLimit: number;
   readonly rateWindowMs: number;
+  /**
+   * Esperas antes de cada reintento ante 403, 429, 5xx o error de red del origen
+   * (una entrada por reintento; vacío = sin reintentos). Un reintento que no
+   * cabe en `timeoutMs` no se hace: se responde el último error.
+   */
+  readonly retryDelaysMs: readonly number[];
+  /**
+   * Cuánto después de vencer puede servirse una respuesta en caché si el origen
+   * falla (stale-if-error); 0 lo desactiva. Requiere caché (`cacheTtlMs` > 0).
+   */
+  readonly staleIfErrorMs: number;
 }
 
 /**
@@ -46,6 +57,8 @@ export const defaultOfficialSourceLimits: OfficialSourceLimits = {
   cacheMaxBytes: 64 * 1024 * 1024,
   rateLimit: 300,
   rateWindowMs: 60_000,
+  retryDelaysMs: [250, 1_000, 3_000],
+  staleIfErrorMs: 24 * 60 * 60_000,
 };
 
 export interface OfficialSourceProxyOptions extends Partial<OfficialSourceLimits> {
@@ -94,17 +107,34 @@ export const officialSourceMessages = {
 
 const maximumUrlLength = 2048;
 const maximumRedirects = 3;
-const maximumTransientOriginRetries = 1;
-const transientOriginRetryDelayMs = 250;
 const userAgent = "Cancha (importador de fuentes oficiales)";
 /** Sólo Copa do Brasil la necesita: con `RSC: 1` la CBF responde el payload de React Server Components. */
 const rscPrefix: OfficialSourcePrefix = "/brazil-cup-source";
 const redirectStatuses = new Set([301, 302, 303, 307, 308]);
 
 class ProxyFailure extends Error {
-  constructor(readonly status: number, message: string, readonly extraHeaders: Record<string, string> = {}) {
+  constructor(
+    readonly status: number,
+    message: string,
+    readonly extraHeaders: Record<string, string> = {},
+    /** Falla transitoria del origen (403, 429, 5xx o red): admite reintento. */
+    readonly retryable = false,
+  ) {
     super(message);
   }
+}
+
+function retryableStatus(status: number): boolean {
+  return status === 403 || status === 429 || (status >= 500 && status <= 599);
+}
+
+/** Espera `ms`; termina antes (sin error) si la señal se aborta. */
+function pause(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise(resolve => {
+    const timer = setTimeout(done, ms);
+    function done() { clearTimeout(timer); signal.removeEventListener("abort", done); resolve(); }
+    signal.addEventListener("abort", done, { once: true });
+  });
 }
 
 function prefixOf(path: string): OfficialSourcePrefix | undefined {
@@ -164,6 +194,9 @@ interface CacheEntry extends CachedBody {
   readonly expiresAt: number;
 }
 
+/** Para `X-Cancha-Source-Cache`: `stale` = vencida, servida porque el origen falló. */
+type CacheSource = "hit" | "miss" | "stale";
+
 async function readLimited(response: Response, maxBytes: number): Promise<Uint8Array> {
   const declared = Number(response.headers.get("content-length"));
   if (Number.isFinite(declared) && declared > maxBytes) {
@@ -199,6 +232,8 @@ export function createOfficialSourceProxy(options: OfficialSourceProxyOptions = 
     cacheMaxBytes: options.cacheMaxBytes ?? defaultOfficialSourceLimits.cacheMaxBytes,
     rateLimit: options.rateLimit ?? defaultOfficialSourceLimits.rateLimit,
     rateWindowMs: options.rateWindowMs ?? defaultOfficialSourceLimits.rateWindowMs,
+    retryDelaysMs: options.retryDelaysMs ?? defaultOfficialSourceLimits.retryDelaysMs,
+    staleIfErrorMs: options.staleIfErrorMs ?? defaultOfficialSourceLimits.staleIfErrorMs,
   };
   const targets = options.targets ?? officialSourceTargets;
   const origins = Object.fromEntries(officialSourcePrefixes.map(prefix => [prefix, new URL(targets[prefix]).origin])) as Record<OfficialSourcePrefix, string>;
@@ -219,10 +254,16 @@ export function createOfficialSourceProxy(options: OfficialSourceProxyOptions = 
     cacheBytes -= entry.body.byteLength;
   }
 
-  function cached(key: string): CachedBody | undefined {
+  /**
+   * Entrada vigente (`fresh`) o vencida hace menos de `staleIfErrorMs`. Una
+   * entrada vencida se conserva para stale-if-error y se descarta pasado ese plazo.
+   */
+  function cached(key: string, accept: "fresh" | "stale"): CachedBody | undefined {
     const entry = cache.get(key);
     if (!entry) return undefined;
-    if (entry.expiresAt <= now()) { dropEntry(key); return undefined; }
+    const current = now();
+    if (entry.expiresAt + Math.max(0, limits.staleIfErrorMs) <= current) { dropEntry(key); return undefined; }
+    if (accept === "fresh" && entry.expiresAt <= current) return undefined;
     cache.delete(key);
     cache.set(key, entry);
     return entry;
@@ -257,52 +298,65 @@ export function createOfficialSourceProxy(options: OfficialSourceProxyOptions = 
     return window.count > limits.rateLimit ? Math.max(1, Math.ceil((window.resetAt - current) / 1000)) : undefined;
   }
 
+  /** Una consulta al origen, siguiendo redirecciones dentro del mismo sitio. */
+  async function fetchOnce(url: URL, origin: string, headers: Record<string, string>, signal: AbortSignal): Promise<CachedBody> {
+    let current = url;
+    for (let redirects = 0; ; redirects += 1) {
+      let response: Response;
+      try {
+        response = await doFetch(current, { method: "GET", headers, redirect: "manual", signal });
+      } catch {
+        if (signal.aborted) throw new ProxyFailure(504, officialSourceMessages.timeout);
+        throw new ProxyFailure(502, officialSourceMessages.unreachable, {}, true);
+      }
+      if (redirectStatuses.has(response.status)) {
+        await response.body?.cancel().catch(() => {});
+        const location = response.headers.get("location");
+        if (!location) throw new ProxyFailure(502, officialSourceMessages.upstreamStatus(response.status));
+        let next: URL;
+        try { next = new URL(location, current); } catch { throw new ProxyFailure(502, officialSourceMessages.foreignRedirect); }
+        if (next.origin !== origin) throw new ProxyFailure(502, officialSourceMessages.foreignRedirect);
+        if (redirects + 1 > maximumRedirects) throw new ProxyFailure(502, officialSourceMessages.tooManyRedirects);
+        try { current = upstreamUrl(origin, next.pathname, next.search); }
+        catch { throw new ProxyFailure(502, officialSourceMessages.foreignRedirect); }
+        continue;
+      }
+      if (response.status < 200 || response.status > 299) {
+        await response.body?.cancel().catch(() => {});
+        throw new ProxyFailure(502, officialSourceMessages.upstreamStatus(response.status), {}, retryableStatus(response.status));
+      }
+      try {
+        const body = await readLimited(response, limits.maxResponseBytes);
+        return { contentType: response.headers.get("content-type") ?? "application/octet-stream", body };
+      } catch (error) {
+        if (error instanceof ProxyFailure) throw error;
+        if (signal.aborted) throw new ProxyFailure(504, officialSourceMessages.timeout);
+        // Conexión cortada mientras llegaba el cuerpo: también es un error de red.
+        throw new ProxyFailure(502, officialSourceMessages.unreachable, {}, true);
+      }
+    }
+  }
+
+  /**
+   * Descarga con reintentos ante fallas transitorias (`retryDelaysMs`). El plazo
+   * `timeoutMs` cubre todos los intentos y sus esperas: un reintento que ya no
+   * cabe no se hace y se responde el último error.
+   */
   async function download(url: URL, origin: string, headers: Record<string, string>): Promise<CachedBody> {
     const signal = AbortSignal.timeout(limits.timeoutMs);
-    try {
-      attempts: for (let attempt = 0; ; attempt += 1) {
-        let current = url;
-        for (let redirects = 0; ; redirects += 1) {
-          let response: Response;
-          try {
-            response = await doFetch(current, { method: "GET", headers, redirect: "manual", signal });
-          } catch {
-            if (signal.aborted) throw new ProxyFailure(504, officialSourceMessages.timeout);
-            throw new ProxyFailure(502, officialSourceMessages.unreachable);
-          }
-          if (redirectStatuses.has(response.status)) {
-            await response.body?.cancel().catch(() => {});
-            const location = response.headers.get("location");
-            if (!location) throw new ProxyFailure(502, officialSourceMessages.upstreamStatus(response.status));
-            let next: URL;
-            try { next = new URL(location, current); } catch { throw new ProxyFailure(502, officialSourceMessages.foreignRedirect); }
-            if (next.origin !== origin) throw new ProxyFailure(502, officialSourceMessages.foreignRedirect);
-            if (redirects + 1 > maximumRedirects) throw new ProxyFailure(502, officialSourceMessages.tooManyRedirects);
-            try { current = upstreamUrl(origin, next.pathname, next.search); }
-            catch { throw new ProxyFailure(502, officialSourceMessages.foreignRedirect); }
-            continue;
-          }
-          if (
-            attempt < maximumTransientOriginRetries
-            && (response.status === 403 || response.status === 429 || (response.status >= 500 && response.status <= 599))
-          ) {
-            await response.body?.cancel().catch(() => {});
-            await new Promise(resolve => setTimeout(resolve, transientOriginRetryDelayMs));
-            if (signal.aborted) throw new ProxyFailure(504, officialSourceMessages.timeout);
-            continue attempts;
-          }
-          if (response.status < 200 || response.status > 299) {
-            await response.body?.cancel().catch(() => {});
-            throw new ProxyFailure(502, officialSourceMessages.upstreamStatus(response.status));
-          }
-          const body = await readLimited(response, limits.maxResponseBytes);
-          return { contentType: response.headers.get("content-type") ?? "application/octet-stream", body };
-        }
+    const deadline = Date.now() + limits.timeoutMs;
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        return await fetchOnce(url, origin, headers, signal);
+      } catch (error) {
+        const failure = error instanceof ProxyFailure
+          ? error
+          : new ProxyFailure(signal.aborted ? 504 : 502, signal.aborted ? officialSourceMessages.timeout : officialSourceMessages.unreachable);
+        const delay = limits.retryDelaysMs[attempt];
+        if (!failure.retryable || delay === undefined || signal.aborted || Date.now() + delay >= deadline) throw failure;
+        await pause(delay, signal);
+        if (signal.aborted) throw failure;
       }
-    } catch (error) {
-      if (error instanceof ProxyFailure) throw error;
-      if (signal.aborted) throw new ProxyFailure(504, officialSourceMessages.timeout);
-      throw new ProxyFailure(502, officialSourceMessages.unreachable);
     }
   }
 
@@ -328,8 +382,8 @@ export function createOfficialSourceProxy(options: OfficialSourceProxyOptions = 
       if (rsc) headers.rsc = "1";
 
       const key = `GET ${url.href}${rsc ? " rsc" : ""}`;
-      let source: "hit" | "miss" = "hit";
-      let value = cached(key);
+      let source: CacheSource = "hit";
+      let value = cached(key, "fresh");
       if (!value) {
         source = "miss";
         let pending = inFlight.get(key);
@@ -339,7 +393,16 @@ export function createOfficialSourceProxy(options: OfficialSourceProxyOptions = 
           // Un error no queda en caché ni bloquea la siguiente consulta.
           void pending.finally(() => inFlight.delete(key)).catch(() => {});
         }
-        value = await pending;
+        try {
+          value = await pending;
+        } catch (error) {
+          // stale-if-error: el origen falló tras los reintentos; si hay una copia
+          // vencida hace poco, se sirve marcada. El error nunca se guarda.
+          const stale = cached(key, "stale");
+          if (!stale) throw error;
+          source = "stale";
+          value = stale;
+        }
       }
       return {
         status: 200,
@@ -348,6 +411,7 @@ export function createOfficialSourceProxy(options: OfficialSourceProxyOptions = 
           "cache-control": "no-store",
           "x-content-type-options": "nosniff",
           "x-cancha-source-cache": source,
+          ...(source === "stale" ? { "x-cancha-stale": "1" } : {}),
         },
         body: value.body,
       };
