@@ -2,6 +2,12 @@
 
 ## [Sin publicar]
 
+### Revisión de producción del 4 de diciembre: playoffs de ascenso de Primera Nacional y Série B
+
+- La Série B y la Primera Nacional vuelven a importarse con sus fases de ascenso publicadas por ESPN: playoffs de la Série B, final por el primer ascenso y Reducido (primera fase, cuartos, semifinales y, cuando se publique, la final). Cada partido publicado se comprueba contra los cruces que fija el reglamento 2026 a partir de la tabla; si no coincide, no se importa nada y el mensaje explica qué falta.
+- Dos partidos que ESPN muestra sin terminar se completan con las resoluciones del Tribunal de Disciplina de la AFA (boletines 6930 y 6977), como correcciones documentadas de la fuente: Güemes 1–3 Tristán Suárez y Deportivo Madryn 3–1 Deportivo Maipú.
+- Los errores de importación ya no muestran identificadores técnicos en inglés: el mensaje es legible y el detalle queda en «Más información».
+
 ### Revisión de producción del 3 de diciembre
 
 - Primera B 2026: los partidos y resultados importados ya no se reescriben. Antes, simular la definición del título con victoria de San Luis reemplazaba la semifinal oficial «Recoleta 2–3 San Luis» por un partido inventado. Ahora la semifinal publicada indica quién ganó la definición (Cobreloa), la simulación respeta ese resultado y lo avisa, y un resultado manual que la contradiga se rechaza.

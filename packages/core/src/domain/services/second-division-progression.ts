@@ -3,7 +3,11 @@ import type { Fixture, Matchday, Tournament } from "../entities/tournament";
 import { calculateStandings, getUnresolvedStandingsTieGroups, getBrazilianOfficialDrawContexts, type TeamStanding } from "./standings";
 import { reconcileFixtureParticipants } from "./knockout-fixture-reconciliation";
 import { isValidKnockoutResult, isValidFixtureResult } from "./match-result-validation";
-import { secondDivisionKind, REGULAR_PHASE } from "./second-division-rules";
+import {
+  secondDivisionKind, REGULAR_PHASE, FIRST_PROMOTION_FINAL_PHASE, REDUCIDO_FIRST_ROUND_PHASE,
+  REDUCIDO_QUARTERFINALS_PHASE, REDUCIDO_SEMIFINALS_PHASE, REDUCIDO_FINAL_PHASE, SERIE_B_PROMOTION_PLAYOFF_PHASE, twoLegPhaseName,
+  RELEGATION_PLAYOFF_PHASE_PREFIX, secondDivisionKnockoutResolution,
+} from "./second-division-rules";
 
 import type { OfficialResolutionContext } from "../entities/official-resolution";
 import { makeResolutionContext, verifiedDrawOrder, multipleRelegationContext } from "./official-resolution-core";
@@ -62,12 +66,12 @@ export function hasCompleteDivisionLeague(tournament: Tournament): boolean {
 }
 
 type Pair = readonly [string, string]; // better seed first
-const FIRST_FINAL = "Final por el primer ascenso";
-const REDUCIDO_FIRST = "Reducido · Primera fase";
-const QUARTERS = "Reducido · Cuartos de final";
-const SEMIS = "Reducido · Semifinales";
-const FINAL = "Reducido · Final";
-const BRAZIL_PLAYOFF = "Playoffs de ascenso";
+const FIRST_FINAL = FIRST_PROMOTION_FINAL_PHASE;
+const REDUCIDO_FIRST = REDUCIDO_FIRST_ROUND_PHASE;
+const QUARTERS = REDUCIDO_QUARTERFINALS_PHASE;
+const SEMIS = REDUCIDO_SEMIFINALS_PHASE;
+const FINAL = REDUCIDO_FINAL_PHASE;
+const BRAZIL_PLAYOFF = SERIE_B_PROMOTION_PLAYOFF_PHASE;
 
 function completedWinner(tournament: Tournament, days: readonly Matchday[], pair: Pair,
   advantage: boolean): string | undefined {
@@ -107,7 +111,7 @@ function computeSecondDivision(tournament: Tournament, contexts: OfficialResolut
   const add = (name: string, pairs: readonly Pair[], legs: 1 | 2, resolution?: Fixture["knockoutResolution"]): Matchday[] => {
     const days: Matchday[] = [];
     for (let leg = 1; leg <= legs; leg++) {
-      const phaseName = legs === 1 ? name : `${name} · ${leg === 1 ? "Ida" : "Vuelta"}`;
+      const phaseName = legs === 1 ? name : twoLegPhaseName(name, leg as 1 | 2);
       const phaseNumber = ++phase;
       const fixtures = pairs.map(([better, worse], index): Fixture => {
         const home = legs === 1 || leg === 2 ? better : worse;
@@ -157,7 +161,7 @@ function computeSecondDivision(tournament: Tournament, contexts: OfficialResolut
     const [a, b] = tables;
     const seeded = ready && !blocks(0, 8) && !blocks(1, 8);
     const finalPairs: Pair[] = seeded ? [[a[0].teamId, b[0].teamId]] : [];
-    const firstFinal = add(FIRST_FINAL, finalPairs, 1, "extra-time-then-penalties");
+    const firstFinal = add(FIRST_FINAL, finalPairs, 1, secondDivisionKnockoutResolution(FIRST_FINAL));
     const positions = new Map(tables.flatMap(table => table.map((row, index) => [row.teamId, index + 1] as const)));
     const all = tables.flat();
     const sortSeeds = (ids: readonly string[], priority?: string, key = QUARTERS): string[] | undefined => {
@@ -199,7 +203,7 @@ function computeSecondDivision(tournament: Tournament, contexts: OfficialResolut
     for (const [name, count] of [[QUARTERS, 8], [SEMIS, 4], [FINAL, 2]] as const) {
       const pairs: Pair[] = survivors?.length === count
         ? Array.from({ length: count / 2 }, (_, i) => [survivors![i], survivors![count - i - 1]] as const) : [];
-      const days = add(name, pairs, 2, name === FINAL ? "aggregate-then-penalties" : undefined);
+      const days = add(name, pairs, 2, secondDivisionKnockoutResolution(twoLegPhaseName(name, 2)));
       const winners = pairs.map(pair => completedWinner(tournament, days, pair, name !== FINAL));
       survivors = winners.length === count / 2 && winners.every(Boolean)
         ? sortSeeds(winners as string[], loser, name === QUARTERS ? SEMIS : name === SEMIS ? FINAL : "Reducido · Concluido") : undefined;
@@ -212,8 +216,9 @@ function computeSecondDivision(tournament: Tournament, contexts: OfficialResolut
         ? table.filter(row => row.points === table[16].points) : [];
       const context = ready ? multipleRelegationContext(zones[index], table) : undefined;
       if (context) contexts.push(context);
-      add(`Desempate descenso · Zona ${index === 0 ? "A" : "B"}`,
-        tied.length === 2 ? [[tied[0].teamId, tied[1].teamId]] : [], 1, "extra-time-then-penalties");
+      const relegationPlayoff = `${RELEGATION_PLAYOFF_PHASE_PREFIX} · Zona ${index === 0 ? "A" : "B"}`;
+      add(relegationPlayoff, tied.length === 2 ? [[tied[0].teamId, tied[1].teamId]] : [], 1,
+        secondDivisionKnockoutResolution(relegationPlayoff));
     }
   }
   const updated = { ...tournament, format: "staged" as const, legs: phase, matchdays: next };
@@ -301,4 +306,52 @@ export function getDivisionOutcome(input: Tournament): DivisionOutcome {
     });
   }
   return { promoted, relegated, pending: [...new Set(pending)], complete: pending.length === 0 };
+}
+
+export interface UnplacedPublishedFixture {
+  readonly phaseName: string;
+  readonly fixture: Fixture;
+}
+
+/**
+ * Published promotion fixtures that the 2026 regulation does not place where the source did.
+ * The progression only keeps an imported fixture whose phase, clubs and home side match the
+ * bracket it computes from the table; any other one would otherwise disappear silently.
+ */
+export function findUnplacedPublishedPlayoffFixtures(published: Tournament, progressed: Tournament): UnplacedPublishedFixture[] {
+  if (!secondDivisionKind(published)) return [];
+  const placed = new Set(progressed.matchdays.flatMap(day => day.fixtures.map(fixture =>
+    `${day.phaseName}|${fixture.id}|${fixture.homeTeamId}|${fixture.awayTeamId}`)));
+  return published.matchdays.flatMap(day => day.phaseName === REGULAR_PHASE ? [] : day.fixtures
+    .filter(fixture => fixture.calendarProvenance === "official-import"
+      && !placed.has(`${day.phaseName}|${fixture.id}|${fixture.homeTeamId}|${fixture.awayTeamId}`))
+    .map(fixture => ({ phaseName: day.phaseName ?? "", fixture })));
+}
+
+/**
+ * What keeps the regular phase from being complete, in readable terms: published matches without a
+ * valid result and, when a match is missing altogether, the home–away pairing that the double
+ * round robin of its zone still lacks. Interzonal matches cannot be inferred, so their clubs are listed.
+ */
+export function describeIncompleteDivisionRegularPhase(tournament: Tournament): { missingResults: string[]; missingMatches: string[]; teamsMissingMatches: string[] } {
+  const kind = secondDivisionKind(tournament);
+  const names = new Map(tournament.teams.map(team => [team.id, team.name]));
+  const label = (homeId: string, awayId: string) => `${names.get(homeId) ?? homeId} – ${names.get(awayId) ?? awayId}`;
+  const regular = regularDivisionTournament(tournament);
+  const missingResults: string[] = [];
+  const directed = new Set<string>();
+  const played = new Map<string, number>();
+  for (const day of regular.matchdays) for (const fixture of day.fixtures) {
+    directed.add(`${fixture.homeTeamId}|${fixture.awayTeamId}`);
+    for (const id of [fixture.homeTeamId, fixture.awayTeamId]) played.set(id, (played.get(id) ?? 0) + 1);
+    if (!isValidFixtureResult(tournament, day, fixture)) missingResults.push(label(fixture.homeTeamId, fixture.awayTeamId));
+  }
+  const missingMatches: string[] = [];
+  for (const home of tournament.teams) for (const away of tournament.teams) {
+    if (home.id === away.id || (kind === "argentina" && home.groupName !== away.groupName)) continue;
+    if (!directed.has(`${home.id}|${away.id}`)) missingMatches.push(label(home.id, away.id));
+  }
+  const expected = kind === "argentina" ? 36 : 38;
+  const teamsMissingMatches = tournament.teams.filter(team => (played.get(team.id) ?? 0) < expected).map(team => team.name);
+  return { missingResults, missingMatches, teamsMissingMatches };
 }

@@ -25,7 +25,7 @@ export interface OfficialMatch {
   readonly penalties?: { readonly homeGoals: number; readonly awayGoals: number };
   readonly operationalStatus?: OperationalMatchStatus;
   readonly schedule?: MatchSchedule;
-  /** Only for matches core adds from a documented official publication (see official-source-supplements). */
+  /** Only for matches core adds or completes from a documented official publication (see official-source-supplements). */
   readonly sourceSupplement?: FixtureSourceSupplement;
 }
 

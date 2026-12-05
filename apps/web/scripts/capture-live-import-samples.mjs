@@ -1,10 +1,10 @@
 import {JSDOM} from "jsdom";
 import {writeFile} from "node:fs/promises";
-// Uso: node scripts/capture-live-import-samples.mjs [anfa] [cbf] [espn] [primera-b] [primera-b-decider]
+// Uso: node scripts/capture-live-import-samples.mjs [anfa] [cbf] [espn] [espn-divisions] [primera-b] [primera-b-decider]
 // Sin argumentos captura todas las muestras; con argumentos, sólo las fuentes indicadas.
 const base="src/test-utils/fixtures/live/";
 const only=new Set(process.argv.slice(2));
-const known=new Set(["anfa","cbf","espn","primera-b","primera-b-decider"]);
+const known=new Set(["anfa","cbf","espn","espn-divisions","primera-b","primera-b-decider"]);
 for(const name of only)if(!known.has(name))throw new Error(`Fuente desconocida: ${name}`);
 const want=name=>only.size===0||only.has(name);
 function arrayAfter(body,index){const marker=body.lastIndexOf('"data":',index);const start=body.indexOf("[",marker);let depth=0,string=false,escaped=false;
@@ -67,6 +67,28 @@ const selected=[scoreboard.events.find(e=>e.season?.slug==="group-stage"),scoreb
 const events=selected.map(e=>({id:e.id,date:e.date,season:e.season,competitions:e.competitions.slice(0,1).map(c=>({status:c.status,...(c.leg?{leg:c.leg}:{}),...(c.group?{group:c.group}:{}),competitors:c.competitors.map(t=>({homeAway:t.homeAway,team:{id:t.team.id,displayName:t.team.displayName},...(t.score!==undefined?{score:t.score}:{}),...(t.shootoutScore!==undefined?{shootoutScore:t.shootoutScore}:{})}))}))}));
 await writeFile(base+"espn-continental-schedule.json",JSON.stringify({sourceUrl:espnUrl,capturedAt:new Date().toISOString(),events},null,2)+"\n");
 console.log(JSON.stringify({continentalEvents:events.length}));
+}
+
+if(want("espn-divisions")){
+// Temporada completa de Primera Nacional y Série B: los cruces de ascenso sólo se comprueban contra la tabla entera.
+const api="https://site.api.espn.com/apis/site/v2/sports/soccer/";
+const getJson=async url=>{const r=await fetch(url,{signal:AbortSignal.timeout(25000)});if(!r.ok)throw new Error(`ESPN HTTP ${r.status} ${url}`);return r.json();};
+const goal=d=>({scoringPlay:d.scoringPlay,scoreValue:d.scoreValue,...(d.shootout?{shootout:true}:{}),team:{id:d.team?.id},clock:{displayValue:d.clock?.displayValue}});
+const slim=e=>{const c=e.competitions[0];const extended=/FINAL_AET|FINAL_PEN/i.test(c.status?.type?.name??"");
+ return {id:e.id,date:e.date,season:{year:e.season?.year,slug:e.season?.slug},competitions:[{status:{type:{name:c.status?.type?.name,state:c.status?.type?.state,completed:c.status?.type?.completed}},
+ ...(c.leg?{leg:{value:c.leg.value}}:{}),...(extended&&Array.isArray(c.details)?{details:c.details.filter(d=>d.scoringPlay).map(goal)}:{}),
+ competitors:c.competitors.map(t=>({homeAway:t.homeAway,team:{id:t.team.id,displayName:t.team.displayName},...(t.score!==undefined?{score:t.score}:{})}))}]};};
+for(const [slug,file,phases] of [["arg.2","espn-primera-nacional-2026.json",["championship-final","torneo-reducido---first-round","torneo-reducido---quarterfinals","torneo-reducido---semifinals"]],
+ ["bra.2","espn-serie-b-2026.json",["promotion-playoffs"]]]){
+ const sourceUrl=`${api}${slug}/scoreboard?dates=2026&limit=1000`;const scoreboard=await getJson(sourceUrl);
+ const published=new Set(scoreboard.events.map(e=>e.season?.slug));
+ for(const phase of phases)if(!published.has(phase))throw new Error(`ESPN ya no publica la fase ${phase} en ${slug}.`);
+ const sample={sourceUrl,capturedAt:new Date().toISOString(),events:scoreboard.events.map(slim)};
+ if(slug==="arg.2"){const standingsUrl=`https://site.api.espn.com/apis/v2/sports/soccer/${slug}/standings?season=2026`;const table=await getJson(standingsUrl);
+  sample.standingsUrl=standingsUrl;sample.standings={children:table.children.map(g=>({name:g.name,standings:{season:g.standings.season,entries:g.standings.entries.map(x=>({team:{displayName:x.team.displayName}}))}}))};}
+ await writeFile(base+file,JSON.stringify(sample)+"\n");
+ console.log(JSON.stringify({file,events:sample.events.length,phases:[...published]}));
+}
 }
 
 if(want("primera-b")){

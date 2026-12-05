@@ -1,13 +1,41 @@
-import type { Tournament } from "../entities/tournament";
+import type { KnockoutResolution, Tournament } from "../entities/tournament";
 
 export const NACIONAL_ID = "arg-primera-nacional-2026";
 export const SERIE_B_ID = "brasileirao-serie-b-2026";
 export const REGULAR_PHASE = "Fase regular";
+/** Promotion phases of the 2026 regulations, as named by the progression and by importers. */
+export const FIRST_PROMOTION_FINAL_PHASE = "Final por el primer ascenso";
+export const REDUCIDO_FIRST_ROUND_PHASE = "Reducido · Primera fase";
+export const REDUCIDO_QUARTERFINALS_PHASE = "Reducido · Cuartos de final";
+export const REDUCIDO_SEMIFINALS_PHASE = "Reducido · Semifinales";
+export const REDUCIDO_FINAL_PHASE = "Reducido · Final";
+export const SERIE_B_PROMOTION_PLAYOFF_PHASE = "Playoffs de ascenso";
+export const FIRST_LEG_SUFFIX = "Ida";
+export const SECOND_LEG_SUFFIX = "Vuelta";
+
+export const RELEGATION_PLAYOFF_PHASE_PREFIX = "Desempate descenso";
+
+/**
+ * How the 2026 regulations decide a tie in the deciding match of a promotion phase: the first
+ * promotion final and the relegation playoffs (art. 111) with extra time and penalties, the Reducido
+ * final on aggregate and then penalties. Every other phase goes to the better placed club.
+ */
+export function secondDivisionKnockoutResolution(phaseName: string | undefined): KnockoutResolution | undefined {
+  if (phaseName === FIRST_PROMOTION_FINAL_PHASE || phaseName?.startsWith(`${RELEGATION_PLAYOFF_PHASE_PREFIX} · `)) {
+    return "extra-time-then-penalties";
+  }
+  return phaseName === twoLegPhaseName(REDUCIDO_FINAL_PHASE, 2) ? "aggregate-then-penalties" : undefined;
+}
+
+/** Name of one leg of a two-legged phase, e.g. "Reducido · Final · Vuelta". */
+export function twoLegPhaseName(phaseName: string, leg: 1 | 2): string {
+  return `${phaseName} · ${leg === 1 ? FIRST_LEG_SUFFIX : SECOND_LEG_SUFFIX}`;
+}
 export const NACIONAL_RULES_URL = "https://assets1.afa.com.ar/2025/LEA-2026/ENERO/Boletin-Especial-6823---Reglamento-del-Campeonato-de-Primera-Nacional-2026.pdf";
 export const SERIE_B_RULES_URL = "https://stcbfsiteprdimgbrs.blob.core.windows.net/img-site/cdn/REC_Brasileiro_Serie_B_2026_85d55b9f72.pdf";
 export const LPF_RULES_URL = "https://www.ligaprofesional.ar/wp-content/uploads/2026/01/Reglamento-Torneos-LPF-Primera-2026-1.pdf";
 
-export function secondDivisionKind(tournament: Tournament): "argentina" | "brasil" | undefined {
+export function secondDivisionKind(tournament: Pick<Tournament, "id" | "competitionId" | "season">): "argentina" | "brasil" | undefined {
   if (tournament.season !== 2026) return undefined;
   const identity = tournament.competitionId ?? tournament.id.replace(/-2026$/, "");
   if (identity === NACIONAL_ID.replace(/-2026$/, "")) return "argentina";

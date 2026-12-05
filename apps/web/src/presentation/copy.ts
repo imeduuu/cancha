@@ -144,6 +144,7 @@ export const createWizardCopy = {
   create: "Crear campeonato",
   createError: "No se pudo crear el campeonato.",
   incidentsHint: "Si una liga real trae datos con problemas, puedes revisarlos en Herramientas → Diagnóstico de datos.",
+  importErrorDetails: "Más información",
 } as const;
 
 /** Avisos breves, estados vacíos y confirmaciones que se repiten entre vistas. */

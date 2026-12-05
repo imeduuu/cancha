@@ -34,8 +34,8 @@ Comprobación completa del 20 de noviembre de 2026 con `--via=direct` y `--via=p
 - Los dos modos dan el mismo resultado: **11 importaciones comprobadas y 6 fallos** de 17 rutas. Hubo 25 solicitudes: 23 con HTTP 200 y 2 hacia ANFA, que respondieron 404 directo o 502 a través del proxy.
 - **ANFA Tercera A, Tercera B Norte y Tercera B Sur: el sitio está en mantenimiento.** `anfaterceradivision.cl/` responde 200 con una página "Sitio en mantenimiento" (sólo dirección y correos, sin enlaces) y todos los `assets/php/*.php` (`calendario.php`, `calendario_ta.php?j=…`, `perfil_campeonato_*.php`) responden 404 con cualquier User-Agent. No hay URLs nuevas ni otro formato publicado. El importador conserva el formato anterior y sus validaciones: si el sitio vuelve igual, importa sin cambios. Mientras tanto, ante un 404 explica que ANFA no publica el calendario, y la interfaz muestra «Fuente en mantenimiento» en las dos tarjetas de Tercera, con el botón «Intentar importar» activo.
 - Rechazos de validación, sin relación con el acceso. No se debilitó ninguna validación:
-  - Primera Nacional (ESPN): `La fase torneo-reducido---first-round de ESPN requiere verificar su correspondencia reglamentaria.`
-  - Série B (ESPN): `ESPN publicó más de dos partidos entre Criciúma y Fortaleza.`
+  - Primera Nacional (ESPN): `La fase torneo-reducido---first-round de ESPN requiere verificar su correspondencia reglamentaria.` (resuelto el 4 de diciembre, ver más abajo).
+  - Série B (ESPN): `ESPN publicó más de dos partidos entre Criciúma y Fortaleza.` (resuelto el 4 de diciembre, ver más abajo).
   - Primera B (ANFP): `La fuente oficial publicó partidos sin una fecha identificable.`
   Quedan pendientes de revisión aparte.
 
@@ -79,6 +79,32 @@ Cobreloa y San Luis terminaron con 57 puntos, pero la página **no publica la de
 En producción, simular la definición con victoria de San Luis reemplazaba la semifinal publicada «Deportes Recoleta 2–3 San Luis» por un partido inventado con Cobreloa. Ahora los partidos importados de la Liguilla nunca se reescriben, y la semifinal publicada indica quién perdió la definición (San Luis), así que Cobreloa la ganó.
 
 El resultado real se agrega al importar como corrección documentada de la fuente (`packages/core/src/application/services/official-source-supplements.ts`): Cobreloa 0–0 San Luis, 5–4 en penales, 21-11-2026, Estadio Santa Laura Universidad SEK. Referencia: «Campeonato Chileno: Cobreloa es el campeón de la Liga de Ascenso Caixun 2026 (21-11-2026)», <https://www.campeonatochileno.cl/?p=63194>. La URL se comprobó con `node --use-system-ca scripts/capture-live-import-samples.mjs primera-b-decider` (HTTP 200, redirige a la nota); la muestra `primera-b-title-decider-2026.json` guarda el título, la fecha de publicación y los datos del partido leídos de la nota (`match`: fecha, estadio, clubes, marcador, penales y si hubo prórroga), no su texto; si la nota no permite leer alguno, la captura falla. El complemento deja de aplicarse si la página publica su propia «Definición del título».
+
+
+## Revisión del 4 de diciembre de 2026: playoffs de ascenso de Primera Nacional y Série B
+
+En producción, las dos importaciones fallaban con «La fase X de ESPN requiere verificar su correspondencia reglamentaria», con el identificador en inglés a la vista. ESPN ya publicaba fases que el adaptador no reconocía. Muestras nuevas capturadas con `node scripts/capture-live-import-samples.mjs espn-divisions` (`apps/web/src/test-utils/fixtures/live/espn-primera-nacional-2026.json` y `espn-serie-b-2026.json`: temporada completa reducida a fecha, fase, ida/vuelta, estado, clubes y marcador).
+
+Correspondencia de fases de ESPN con el reglamento 2026 (`espn-south-american-league-source.ts`; los nombres salen de `second-division-rules.ts`):
+
+| Liga | Fase en ESPN | Fase del reglamento |
+| --- | --- | --- |
+| Série B | `promotion-playoffs` (con `leg` 1/2) | Playoffs de ascenso · Ida / Vuelta |
+| Primera Nacional | `championship-final` | Final por el primer ascenso |
+| Primera Nacional | `torneo-reducido---first-round` | Reducido · Primera fase |
+| Primera Nacional | `torneo-reducido---quarterfinals` / `---semifinals` (con `leg`) | Reducido · Cuartos de final / Semifinales · Ida / Vuelta |
+| Primera Nacional | `torneo-reducido---final` (con `leg`) | Reducido · Final · Ida / Vuelta. ESPN aún no la publica: se mapeó con el mismo patrón y una prueba sintética. |
+
+Cualquier otra fase se rechaza con un mensaje legible («ESPN publicó una fase de … que la app todavía no reconoce») y el identificador va en «Más información». El desempate por el descenso (art. 111) no tiene fase conocida en ESPN.
+
+**Verificación.** La importación ya no confía en la fase publicada: `findUnplacedPublishedPlayoffFixtures` (core) exige que cada partido publicado de playoffs quede donde el reglamento lo ubica a partir de la tabla (fase, clubes y localía). Si no, rechaza toda la importación y dice si los cruces no coinciden o si la fase regular está incompleta, nombrando el partido que falta. Antes, esos partidos se habrían descartado sin aviso. Las notas de ESPN que hablan de «gol de visitante» se ignoran: la ventaja deportiva del reglamento da los mismos ganadores. La definición por prórroga o penales de cada fase también sale del reglamento (`secondDivisionKnockoutResolution`), no del estado que informa ESPN.
+
+- **Série B:** 3.º Vila Nova–6.º Atlético Goianiense y 4.º Fortaleza–5.º Criciúma, con el mejor ubicado de local en la vuelta. Coinciden; ascienden Novorizontino, Juventude, Vila Nova y Fortaleza.
+- **Primera Nacional:** la final por el primer ascenso (Godoy Cruz–Tristán Suárez), los siete cruces de la primera fase, los cuartos y las semifinales coinciden, pero sólo con dos resoluciones oficiales que ESPN no refleja:
+  - Güemes 1–3 Tristán Suárez (fase regular, 3-8-2026), publicado `STATUS_ABANDONED`: el adaptador lo descarta y sin él Tristán Suárez no es 1.º de la Zona B. **AFA, Tribunal de Disciplina, Boletín 6930** (sesión del 06-08-2026), expediente 99557: «Se da por finalizado este encuentro con el resultado existente». <https://assets1.afa.com.ar/2026/Lau/Boletin--6930-06.08.26.pdf>
+  - Deportivo Madryn 3–1 Deportivo Maipú (Reducido, primera fase, 14-11-2026), publicado `STATUS_SUSPENDED`. **AFA, Tribunal de Disciplina, Boletín 6977** (sesión del 19-11-2026), expediente 100280: «Se da por finalizado este encuentro con el resultado existente». <https://assets1.afa.com.ar/2025/LEA-2026/NOVIEMBRE/Boletin-6977-sesion-19.11.2026.docx.pdf>
+
+  Los boletines dicen «resultado existente» sin el marcador; el marcador (1–3 y 3–1) es el que ESPN publica al suspenderse, y la tabla de ESPN cuenta el 1–3. Ambas resoluciones se registran como complementos documentados de tipo `official-result` en `official-source-supplements.ts`: completan el partido publicado (o lo agregan si la fuente lo descarta) con su id de ESPN, y dejan de aplicarse cuando ESPN publique un resultado final. Los boletines se localizaron en el listado oficial (`afa.com.ar/es/boletins/tribunal-de-disciplina?s=10`); la medida previa del expediente 99557 está en el Boletín 6926 Bis II (04-08-2026).
 
 ## Resultado por competición
 

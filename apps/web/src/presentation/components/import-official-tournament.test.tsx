@@ -4,6 +4,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ImportOfficialTournament } from "./import-official-tournament";
 import { anfaCalendarUnavailableMessage } from "../../infrastructure/external-services/anfa-third-division-source";
+import serieBSample from "../../test-utils/fixtures/live/espn-serie-b-2026.json";
 
 afterEach(() => {
   cleanup();
@@ -44,6 +45,25 @@ describe("ImportOfficialTournament · fuente no disponible", () => {
 
     expect(await within(leagueCard("Tercera A Nacional 2026")).findByRole("alert"))
       .toHaveTextContent(anfaCalendarUnavailableMessage("Tercera A Nacional"));
+    expect(repository.saveWithActivity).not.toHaveBeenCalled();
+  });
+
+  it("explica una fase desconocida de ESPN con palabras simples y deja su identificador en «Más información»", async () => {
+    const sample = JSON.parse(JSON.stringify(serieBSample)) as { events: { season: { slug: string } }[] };
+    sample.events.at(-1)!.season.slug = "relegation-playoff";
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ events: sample.events }), { status: 200 })));
+    const user = userEvent.setup();
+    render(<ImportOfficialTournament repository={repository} onImported={vi.fn()} country="brasil" />);
+
+    const card = within(leagueCard("Brasileirão Série B 2026"));
+    await user.click(card.getByRole("button", { name: "Importar / actualizar" }));
+
+    const alert = await card.findByRole("alert");
+    expect(alert).toHaveTextContent("ESPN publicó una fase de Campeonato Brasileiro Série B que la app todavía no reconoce.");
+    expect(alert).not.toHaveTextContent("relegation-playoff");
+    const details = card.getByText("Más información").closest("details")!;
+    expect(details).not.toHaveAttribute("open");
+    expect(within(details).getByText("Fase en ESPN: relegation-playoff")).toBeInTheDocument();
     expect(repository.saveWithActivity).not.toHaveBeenCalled();
   });
 });
