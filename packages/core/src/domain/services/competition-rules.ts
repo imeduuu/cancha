@@ -5,7 +5,7 @@ import type {
 } from "../entities/tournament";
 import type { TieBreaker } from "../value-objects/tie-breaker";
 
-import { NACIONAL_RULES_URL, SERIE_B_RULES_URL } from "./second-division-rules";
+import { NACIONAL_RULES_URL, SERIE_A_RULES_URL, SERIE_A_TIE_BREAKERS, SERIE_B_RULES_URL } from "./second-division-rules";
 
 interface RulePreset {
   readonly season: number;
@@ -138,15 +138,17 @@ const season2026Presets: Readonly<Record<string, RulePreset>> = {
   },
   "brasileirao-serie-a-2026": {
     season: 2026,
-    standings: "pending",
+    standings: "verified",
     placements: "provisional",
-    sourceUrls: ["https://www.espn.com/soccer/fixtures/_/league/bra.1"],
-    standingsNote: genericStandingsNote,
+    sourceUrls: [SERIE_A_RULES_URL],
+    tieBreakers: SERIE_A_TIE_BREAKERS,
+    standingsNote: "CBF REC Série A 2026 art. 15: victorias, DG, GF, enfrentamiento directo (puntos y luego DG de ida y vuelta; solo con dos clubes empatados), menos rojas, menos amarillas y sorteo. Sin cobertura completa de tarjetas o con sorteo, el orden queda pendiente.",
     placementsNote:
-      "Plazas por posición tomadas de la configuración de importación; los corrimientos por campeones de copa no están calculados ni verificados aquí.",
+      "20 clubes, 38 fechas (arts. 3 y 14). Los 4 últimos descienden a la Série B 2027 (art. 8). Los cupos internacionales (arts. 6 y 7) pueden correrse por campeones de copa; esos corrimientos no se calculan aquí.",
     conditionalPlacements: [{
       status: "pending",
       description: "Los cupos internacionales pueden correrse cuando un campeón de copa ya clasificó por liga.",
+      sourceUrl: SERIE_A_RULES_URL,
     }],
     pointsSystem: commonPointsSystem,
   },

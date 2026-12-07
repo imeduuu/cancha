@@ -33,6 +33,8 @@ export function twoLegPhaseName(phaseName: string, leg: 1 | 2): string {
 }
 export const NACIONAL_RULES_URL = "https://assets1.afa.com.ar/2025/LEA-2026/ENERO/Boletin-Especial-6823---Reglamento-del-Campeonato-de-Primera-Nacional-2026.pdf";
 export const SERIE_B_RULES_URL = "https://stcbfsiteprdimgbrs.blob.core.windows.net/img-site/cdn/REC_Brasileiro_Serie_B_2026_85d55b9f72.pdf";
+/** CBF, «REC - Brasileiro Série A 2026», versión final del 15-12-2025 (arts. 3, 8, 14 y 15). */
+export const SERIE_A_RULES_URL = "https://stcbfsiteprdimgbrs.blob.core.windows.net/img-site/cdn/REC_Brasileiro_SA_rie_A_2026_v15_12_2025_final_02692c1077.pdf";
 export const LPF_RULES_URL = "https://www.ligaprofesional.ar/wp-content/uploads/2026/01/Reglamento-Torneos-LPF-Primera-2026-1.pdf";
 
 export function secondDivisionKind(tournament: Pick<Tournament, "id" | "competitionId" | "season">): "argentina" | "brasil" | undefined {
@@ -41,6 +43,25 @@ export function secondDivisionKind(tournament: Pick<Tournament, "id" | "competit
   if (identity === NACIONAL_ID.replace(/-2026$/, "")) return "argentina";
   if (identity === SERIE_B_ID.replace(/-2026$/, "")) return "brasil";
   return undefined;
+}
+
+export const SERIE_A_IDENTITY = "brasileirao-serie-a";
+/** REC Série A 2026 art. 3, 14 and 8: 20 clubs, home and away (38 rounds), the last 4 go down to Série B. */
+export const SERIE_A_CLUBS = 20;
+export const SERIE_A_ROUNDS = 38;
+export const SERIE_A_RELEGATION_PLACES = 4;
+/**
+ * REC Série A 2026 art. 15: wins, goal difference, goals for, head-to-head (§1: points of both legs,
+ * then their goal difference; §2: skipped when more than two clubs are tied), fewer red cards, fewer
+ * yellow cards and a draw (not computed: the order stays pending).
+ */
+export const SERIE_A_TIE_BREAKERS = ["wins", "goalDifference", "goalsFor", "headToHeadPoints",
+  "headToHeadGoalDifference", "redCards", "yellowCards"] as const;
+
+/** Série A from 2026 on: the 2026 REC applies, and from 2027 it is the provisional base until the CBF publishes a new one. */
+export function isBrazilianSerieA(tournament: Pick<Tournament, "id" | "competitionId" | "season">): boolean {
+  return (tournament.competitionId ?? tournament.id.replace(/-\d{4}$/, "")) === SERIE_A_IDENTITY
+    && Number.isSafeInteger(tournament.season) && tournament.season! >= 2026;
 }
 
 export function isSecondDivisionRegularPhase(phaseName?: string): boolean {

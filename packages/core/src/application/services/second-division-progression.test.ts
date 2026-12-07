@@ -11,6 +11,7 @@ import { simulateChampionship } from "../use-cases/simulate-championship";
 import { simulateFixtures } from "../use-cases/simulate-fixtures";
 import { calculateTournamentStatistics } from "../../domain/services/tournament-statistics";
 import { getDivisionTransition } from "../../domain/services/division-season-transition";
+import { SERIE_A_TIE_BREAKERS } from "../../domain/services/second-division-rules";
 
 function fill(t: Tournament, phase: string, draw = false): Tournament {
   return advanceSecondDivision({ ...t, matchdays: t.matchdays.map(day => day.phaseName === phase ? { ...day,
@@ -203,11 +204,17 @@ describe("linked division seasons", () => {
     const next = createLinkedDivisionSeasons(high, low, Array.from({ length: 4 }, (_, i) => ({ id: `c${i}`, name: `Test Série C ${i}` })),
       "https://www.cbf.com.br/", repository);
     expect(next.map(t => t.teams.length)).toEqual([20, 20]);
-    expect(next.every(t => t.season === 2027 && t.matchdays.length === 0)).toBe(true);
+    expect(next.every(t => t.season === 2027 && !t.officialResolutions)).toBe(true);
     expect(next[0].teams.map(t => t.name)).toContain("Test Club 2");
     expect(next[1].teams.map(t => t.name)).toContain("Upper Test Club 16");
-    expect(next[0].competitionRules?.verification.placements).toBe("pending");
-    expect(next.every(t => t.tieBreakers.length === 0 && !t.officialResolutions)).toBe(true);
+    // Série A 2027: local 38-round calendar and the 2026 REC as a provisional base; Série B 2027 stays pending.
+    expect(next[0].matchdays).toHaveLength(38);
+    expect(next[0].calendarProvenance).toBe("local-generated");
+    expect(next[0].tieBreakers).toEqual([...SERIE_A_TIE_BREAKERS]);
+    expect(next[0].competitionRules?.verification).toEqual({ standings: "provisional", placements: "provisional" });
+    expect(next[1].matchdays).toEqual([]);
+    expect(next[1].tieBreakers).toEqual([]);
+    expect(next[1].competitionRules?.verification.placements).toBe("pending");
     expect(next[0].seasonPreparation?.sourceTournamentIds).toEqual([high.id, low.id]);
     expect(next[0].seasonPreparation?.plannedParticipants).toEqual(next[0].teams.map(t => t.name));
     expect(JSON.stringify([high, low])).toBe(before);

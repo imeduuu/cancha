@@ -2081,7 +2081,7 @@ function Application({ libraryBackend }: AppProps) {
               {secondKind && <DeferredPanel fallback={<LoadingSkeleton label="Cargando ascensos y desempates…" variant="list" />}><SecondDivisionPanel key={tournament.id} tournament={tournament}
                 tournaments={scopedTournaments} repository={scopedRepository}
                 onChange={(updated) => { setTournament(updated); setSavedTournaments(repository.findAll()); setPersistenceStatus("saved"); }}
-                onCreated={(created) => { assignNewTournaments(created.map(({id})=>id)); setSavedTournaments(repository.findAll()); notify("Se crearon ambas temporadas con participantes actualizados. Calendarios y reglamentos pendientes."); setPersistenceStatus("saved"); }} /></DeferredPanel>}
+                onCreated={(created) => { assignNewTournaments(created.map(({id})=>id)); setSavedTournaments(repository.findAll()); notify(created.some(({matchdays})=>matchdays.length>0) ? "Se crearon ambas temporadas con participantes actualizados. La Primera trae un calendario local; los reglamentos quedan provisionales o pendientes." : "Se crearon ambas temporadas con participantes actualizados. Calendarios y reglamentos pendientes."); setPersistenceStatus("saved"); }} /></DeferredPanel>}
               </div>
               <div className="board-standings" hidden={routeSection !== "tabla"}>
               <DeferredPanel fallback={null}><ChampionCards tournament={tournament} activity={scopedActivityEvents} /></DeferredPanel>

@@ -2,6 +2,13 @@
 
 ## [Sin publicar]
 
+### Série A 2027 y ciclo de temporadas por país
+
+- La Série A del año siguiente se crea con un calendario local de 38 fechas listo para simular, los desempates del reglamento 2026 y un formato marcado como provisional (20 clubes, 4 descensos) hasta que la CBF publique el de 2027.
+- Si la Série B no está importada, se puede planificar sólo la Série A escribiendo los 4 clubes que ascienden, como con Segunda en Chile.
+- El reglamento oficial de la Série A 2026 (CBF, 15-12-2025) queda registrado como fuente. Su desempate por enfrentamiento directo ahora compara primero los puntos de ida y vuelta y después la diferencia de goles, y no se usa cuando empatan más de dos clubes (art. 15).
+- Chile, Argentina y Brasil comparten la misma creación de temporadas, con una ficha por país. Chile no cambia.
+
 ### Web en producción: archivos públicos, página no encontrada, cabeceras y fuentes
 
 - `/robots.txt`, `/sitemap.xml` y `/favicon.ico` son archivos reales (antes devolvían la página de la aplicación). Nuevo ícono de la web.

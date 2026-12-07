@@ -141,7 +141,12 @@ describe("competition journeys through the actual App and persistence", () => {
     await waitFor(() => expect(repository.findAll()).toHaveLength(before.length + 2));
     expect(repository.findAll().filter(t => t.season !== 2027)).toEqual(before);
     const future = repository.findAll().filter(t => t.season === 2027);
-    expect(future.every(t => t.matchdays.length === 0 && t.competitionRules?.verification.placements === "pending")).toBe(true);
+    const [nextUpper, nextLower] = [upper, lower].map(source => future.find(t => t.competitionId === source.competitionId)!);
+    // Série A 2027: local 38-round calendar with provisional rules (REC 2026); the rest stays pending.
+    expect(nextUpper.matchdays).toHaveLength(kind === "brasil" ? 38 : 0);
+    expect(nextUpper.competitionRules?.verification.placements).toBe(kind === "brasil" ? "provisional" : "pending");
+    expect(nextLower.matchdays).toEqual([]);
+    expect(nextLower.competitionRules?.verification.placements).toBe("pending");
     expect(future.map(t => t.teams.length).sort((a, b) => a - b)).toEqual([upper.teams.length, lower.teams.length].sort((a, b) => a - b));
   }, 20000);
   it("finishes the published Argentina Apertura final without inventing the missing Clausura", async () => {

@@ -89,7 +89,9 @@ export function SecondDivisionPanel({ tournament, tournaments, repository, onCha
       }}>Guardar afiliación consultada</button>
     </details>}
     <details><summary>Conectar divisiones y planificar la próxima temporada</summary>
-      <p>Se crean dos temporadas nuevas con los participantes actualizados. Los calendarios, zonas y reglamentos del año siguiente quedan pendientes de publicación y verificación.</p>
+      {kind === "brasil"
+        ? <p>Se crean dos temporadas nuevas con los participantes actualizados. La Série A recibe un calendario local de 38 fechas y usa el reglamento 2026 como base provisional; el calendario y el reglamento de la Série B quedan pendientes.</p>
+        : <p>Se crean dos temporadas nuevas con los participantes actualizados. Los calendarios, zonas y reglamentos del año siguiente quedan pendientes de publicación y verificación.</p>}
       <label>Primera División<select value={upper?.id ?? ""} onChange={event => setUpperId(event.target.value)}><option value="">Seleccionar torneo guardado</option>
         {uppers.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
       {!upper && <p>Importa o selecciona la Primera División del mismo país y año.</p>}

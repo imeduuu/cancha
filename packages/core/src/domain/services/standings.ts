@@ -1,5 +1,5 @@
 import type { PointsSystem, Tournament } from "../entities/tournament";
-import { secondDivisionKind } from "./second-division-rules";
+import { isBrazilianSerieA, secondDivisionKind } from "./second-division-rules";
 import type { TieBreaker } from "../value-objects/tie-breaker";
 import { isValidFixtureResult } from "./match-result-validation";
 
@@ -166,7 +166,7 @@ export function hasUniqueStandingsLeader(
   resultValidationMatchdays: readonly Tournament["matchdays"][number][] = tournament.matchdays,
 ): boolean {
   if (standings.length < 2) return false;
-  if (usesBrazilian2026TieBreakers(tournament)) return !getUnresolvedStandingsTieGroups(
+  if (usesBrazilianTieBreakers(tournament)) return !getUnresolvedStandingsTieGroups(
     tournament, standings, resultValidationMatchdays,
   ).some(group => group.some(row => row.teamId === standings[0].teamId));
   const [leader, runnerUp] = standings;
@@ -269,14 +269,14 @@ function isCopaLiga2026(tournament: Tournament): boolean {
   return tournament.id === "anfp-copa-de-la-liga-2026" && tournament.season === 2026;
 }
 
-function usesBrazilian2026TieBreakers(tournament: Tournament): boolean {
-  return secondDivisionKind(tournament) === "brasil" || (tournament.season === 2026
-    && (tournament.competitionId ?? tournament.id.replace(/-2026$/, "")) === "brasileirao-serie-a");
+/** Série B 2026 and the Série A from 2026 on (REC art. 15 / art. 12): cards count and head-to-head only between two clubs. */
+function usesBrazilianTieBreakers(tournament: Tournament): boolean {
+  return secondDivisionKind(tournament) === "brasil" || isBrazilianSerieA(tournament);
 }
 
 function getEffectiveTieBreakers(tournament: Tournament): readonly TieBreaker[] {
   const configured = tournament.competitionRules?.tieBreakers ?? tournament.tieBreakers;
-  if (isCopaLiga2026(tournament) || usesBrazilian2026TieBreakers(tournament)) return configured;
+  if (isCopaLiga2026(tournament) || usesBrazilianTieBreakers(tournament)) return configured;
   return configured.filter((tieBreaker) => tieBreaker !== "awayGoals"
     && tieBreaker !== "redCards"
     && tieBreaker !== "yellowCards"
@@ -460,8 +460,9 @@ function sortByTieBreakers(
       first.teamName.localeCompare(second.teamName, "es", { sensitivity: "base" }),
     );
   }
-  const skipBrazilDirect = usesBrazilian2026TieBreakers(tournament) && group.length > 2
-    && tieBreaker === "headToHeadGoalDifference";
+  // REC art. 15 §2: with more than two clubs tied, the head-to-head criterion (points and goal difference) is skipped.
+  const skipBrazilDirect = usesBrazilianTieBreakers(tournament) && group.length > 2
+    && (tieBreaker === "headToHeadPoints" || tieBreaker === "headToHeadGoalDifference");
   const headToHeadByTeam = isHeadToHeadTieBreaker(tieBreaker)
     ? buildHeadToHeadStats(group, tournament, resultValidationMatchdays, pointsSystem)
     : undefined;

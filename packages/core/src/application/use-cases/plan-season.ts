@@ -4,7 +4,7 @@ import type {Tournament} from "../../domain/entities/tournament";
 import type {TournamentRepository} from "../ports/tournament-repository";
 import {canonical} from "../../domain/services/continental-plan";
 import {projectSeasonPlanning,planningLibrarySnapshot,type SeasonPlanningInput} from "../services/season-planning";
-import {createLinkedDivisionSeasons} from "./create-linked-division-seasons";
+import {createLinkedDivisionSeasons,createUpperDivisionSeason} from "./create-linked-division-seasons";
 import {createTournamentSeason} from "./create-tournament-season";
 import {reviewContinentalEdition,confirmContinentalEdition,type ContinentalPreparationInput} from "./prepare-continental-edition";
 const reviews=new WeakMap<object,string>();
@@ -29,8 +29,10 @@ export function confirmSeasonPlanning(review:SeasonPlanningReview,repository:Tou
   if(!review.continental)throw new DomainError("Falta la revisión continental del flujo existente.");
   created=[confirmContinentalEdition(review.continental,repository,true)];
  }else if(review.input.mode==="divisions"){
-  if(!current.upper || !current.lower)throw new DomainError("Falta la pareja de divisiones revisada.");
-  created=createLinkedDivisionSeasons(current.upper,current.lower,review.input.incoming ?? [],review.input.sourceUrl ?? "",repository,undefined,undefined,{simulated:current.simulatedSources});
+  if(!current.upper)throw new DomainError("Falta la pareja de divisiones revisada.");
+  // Without the second division (only where its profile allows it), Primera alone with the clubs written by the user.
+  created=current.lower?createLinkedDivisionSeasons(current.upper,current.lower,review.input.incoming ?? [],review.input.sourceUrl ?? "",repository,undefined,undefined,{simulated:current.simulatedSources})
+   :[createUpperDivisionSeason(current.upper,review.input.incoming ?? [],review.input.sourceUrl ?? "",repository,undefined,undefined,{simulated:current.simulatedSources})];
  }else if(review.input.mode==="national-cup")created=[createTournamentSeason(current.source!,review.input.targetSeason,repository,undefined,undefined,false,true,{regulationId:review.input.regulationId ?? "",targetId:review.input.targetId})];
  else created=[createTournamentSeason(current.source!,review.input.targetSeason,repository,undefined,undefined,false,true)];
  reviews.delete(review);return created;
