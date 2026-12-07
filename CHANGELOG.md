@@ -2,6 +2,12 @@
 
 ## [Sin publicar]
 
+### Cupos 2027 de Libertadores y Sudamericana (núcleo)
+
+- Nueva ficha de cupos 2027 con las reglas leídas en los reglamentos oficiales: bases ANFP 2026 (arts. 85–87), reglamento LPF 2026 (arts. 24, 27 y 28) y REC Série A 2026 (arts. 6.º y 7.º). Cada regla indica si está verificada, si es provisional (sólo prensa) o si queda por definir; la tabla está en `docs/continental-qualification.md`.
+- El núcleo reparte los cupos de Chile, Argentina y Brasil a partir de las temporadas 2026 guardadas, con los corrimientos de cada reglamento (campeón que ya clasificó, mismo campeón de dos torneos, descendidos, campeones continentales). Los demás países y lo que los reglamentos no regulan quedan «Por definir».
+- Todavía no hay pantalla: la creación de la edición y la web llegan en las próximas entregas.
+
 ### Actualizar con resultados oficiales
 
 - Un torneo importado (Primera, Série B, Copa Argentina…) ya no queda congelado al día de la importación: **Herramientas → Actualizar con resultados oficiales** vuelve a consultar su fuente y muestra, sin escribir nada, los partidos nuevos, los resultados oficiales nuevos, las reprogramaciones y los resultados simulados o editados que no coinciden con el oficial.

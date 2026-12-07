@@ -19,6 +19,51 @@ Estado encontrado en los presets del código, sin convertirlo en una nueva verif
 
 No había metadatos que asociaran automáticamente cada temporada nacional a una edición continental ni un registro persistente de procedencia de participantes. Se agregó esa relación documental sin modificar los presets deportivos.
 
+## Fichas de cupos 2027 y reparto por país
+
+`calculateInternationalQualifications` sigue sirviendo a la tabla de cada liga. Para una edición completa hay además una **ficha de cupos** por edición y un reparto por reglamento nacional:
+
+- `domain/entities/continental-slot-regulation.ts`: tipo de la ficha. Cada cupo tiene vía, fase de entrada y evidencia (`verified` con el documento oficial y sus artículos, `provisional` con la nota de prensa o fuente secundaria). Lo que no tiene evidencia queda «Por definir».
+- `domain/services/continental-slot-regulations.ts`: la ficha 2027 (temporada de clasificación 2026). Es la única registrada: no hay ficha 2028.
+- `domain/services/continental-slot-allocation.ts`: el reparto puro, con un algoritmo por reglamento (`allocateChile`, `allocateArgentina`, `allocateBrasil`) y `allocateContinentalSlots` para la edición completa. Trabaja con claves de club opacas; los países sin reglamento registrado, los campeones vigentes desconocidos y lo que el reglamento no regula quedan «Por definir» (`pending`) con su motivo.
+- `domain/services/knockout-rounds.ts`: campeón, subcampeón y ronda alcanzada por cada club de una copa eliminatoria (Copa Argentina, art. 27.8).
+- `application/services/continental-slot-inputs.ts` (`projectContinentalSlots(edición, torneos)`): ubica en la biblioteca la temporada 2026 de cada competición por su identidad (`anfp-liga-primera`, `anfp-copa-de-la-liga`, `anfp-copa-chile`, `arg-liga-profesional`, `afa-copa-argentina`, `brasileirao-serie-a`, `cbf-copa-do-brasil`, `conmebol-libertadores`, `conmebol-sudamericana`) y arma las entradas. Sólo usa tablas completas y sin empates sin resolver en las posiciones con cupo, y finales resueltas. La identidad de un club entre torneos sale de `buildClubProfiles` (ids estables y `averageIdentity`): dos clubes con el mismo nombre y sin identidad compartida quedan pendientes, nunca se fusionan por nombre. Dos temporadas guardadas de la misma competición y año no se eligen solas.
+
+La Libertadores 2027 sale de la temporada **2026**. El «Campeón de Liga» de la LPF 2027 (primero de la tabla de 30) cuenta para la edición 2028, que no tiene ficha: queda por definir.
+
+### Reglas, estado y fuente
+
+Consultado el 7 de diciembre de 2026. «Verificada»: leída en el documento oficial. «Provisional»: sólo en prensa o fuente secundaria. «Por definir»: no encontrada; no se supone.
+
+| Regla | Estado | Fuente |
+| --- | --- | --- |
+| Libertadores 2027: 47 equipos; Brasil 7, Argentina 6, Bolivia, Chile, Colombia, Ecuador, Paraguay, Perú, Uruguay y Venezuela 4 cada uno; 2 cupos para los campeones de Libertadores y Sudamericana 2026 | Provisional | [Wikipedia, «Equipos participantes en la Copa Libertadores 2027»](https://es.wikipedia.org/wiki/Anexo:Equipos_participantes_en_la_Copa_Libertadores_2027) (con notas de prensa). El sitio de la CONMEBOL rechazó la consulta (403). |
+| Fase de entrada de cada cupo (salvo Brasil) y de los campeones vigentes | Por definir | No encontrada en una fuente oficial. La prensa no coincide (una tabla de Bolavip, 3-12-2026, no se pudo leer por columnas). |
+| Sudamericana 2027: cupos de Bolivia, Colombia, Ecuador, Paraguay, Perú, Uruguay y Venezuela | Por definir | No registrados. |
+| Chile 1 y Chile 2 (Libertadores): 1.º y 2.º de la tabla de la Liga de Primera 2026 | Verificada | [Bases Primera División 2026 (ANFP)](https://www.anfp.cl/?jet_download=52fbfdcaf815f14368bd4dd66b095f04f533b6cc), art. 85.1–85.2 |
+| Chile 3: campeón de la Copa de la Liga 2026; si ya es Chile 1 o 2, el otro finalista; si los dos lo son, el 3.º de la tabla y el 4.º juega por Chile 4 | Verificada | ANFP, arts. 85.3, 87.1 y 87.2 |
+| Chile 4: partido único entre el 3.º de la tabla y el campeón de la Copa Chile 2026; el ganador va a la Libertadores y el perdedor es Chile 4 de la Sudamericana | Verificada | ANFP, arts. 85.4 y 86.4 |
+| Campeón de la Copa Chile ya clasificado a la Libertadores: juega el otro finalista; si también lo está, el 4.º (o el 5.º) de la tabla | Verificada | ANFP, arts. 87.3 y 87.4 |
+| Sudamericana Chile 1–3: 4.º, 5.º y 6.º de la tabla, sin contar a los ya clasificados ni a los del partido por Chile 4; ningún club juega las dos copas | Verificada | ANFP, arts. 86 y 87 |
+| Chile: campeón de la Copa de la Liga que es el 3.º de la tabla (quién juega por Chile 4) | Provisional (interpretación) | ANFP art. 87 no lo regula; se aplica su criterio de no contar al club ya clasificado y juega el siguiente de la tabla. |
+| Chile: el club del partido por la tabla es también campeón o finalista de la Copa Chile; club chileno campeón continental 2026 | Por definir | ANFP no lo regula. |
+| Chile: sede, prórroga y penales del partido por Chile 4 | Por definir | No están en los artículos de clasificación. La biblioteca no registra ese partido: el resultado se asignará a mano en la edición. |
+| Argentina 1 y 2: campeones del Apertura y el Clausura 2026; el mismo campeón de ambos libera Argentina 2 para la Tabla General con reordenamiento | Verificada | [Reglamento Torneos Primera División 2026 (LPF)](https://www.ligaprofesional.ar/wp-content/uploads/2026/01/Reglamento-Torneos-LPF-Primera-2026-1.pdf), arts. 27.1, 27.2 y 27.7 |
+| Argentina 3: campeón de la Copa Argentina 2026, siempre de la copa: si ya es Argentina 1 o 2, si es del ascenso o si descendió, el club de Primera mejor ubicado en la copa (empates de ronda por Tabla General) | Verificada | LPF, arts. 27.3, 27.8, 27.8.1 y 28.2.2 |
+| Argentina 4–6: siguientes de la Tabla General 2026 (art. 24: fases de zonas del Apertura y el Clausura) sin los anteriores | Verificada | LPF, arts. 24.1 y 27.4–27.6 |
+| «Campeón de Liga 2026» (1.º de la Tabla General): título nacional sin cupo propio; entra como Argentina 4 si no clasificó antes | Verificada | LPF, arts. 24.2 y 27.4 |
+| Campeón argentino de la Libertadores o la Sudamericana 2026: plaza adicional; su plaza nacional pasa a la Tabla General (o a la Copa Argentina si era Argentina 3) | Verificada | LPF, arts. 27.9 y 27.10 |
+| Sudamericana Argentina 1–6: seis mejores de la Tabla General sin los clasificados a la Libertadores; los descendidos no juegan copas | Verificada | LPF, arts. 28.1, 28.2, 28.2.1 y 28.2.2 |
+| Argentina 6 juega la Fase 2 | Por definir | Sólo prensa ([ESPN, 5-3-2026](https://espndeportes.espn.com/futbol/copa-libertadores/nota/_/id/16391213/afa-cambia-el-sistema-de-clasificacion-a-las-copas-conmebol-para-2027)), que además dice que el cambio se aplicaría a la edición 2028. El reglamento 2026 no fija fases. |
+| Brasil 1–4 (fase de grupos) y Brasil 5 (fase preliminar): 1.º a 5.º de la Série A 2026 | Verificada | [REC Série A 2026 (CBF)](https://stcbfsiteprdimgbrs.blob.core.windows.net/img-site/cdn/REC_Brasileiro_SA_rie_A_2026_v15_12_2025_final_02692c1077.pdf), art. 6.º a–e |
+| Brasil 6 (grupos) y Brasil 7 (preliminar): campeón y subcampeón de la Copa do Brasil 2026 | Verificada | CBF, art. 6.º § 1.º |
+| Brasil: campeón continental 2026 ocupa la plaza de la CONMEBOL y su vaga nacional se repasa; Série A + copa: la vaga más beneficiosa; vagas idénticas: la de la Série A; campeón de la copa clasificado por otra vía: su vaga directa va al subcampeón y la preliminar vuelve a la Série A | Verificada | CBF, art. 6.º §§ 2.º–5.º |
+| Sudamericana Brasil 1–6: seis mejores de la Série A sin los clasificados a la Libertadores | Verificada | CBF, art. 7.º |
+| Brasil: fase de una vaga repasada a un club peor ubicado (se conserva la de la vaga) y «Fase Preliminar» sin precisar Fase 1, 2 o 3 | Provisional / Por definir | El REC no lo precisa. |
+| Brasil: campeón y subcampeón de la Copa do Brasil ya en la fase de grupos | Provisional | El REC no lo regula; la vaga directa vuelve a la Série A. |
+
+La ficha 2028 (temporada 2027) no está registrada: no hay reglamento LPF 2027, REC 2027 ni bases ANFP 2027.
+
 ## Uso desde el centro
 
 En **Biblioteca → Competiciones y temporadas**, selecciona una competición y abre **Clasificación internacional y ediciones continentales** en su temporada.
