@@ -26,6 +26,7 @@ export const toolNames = {
   simulation: "Simular temporadas",
   planning: "Planificar temporadas",
   diagnostics: "Diagnóstico de datos",
+  officialRefresh: "Actualizar con resultados oficiales",
   competitions: "Competiciones y temporadas",
   saveRecovery: "Copias y recuperación",
 } as const;
@@ -216,4 +217,48 @@ export const notFoundCopy = {
   title: "Página no encontrada",
   description: "La dirección que abriste no existe o cambió. Tus torneos siguen guardados.",
   homeAction: "Ir al inicio",
+} as const;
+
+/** «Actualizar con resultados oficiales» (Herramientas): revisar y aplicar una nueva lectura de la fuente. */
+export const officialRefreshCopy = {
+  cardDescription: "Consulta de nuevo la fuente oficial y revisa qué cambió antes de aplicarlo.",
+  intro: (source: string) =>
+    `Vuelve a consultar ${source} y compara con lo guardado. No se cambia nada hasta que apliques los cambios.`,
+  notAvailable: "Este torneo no se importó desde una fuente oficial que se pueda volver a consultar (por ejemplo, es una copia o se creó aquí).",
+  review: "Revisar cambios oficiales",
+  reviewAgain: "Volver a consultar",
+  loading: "Consultando la fuente oficial…",
+  apply: "Aplicar cambios oficiales",
+  applying: "Aplicando cambios…",
+  sourceFailed: "No se pudo leer la fuente oficial. No se cambió nada.",
+  noChanges: "La fuente oficial no publica cambios respecto de lo guardado.",
+  summaryTitle: "Cambios encontrados",
+  newFixtures: "Partidos nuevos",
+  newResults: "Resultados oficiales nuevos",
+  rescheduled: "Partidos reprogramados",
+  conflicts: "Resultados tuyos distintos del oficial",
+  removed: "Partidos que la fuente ya no publica",
+  keptLocalResults: (count: number) =>
+    `Se conservan ${count} ${count === 1 ? "resultado cargado" : "resultados cargados"} aquí para partidos que todavía no se juegan.`,
+  origin: {
+    simulated: "simulado aquí",
+    edited: "editado aquí",
+    "earlier-import": "de una importación anterior",
+    unknown: "cargado aquí",
+  },
+  official: "oficial",
+  status: { postponed: "postergado", suspended: "suspendido", cancelled: "cancelado" },
+  noSchedule: "sin horario",
+  mustReplace: "Estos resultados no se pueden conservar: lo que publicó la fuente depende de los resultados oficiales.",
+  moreInformation: "Más información",
+  dialogTitle: (count: number) =>
+    count === 1 ? "Hay un resultado tuyo distinto del oficial" : `Hay ${count} resultados tuyos distintos de los oficiales`,
+  dialogDescription: "Elige si los reemplazas por los resultados oficiales o si conservas los tuyos. El resto de los cambios se aplica igual.",
+  dialogDescriptionMustReplace: "Para aplicar la actualización hay que reemplazarlos por los resultados oficiales.",
+  dialogWarning: (matches: number) =>
+    `Si los reemplazas, se borran los goleadores y eventos cargados aquí en ${matches} ${matches === 1 ? "partido" : "partidos"}.`,
+  replace: "Reemplazar por los oficiales",
+  keep: "Conservar los míos",
+  applied: "Torneo actualizado con los resultados oficiales.",
+  keptOnly: "Conservaste tus resultados y la fuente no trae otros cambios: el torneo queda igual.",
 } as const;

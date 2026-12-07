@@ -104,7 +104,8 @@ function getInitialTournamentLeg(tournament: Tournament): number {
 }
 
 import { secondDivisionKind } from "@cancha/core/domain/services/second-division-rules";
-import { compactViewCopy, feedbackCopy, homeCopy, terms, toolNames, unofficialDataCopy } from "./copy";
+import { compactViewCopy, feedbackCopy, homeCopy, officialRefreshCopy, terms, toolNames, unofficialDataCopy } from "./copy";
+import { officialRefreshTarget } from "@cancha/core/application/services/official-refresh-target";
 import { isArgentinaAnnualLeague } from "@cancha/core/domain/services/argentina-league-champion";
 import { argentinaLeagueFormat, isProvisionalLigaProfesional } from "@cancha/core/domain/services/argentina-league-format";
 import { useCompactViewport } from "./use-compact-viewport";
@@ -228,6 +229,7 @@ const SportsDecisionsCenter = lazy(()=>import("./components/sports-decisions-cen
 const DrawAndBracketCenter = lazy(()=>import("./components/draw-and-bracket-center").then(m=>({default:m.DrawAndBracketCenter})));
 const HistoricalArchive = lazy(() => import("./components/historical-archive").then(module => ({default: module.HistoricalArchive})));
 const SeasonClosureCenter = lazy(() => import("./components/season-closure-center").then(module => ({default: module.SeasonClosureCenter})));
+const OfficialRefreshPanel = lazy(() => import("./components/official-refresh-panel").then(module => ({default: module.OfficialRefreshPanel})));
 
 const tournamentToolGroups = [
   {
@@ -236,6 +238,7 @@ const tournamentToolGroups = [
       {name: toolNames.calendar, description: "Consulta fechas, partidos y resultados.", route: "calendario"},
       {name: toolNames.programCalendar, description: "Organiza fechas y horarios antes de confirmar.", route: "programacion"},
       {name: toolNames.pending, description: "Revisa avisos y asuntos que necesitan atención.", route: "pendientes"},
+      {name: toolNames.officialRefresh, description: officialRefreshCopy.cardDescription, route: "resultados-oficiales", officialOnly: true},
     ],
   },
   {
@@ -910,6 +913,14 @@ function Application({ libraryBackend }: AppProps) {
     }
   }
 
+  function handleOfficialRefreshApplied(updatedTournament: Tournament) {
+    setTournament(updatedTournament);
+    setSavedTournaments(repository.findAll());
+    refreshSourceActivity();
+    notify(officialRefreshCopy.applied);
+    setPersistenceStatus("saved");
+  }
+
   function handleSaveGoalScorers(fixtureId: string, goalScorers: readonly GoalScorer[]) {
     if (!tournament) return;
     try {
@@ -1494,7 +1505,7 @@ function Application({ libraryBackend }: AppProps) {
           : parts[0] === "torneos" && parts[1]
             ? ({ resumen: "Resumen", partidos: "Partidos", tabla: "Tabla", estadisticas: "Estadísticas", plantel: "Plantel", herramientas: "Herramientas" } as Record<string, string>)[parts[2] ?? ""] ?? "Resumen"
             : "Mis torneos";
-    const toolTitles: Record<string, string> = { calendario: toolNames.calendar, programacion: toolNames.programCalendar, pendientes: toolNames.pending, actividad: toolNames.activity, decisiones: toolNames.decisions, reglamentos: toolNames.regulations, sorteos: toolNames.draws, incidencias: toolNames.sourceIncidents, asociaciones: toolNames.associations, archivo: toolNames.archive, cierre: toolNames.closeSeason, simulacion: toolNames.simulation, diagnostico: toolNames.diagnostics, planificacion: "Planificación", "clasificacion-internacional": "Clasificación internacional" };
+    const toolTitles: Record<string, string> = { calendario: toolNames.calendar, programacion: toolNames.programCalendar, pendientes: toolNames.pending, actividad: toolNames.activity, decisiones: toolNames.decisions, reglamentos: toolNames.regulations, sorteos: toolNames.draws, incidencias: toolNames.sourceIncidents, asociaciones: toolNames.associations, archivo: toolNames.archive, cierre: toolNames.closeSeason, simulacion: toolNames.simulation, diagnostico: toolNames.diagnostics, "resultados-oficiales": toolNames.officialRefresh, planificacion: "Planificación", "clasificacion-internacional": "Clasificación internacional" };
     const title = parts[2] === "herramientas" ? toolTitles[parts[3] ?? ""] ?? defaultTitle : defaultTitle;
     return { parts, title };
   }, [pathname]);
@@ -1833,7 +1844,7 @@ function Application({ libraryBackend }: AppProps) {
                 <section key={group.name} className="tournament-tools-group" aria-labelledby={`tournament-tools-group-${groupIndex}`}>
                   <h2 id={`tournament-tools-group-${groupIndex}`}>{group.name}</h2>
                   <div className="tournament-tools-grid">
-                    {group.tools.map((tool) => (
+                    {group.tools.filter(tool => !("officialOnly" in tool) || officialRefreshTarget(tournament)).map((tool) => (
                       <article key={tool.route} className="tournament-tool-card" aria-label={tool.name}>
                         <h3>{tool.name}</h3>
                         <p>{tool.description}</p>
@@ -1859,6 +1870,10 @@ function Application({ libraryBackend }: AppProps) {
           </section>}
           {routeTool === "diagnostico" ? (
             <TournamentDataDiagnostics tournament={tournament} repository={scopedRepository} onActivityChanged={refreshSourceActivity} />
+          ) : routeTool === "resultados-oficiales" ? (
+            <DeferredPanel fallback={<LoadingSkeleton label={officialRefreshCopy.loading} variant="list" />}>
+              <OfficialRefreshPanel key={tournament.id} tournament={tournament} repository={scopedRepository} onApplied={handleOfficialRefreshApplied} />
+            </DeferredPanel>
           ) : (
           <aside className="preview-panel">
               <div className="preview-topline">

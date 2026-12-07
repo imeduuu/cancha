@@ -19,6 +19,7 @@ import { continentalCup, nationalCup, argentinaUpper } from "@cancha/core/test-u
 import { recordSourceRejection } from "@cancha/core/application/services/source-incidents";
 import type { Tournament } from "@cancha/core/domain/entities/tournament";
 import type { SaveCheckpoint } from "@cancha/core/domain/entities/save-checkpoint";
+import { deriveEarlierEspnReading } from "../src/test-utils/fixtures/live/derive-earlier-reading";
 
 // Each Playwright test owns a new browser context; never open a user profile.
 const test = base.extend<{ browserAudit: void }>({
@@ -276,6 +277,43 @@ test("Herramientas agrupa accesos y vuelve desde rutas propias", async ({page}, 
     .getByRole("button", {name: "Abrir", exact: true}).dispatchEvent("click");
   await expect(page).toHaveURL(new RegExp(`/torneos/${tournament.id}/herramientas/diagnostico$`));
   await expect(page.getByRole("status")).toContainText("No se encontraron problemas");
+});
+
+test("actualizar con resultados oficiales: importa la Série B, revisa la nueva lectura y la aplica", async ({ page }, info) => {
+  // Lectura real de ESPN (5 de diciembre) y una anterior derivada de ella (fixtures/live/README.md).
+  const later = JSON.parse(await readFile(new URL("../src/test-utils/fixtures/live/espn-serie-b-2026.json", import.meta.url), "utf8")) as { events: unknown[] };
+  let reading = deriveEarlierEspnReading(later, { cutoff: "2026-11-01T00:00:00Z" });
+  await page.route("https://site.api.espn.com/**", route => route.fulfill({
+    status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" },
+    body: JSON.stringify({ events: reading.events }),
+  }));
+  await page.goto("/__e2e_storage");
+  await page.evaluate(() => localStorage.clear());
+  await page.goto("/torneos/nuevo");
+  await page.getByRole("group", { name: "País o categoría" }).getByRole("button", { name: "Brasil", exact: true }).click();
+  await page.getByRole("heading", { name: "Brasileirão Série B 2026", exact: true }).locator("xpath=ancestor::article")
+    .getByRole("button", { name: "Importar / actualizar", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Torneo activo", exact: true })).toBeVisible();
+  const pending = (await saved(page))[0]!.matchdays.flatMap(d => d.fixtures).filter(f => !f.result).length;
+  expect(pending).toBeGreaterThan(0);
+
+  reading = later;
+  await openTools(page);
+  await page.getByRole("article", { name: "Actualizar con resultados oficiales", exact: true })
+    .getByRole("button", { name: "Abrir", exact: true }).click();
+  await expect(page).toHaveURL(/\/herramientas\/resultados-oficiales$/);
+  const panel = page.getByRole("region", { name: "Actualizar con resultados oficiales", exact: true });
+  await panel.getByRole("button", { name: "Revisar cambios oficiales", exact: true }).click();
+  await expect(panel.getByText(`Resultados oficiales nuevos: ${pending}`, { exact: true })).toBeVisible();
+  await expect(panel.getByText("Partidos nuevos: 4", { exact: true })).toBeVisible();
+  expect((await saved(page))[0]!.matchdays.flatMap(d => d.fixtures).filter(f => !f.result)).toHaveLength(pending);
+  await layout(page, info, "official-refresh-preview");
+
+  await panel.getByRole("button", { name: "Aplicar cambios oficiales", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Torneo actualizado con los resultados oficiales." })).toBeVisible();
+  await expect.poll(async () => (await saved(page))[0]!.matchdays.flatMap(d => d.fixtures)
+    .filter(f => f.id.startsWith("official-2026-") && !f.result).length).toBe(0);
+  await expect(panel.getByRole("button", { name: "Revisar cambios oficiales", exact: true })).toBeVisible();
 });
 
 test("centro de simulación exige revisión y confirmación antes de guardar", async ({ page }) => {

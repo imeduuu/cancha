@@ -3,6 +3,7 @@ import { mergeContinentalPlanHistory } from "../../domain/services/continental-p
 import { applySourceCorrections, recordSourceRejection, listSourceIncidents } from "../services/source-incidents";
 import { applyOfficialSourceSupplements } from "../services/official-source-supplements";
 import type {
+  Fixture,
   MatchResult,
   Tournament,
 } from "../../domain/entities/tournament";
@@ -314,6 +315,57 @@ export function importOfficialSeason(
   options: { readonly conflictResolution?: ImportConflictResolution } = {},
   league: OfficialLeagueId = "primera",
 ): Tournament {
+  const { tournament: importedTournament, season, corrected } = buildOfficialSeasonImport(
+    publishedSeason, repository, now, options, league,
+    reason => recordSourceRejection(repository, publishedSeason, reason),
+  );
+  saveWithActivity(repository, importedTournament, createActivityEvent(importedTournament, {
+    action: "tournament-imported",
+    entityType: "tournament",
+    summary: `Se importó la competición "${importedTournament.name}" desde ${season.sourceName ?? "el proveedor consultado"}.`,
+    after: { source: season.sourceName ?? "external-provider", sourceUrl: season.sourceUrl, season: importedTournament.season ?? null,
+      ...(corrected ? { sourceIncidentRevisions: correctedIncidentRevisions(repository, season) } : {}) },
+  }));
+  return importedTournament;
+}
+
+export function correctedIncidentRevisions(repository: TournamentRepository, season: OfficialLeagueSeason) {
+  return listSourceIncidents(repository)
+    .filter(i => i.status === "verified" && i.competitionId === season.id && i.season === season.season)
+    .map(i => ({ id: i.id, revision: i.revision }));
+}
+
+export interface OfficialSeasonImportBuild {
+  readonly tournament: Tournament;
+  /** Season after documented corrections and supplements. */
+  readonly season: OfficialLeagueSeason;
+  readonly corrected: boolean;
+  /** Fixtures as the source publishes them, before keeping local data. */
+  readonly officialFixtures: readonly Fixture[];
+  readonly existing?: Tournament;
+}
+
+export interface OfficialSeasonBuildOptions {
+  readonly conflictResolution?: ImportConflictResolution;
+  /**
+   * Only with "update-preserving-results": fixtures whose local result gives way to the
+   * official one. Their local scorers and events are dropped, since they no longer match.
+   */
+  readonly officialResultsFor?: ReadonlySet<string>;
+}
+
+/**
+ * Builds the tournament an official import would save, without saving it. `reject` is
+ * called with the reason before any error caused by the source data is thrown.
+ */
+export function buildOfficialSeasonImport(
+  publishedSeason: OfficialLeagueSeason,
+  repository: TournamentRepository,
+  now: () => Date,
+  options: OfficialSeasonBuildOptions,
+  league: OfficialLeagueId,
+  reject: (reason: string) => void,
+): OfficialSeasonImportBuild {
   let season = publishedSeason;
   let corrected = false;
   try {
@@ -322,7 +374,7 @@ export function importOfficialSeason(
     season = applyOfficialSourceSupplements(correctedSeason);
     validateOfficialSeason(season);
   } catch (error) {
-    recordSourceRejection(repository, publishedSeason, error instanceof Error ? error.message : String(error));
+    reject(error instanceof Error ? error.message : String(error));
     throw error;
   }
   const existing = repository.findAll().find(({ id }) => id === season.id);
@@ -548,6 +600,14 @@ export function importOfficialSeason(
           && candidate.homeTeamId === fixture.homeTeamId
           && candidate.awayTeamId === fixture.awayTeamId,
         );
+      if (previous && fixture.result && options.officialResultsFor?.has(fixture.id)) {
+        return {
+          ...fixture,
+          ...(previous.lineups ? { lineups: previous.lineups } : {}),
+          ...(previous.substitutions ? { substitutions: previous.substitutions } : {}),
+          ...(!fixture.schedule && previous.schedule ? { schedule: previous.schedule } : {}),
+        };
+      }
       return previous
         ? {
           ...fixture,
@@ -627,7 +687,7 @@ export function importOfficialSeason(
   const integrityIssues = validateTournamentIntegrity(tournament);
   if (integrityIssues.length > 0) {
     const reason = `No se pudo importar "${tournament.name}": ${integrityIssues[0]}`;
-    recordSourceRejection(repository, publishedSeason, reason);
+    reject(reason);
     throw new DomainError(reason);
   }
   // A promotion phase the source publishes replaces the locally generated one: official fixtures win.
@@ -641,23 +701,17 @@ export function importOfficialSeason(
   const unplaced = findUnplacedPublishedPlayoffFixtures(tournament, importedTournament);
   if (unplaced.length > 0) {
     const error = unplacedPlayoffError(tournament, season, unplaced);
-    recordSourceRejection(repository, publishedSeason, error.message);
+    reject(error.message);
     throw error;
   }
   const progressedIssues = validateTournamentIntegrity(importedTournament);
   if (progressedIssues.length > 0) {
     const reason = `No se pudo importar "${tournament.name}": ${progressedIssues[0]}`;
-    recordSourceRejection(repository, publishedSeason, reason);
+    reject(reason);
     throw new DomainError(reason);
   }
-  saveWithActivity(repository, importedTournament, createActivityEvent(importedTournament, {
-    action: "tournament-imported",
-    entityType: "tournament",
-    summary: `Se importó la competición "${importedTournament.name}" desde ${season.sourceName ?? "el proveedor consultado"}.`,
-    after: { source: season.sourceName ?? "external-provider", sourceUrl: season.sourceUrl, season: importedTournament.season ?? null,
-      ...(corrected ? { sourceIncidentRevisions: listSourceIncidents(repository)
-        .filter(i => i.status === "verified" && i.competitionId === season.id && i.season === season.season)
-        .map(i => ({ id: i.id, revision: i.revision })) } : {}) },
-  }));
-  return importedTournament;
+  return {
+    tournament: importedTournament, season, corrected, ...(existing ? { existing } : {}),
+    officialFixtures: matchdays.flatMap(day => day.fixtures),
+  };
 }

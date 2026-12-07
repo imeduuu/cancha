@@ -213,7 +213,8 @@ describe("Liga Profesional 2026 → 2027 → 2028", () => {
       && !upperOnly.upperRelegated.includes(f.awayTeamId))!;
     const inverted = lpf2028.matchdays[0].fixtures.find(f => name(lpf2028, f.awayTeamId) === name(played, kept.homeTeamId))!;
     expect(name(lpf2028, inverted.homeTeamId)).toBe(name(played, kept.awayTeamId));
-  });
+  // Simulates a whole 30-club season with playoffs: ~3.5 s, just over 5 s under coverage instrumentation.
+  }, 15_000);
   it("asks for the clásicos when the suggestion is incomplete instead of choosing one", () => {
     const upper = lpf2026(), repository = library([...history(upper), upper]);
     const input: SeasonPlanningInput = { mode: "divisions", sourceId: upper.id, targetSeason: 2027,

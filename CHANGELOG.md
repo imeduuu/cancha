@@ -2,6 +2,12 @@
 
 ## [Sin publicar]
 
+### Actualizar con resultados oficiales
+
+- Un torneo importado (Primera, Série B, Copa Argentina…) ya no queda congelado al día de la importación: **Herramientas → Actualizar con resultados oficiales** vuelve a consultar su fuente y muestra, sin escribir nada, los partidos nuevos, los resultados oficiales nuevos, las reprogramaciones y los resultados simulados o editados que no coinciden con el oficial.
+- Al aplicar, los resultados propios en conflicto se conservan salvo que se elija «Reemplazar por los oficiales»; el aviso indica en cuántos partidos se borran sus goleadores y eventos. Si la fuente publica rondas que sólo encajan con la tabla oficial (playoffs de la Série B), hay que reemplazarlos para aplicar.
+- Funciona con y sin cuenta, y reutiliza la importación «Actualizar y conservar marcadores»: correcciones documentadas y partidos importados se tratan igual. Si la fuente falla o el torneo cambió desde la revisión, no se escribe nada.
+
 ### Liga Profesional 2027: 30 fechas sin zonas, clásicos y playoffs
 
 - La Liga Profesional del año siguiente se crea con el formato aprobado por la LPF el 29-10-2026: 30 clubes sin zonas, Apertura y Clausura de 15 fechas, el clásico repetido con la localía invertida y playoffs de los 16 mejores de cada torneo (1.º–16.º, 2.º–15.º…). Como aún no hay reglamento 2027, la tabla y el cuadro muestran «Datos no oficiales» y usan el reglamento 2026 como base.
