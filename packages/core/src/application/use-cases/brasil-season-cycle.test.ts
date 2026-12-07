@@ -104,8 +104,8 @@ describe("division cycle profiles", () => {
     expect(divisionCycleOfLower(completeSerieB())?.id).toBe("brasil");
     expect(divisionCycleOfUpper(brazilUpper())?.upperOnly?.promotedCount).toBe(4);
     expect(divisionCycleOfLower(divisionFixture("argentina"))?.id).toBe("argentina");
-    expect(divisionCycleOfUpper({ ...brazilUpper(), id: "arg-liga-profesional-2026", competitionId: "arg-liga-profesional" })?.upperOnly)
-      .toBeUndefined();
+    expect(divisionCycleOfUpper({ ...brazilUpper(), id: "arg-liga-profesional-2026", competitionId: "arg-liga-profesional" })?.upperOnly
+      ?.promotedCount).toBe(2);
     const ascenso = { ...divisionFixture("brasil"), id: "anfp-liga-de-ascenso-2026", competitionId: "anfp-liga-de-ascenso" };
     expect(divisionCycleOfLower(ascenso)?.id ?? "none").toBe(isChileanAscenso(ascenso) ? "chile" : "none");
   });

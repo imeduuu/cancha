@@ -2,6 +2,15 @@
 
 ## [Sin publicar]
 
+### Liga Profesional 2027: 30 fechas sin zonas, clásicos y playoffs
+
+- La Liga Profesional del año siguiente se crea con el formato aprobado por la LPF el 29-10-2026: 30 clubes sin zonas, Apertura y Clausura de 15 fechas, el clásico repetido con la localía invertida y playoffs de los 16 mejores de cada torneo (1.º–16.º, 2.º–15.º…). Como aún no hay reglamento 2027, la tabla y el cuadro muestran «Datos no oficiales» y usan el reglamento 2026 como base.
+- Los clásicos se sugieren a partir de 2026 (cada ascendido toma el lugar del descendido) y se pueden editar en «Ascensos y descensos». Si falta uno o se repite un club, la app pide corregirlo.
+- 2028 se planifica con sólo la Liga Profesional y los 2 ascendidos escritos; repite el fixture de 2027 con la localía invertida.
+- El Reglamento LPF 2026 queda registrado como fuente, con los desempates de zona del art. 10. Los cuartos y semifinales de los playoffs 2026 siguen ahora el cuadro del reglamento (C1 = P1–P8… y semifinales C1–C4 y C2–C3), en cancha del mejor ubicado.
+- Descensos, Campeón de Liga y tabla general reconocen la Liga Profesional por competición y fase, no por el año 2026.
+- Série B 2026: revisado su art. 12; el enfrentamiento directo ya usa el resultado sumado de ida y vuelta, así que no cambia.
+
 ### Série A 2027 y ciclo de temporadas por país
 
 - La Série A del año siguiente se crea con un calendario local de 38 fechas listo para simular, los desempates del reglamento 2026 y un formato marcado como provisional (20 clubes, 4 descensos) hasta que la CBF publique el de 2027.

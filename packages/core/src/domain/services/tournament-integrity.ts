@@ -1,3 +1,4 @@
+import { isLigaProfesional } from "./argentina-league-format";
 import {validateNationalCupPlanning} from "./national-cup-planning";
 import { validateContinentalPlans } from "./continental-plan";
 import { isSeasonPreparation } from "./season-preparation";
@@ -261,7 +262,8 @@ export function validateTournamentIntegrity(tournament: Tournament): string[] {
     issues.push(...validateContinentalGroupSchedule(tournament, tournament.matchdays));
   }
 
-  const regularArgentinaPhases = tournament.id === "arg-liga-profesional-2026"
+  // Liga Profesional (zones in 2026, one table from 2027): each regular phase is a single round.
+  const regularArgentinaPhases = isLigaProfesional(tournament)
     ? tournament.matchdays
       .map(({ phaseName }) => phaseName)
       .filter((phaseName): phaseName is string =>

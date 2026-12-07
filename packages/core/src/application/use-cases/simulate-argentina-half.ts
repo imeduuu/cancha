@@ -1,6 +1,7 @@
 import { DomainError } from "../../domain/domain-error.js";
 import type { Matchday, Tournament } from "../../domain/entities/tournament";
 import { advanceArgentinaPlayoffs } from "../../domain/services/argentina-clausura-playoffs";
+import { isLigaProfesional } from "../../domain/services/argentina-league-format";
 import type { TournamentRepository } from "../ports/tournament-repository";
 import { simulateFixtures, type SimulationMode } from "./simulate-fixtures";
 
@@ -38,7 +39,7 @@ export function simulateArgentinaHalf(
   repository: TournamentRepository,
   random: () => number = Math.random,
 ): SimulateArgentinaHalfResult {
-  if (tournament.id !== "arg-liga-profesional-2026") {
+  if (!isLigaProfesional(tournament)) {
     throw new DomainError("La simulación por Apertura y Clausura solo está disponible para Argentina.");
   }
 

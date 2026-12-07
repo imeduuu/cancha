@@ -31,8 +31,8 @@ export function confirmSeasonPlanning(review:SeasonPlanningReview,repository:Tou
  }else if(review.input.mode==="divisions"){
   if(!current.upper)throw new DomainError("Falta la pareja de divisiones revisada.");
   // Without the second division (only where its profile allows it), Primera alone with the clubs written by the user.
-  created=current.lower?createLinkedDivisionSeasons(current.upper,current.lower,review.input.incoming ?? [],review.input.sourceUrl ?? "",repository,undefined,undefined,{simulated:current.simulatedSources})
-   :[createUpperDivisionSeason(current.upper,review.input.incoming ?? [],review.input.sourceUrl ?? "",repository,undefined,undefined,{simulated:current.simulatedSources})];
+  created=current.lower?createLinkedDivisionSeasons(current.upper,current.lower,review.input.incoming ?? [],review.input.sourceUrl ?? "",repository,undefined,undefined,{simulated:current.simulatedSources,...(review.input.rivalries?{rivalries:review.input.rivalries}:{})})
+   :[createUpperDivisionSeason(current.upper,review.input.incoming ?? [],review.input.sourceUrl ?? "",repository,undefined,undefined,{simulated:current.simulatedSources,...(review.input.rivalries?{rivalries:review.input.rivalries}:{})})];
  }else if(review.input.mode==="national-cup")created=[createTournamentSeason(current.source!,review.input.targetSeason,repository,undefined,undefined,false,true,{regulationId:review.input.regulationId ?? "",targetId:review.input.targetId})];
  else created=[createTournamentSeason(current.source!,review.input.targetSeason,repository,undefined,undefined,false,true)];
  reviews.delete(review);return created;

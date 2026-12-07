@@ -3,6 +3,7 @@ import type { Fixture, Matchday, Tournament } from "../entities/tournament";
 import { calculateStandings } from "./standings";
 import { isValidFixtureResult } from "./match-result-validation";
 import { validateFixturePairings } from "./fixture-pairing-validation";
+import { argentinaLeagueFormat, isLigaProfesional, LPF_CLUBS } from "./argentina-league-format";
 import {
   reconcileFixtureParticipants,
   reconcileFixturesWithAdvancers,
@@ -17,20 +18,29 @@ const stageNames = [
 
 type TeamPair = readonly [string, string];
 
-function createRoundOf16Pairs(
+/**
+ * Octavos in bracket order, so that each later round pairs consecutive winners.
+ * 2026 (art. 8.2–8.4): P1 1A–8B, P2 1B–8A, P3 2A–7B, P4 2B–7A, P5 3A–6B, P6 3B–6A, P7 4A–5B, P8 4B–5A;
+ * cuartos C1 = P1–P8, C2 = P2–P7, C3 = P3–P6, C4 = P4–P5; semifinales C1–C4 and C2–C3.
+ */
+function createZoneRoundOf16Pairs(
   zoneA: readonly string[],
   zoneB: readonly string[],
 ): TeamPair[] {
-  return [
-    [zoneA[0], zoneB[7]],
-    [zoneB[3], zoneA[4]],
-    [zoneA[1], zoneB[6]],
-    [zoneB[2], zoneA[5]],
-    [zoneB[0], zoneA[7]],
-    [zoneA[3], zoneB[4]],
-    [zoneB[1], zoneA[6]],
-    [zoneA[2], zoneB[5]],
-  ];
+  const p = [
+    [zoneA[0], zoneB[7]], [zoneB[0], zoneA[7]], [zoneA[1], zoneB[6]], [zoneB[1], zoneA[6]],
+    [zoneA[2], zoneB[5]], [zoneB[2], zoneA[5]], [zoneA[3], zoneB[4]], [zoneB[3], zoneA[4]],
+  ] as TeamPair[];
+  return [p[0], p[7], p[3], p[4], p[1], p[6], p[2], p[5]];
+}
+
+/**
+ * From 2027 (LPF note of 29-10-2026): 1.º–16.º, 2.º–15.º… of the tournament table. The fixed bracket from the
+ * quarter-finals (1–16 with 8–9, and so on) is the approved provisional base.
+ */
+function createTableRoundOf16Pairs(table: readonly string[]): TeamPair[] {
+  return [[1, 16], [8, 9], [4, 13], [5, 12], [2, 15], [7, 10], [3, 14], [6, 11]]
+    .map(([home, away]) => [table[home - 1], table[away - 1]] as TeamPair);
 }
 
 function getKnockoutScore(fixture: Fixture): readonly [number, number] | undefined {
@@ -95,14 +105,14 @@ function getAdvancers(
   return advancingTeams;
 }
 
-function createNextRoundPairs(winners: readonly string[], roundIndex: number): TeamPair[] {
-  if (roundIndex === 0) {
-    return [[winners[0], winners[1]], [winners[2], winners[3]], [winners[4], winners[5]], [winners[6], winners[7]]];
+/** Consecutive winners meet; the better placed in the regular phase plays at home (arts. 8.2.1–8.4.1, 8.5.1). */
+function createNextRoundPairs(winners: readonly string[], better: (first: string, second: string) => number): TeamPair[] {
+  const pairs: TeamPair[] = [];
+  for (let index = 0; index + 1 < winners.length; index += 2) {
+    const [first, second] = [winners[index], winners[index + 1]];
+    pairs.push(better(first, second) <= 0 ? [first, second] : [second, first]);
   }
-  if (roundIndex === 1) {
-    return [[winners[0], winners[1]], [winners[2], winners[3]]];
-  }
-  return [[winners[0], winners[1]]];
+  return pairs;
 }
 
 function reconcileFixturesWithPairs(
@@ -110,6 +120,7 @@ function reconcileFixturesWithPairs(
   pairs: readonly TeamPair[],
   half: "Apertura" | "Clausura",
   phaseName: string,
+  season?: number,
 ): { fixtures: Fixture[]; unresolvedTeamIds: Set<string> } {
   const unresolvedTeamIds = new Set<string>();
   // Published games are chronological, whereas pairs are in bracket order.
@@ -126,9 +137,9 @@ function reconcileFixturesWithPairs(
       if (existing.homeTeamId !== homeTeamId) unresolvedTeamIds.add(existing.homeTeamId);
       if (existing.awayTeamId !== awayTeamId) unresolvedTeamIds.add(existing.awayTeamId);
       return reconcileFixtureParticipants(existing, homeTeamId, awayTeamId)
-        ?? createFixture(half, phaseName, index, homeTeamId, awayTeamId);
+        ?? createFixture(half, phaseName, index, homeTeamId, awayTeamId, season);
     }
-    return createFixture(half, phaseName, index, homeTeamId, awayTeamId);
+    return createFixture(half, phaseName, index, homeTeamId, awayTeamId, season);
   });
   return { fixtures: reconciledFixtures, unresolvedTeamIds };
 }
@@ -186,11 +197,12 @@ function createFixture(
   index: number,
   homeTeamId: string,
   awayTeamId: string,
+  season = 2026,
 ): Fixture {
   const stageIndex = stageNames.findIndex((stageName) => phaseName.endsWith(stageName));
   const stageId = ["octavos", "cuartos", "semifinales", "final"][stageIndex];
   return {
-    id: `arg-2026-${half.toLowerCase()}-${stageId}-${index + 1}`,
+    id: `arg-${season}-${half.toLowerCase()}-${stageId}-${index + 1}`,
     homeTeamId,
     awayTeamId,
     knockoutResolution: "extra-time-then-penalties",
@@ -232,7 +244,7 @@ function createMatchday(
     number: 1,
     leg: nextLeg,
     phaseName,
-    fixtures: reconcileFixturesWithPairs([], pairs, half, phaseName).fixtures,
+    fixtures: reconcileFixturesWithPairs([], pairs, half, phaseName, tournament.season).fixtures,
   };
 }
 
@@ -274,58 +286,12 @@ export function advanceArgentinaPlayoffs(
   tournament: Tournament,
   half: "Apertura" | "Clausura",
 ): Tournament {
-  if (tournament.id !== "arg-liga-profesional-2026") return tournament;
-
-  const regularMatchdays = getRegularPhase(tournament, half);
-  const zoneA = tournament.teams.filter((team) => team.groupName === "Zona A");
-  const zoneB = tournament.teams.filter((team) => team.groupName === "Zona B");
-  if (zoneA.length !== 15 || zoneB.length !== 15) return tournament;
-
-  const expectedRegularFixtures = zoneA.length * (zoneA.length + 1);
-  const actualRegularFixtures = regularMatchdays.reduce(
-    (count, matchday) => count + matchday.fixtures.length,
-    0,
-  );
-  const pairingIssues = validateFixturePairings(
-    regularMatchdays.map((matchday) => ({
-      number: matchday.number,
-      leg: matchday.leg,
-      phaseName: matchday.phaseName,
-      fixtures: matchday.fixtures.map((fixture) => ({
-        ...fixture,
-        homeTeamName: tournament.teams.find(({ id }) => id === fixture.homeTeamId)?.name,
-        awayTeamName: tournament.teams.find(({ id }) => id === fixture.awayTeamId)?.name,
-      })),
-    })),
-    {
-      format: "staged",
-      singleMeetingPhaseNames: regularMatchdays.flatMap(({ phaseName }) =>
-        phaseName ? [phaseName] : [],
-      ),
-    },
-  );
-  const regularPhaseComplete = regularMatchdays.length === 16
-    && actualRegularFixtures === expectedRegularFixtures
-    && pairingIssues.length === 0
-    && regularMatchdays.every((matchday) => matchday.fixtures.every((fixture) =>
-      isValidFixtureResult(tournament, matchday, fixture),
-    ));
-  if (!regularPhaseComplete) return clearUnresolvedPlayoffFixtures(tournament, half);
-
-  const standingsTournament: Tournament = {
-    ...tournament,
-    teams: tournament.teams,
-    matchdays: regularMatchdays,
-  };
-  const zoneAStandings = calculateStandings({
-    ...standingsTournament,
-    teams: zoneA,
-  }).slice(0, 8);
-  const zoneBStandings = calculateStandings({
-    ...standingsTournament,
-    teams: zoneB,
-  }).slice(0, 8);
-  if (zoneAStandings.length !== 8 || zoneBStandings.length !== 8) return tournament;
+  if (!isLigaProfesional(tournament)) return tournament;
+  const seeding = argentinaLeagueFormat(tournament) === "zones"
+    ? zoneSeeding(tournament, half) : tableSeeding(tournament, half);
+  if (seeding === "incomplete") return clearUnresolvedPlayoffFixtures(tournament, half);
+  if (!seeding) return tournament;
+  const { roundOf16, better } = seeding;
 
   let updatedTournament = tournament;
   let unresolvedTeamIds = new Set<string>();
@@ -337,12 +303,9 @@ export function advanceArgentinaPlayoffs(
       (matchday) => matchday.phaseName === phaseName,
     );
     let pairs = roundIndex === 0
-      ? createRoundOf16Pairs(
-        zoneAStandings.map((standing) => standing.teamId),
-        zoneBStandings.map((standing) => standing.teamId),
-      )
+      ? roundOf16
       : previousRoundWinners
-        ? createNextRoundPairs(previousRoundWinners, roundIndex - 1)
+        ? createNextRoundPairs(previousRoundWinners, better)
         : [];
 
     if (roundIndex > 0 && matchdays.length > 0 && previousRoundMatchdays) {
@@ -381,6 +344,7 @@ export function advanceArgentinaPlayoffs(
           pairs,
           half,
           phaseName,
+          updatedTournament.season,
         );
         for (const teamId of reconciled.unresolvedTeamIds) {
           unresolvedTeamIds.add(teamId);
@@ -406,6 +370,79 @@ export function advanceArgentinaPlayoffs(
   }
 
   return updatedTournament;
+}
+
+interface PlayoffSeeding {
+  readonly roundOf16: TeamPair[];
+  /** Negative when the first team is better placed in the regular phase. */
+  readonly better: (first: string, second: string) => number;
+}
+
+function regularPhaseIssues(tournament: Tournament, regularMatchdays: readonly Matchday[]) {
+  return validateFixturePairings(
+    regularMatchdays.map((matchday) => ({
+      number: matchday.number,
+      leg: matchday.leg,
+      phaseName: matchday.phaseName,
+      fixtures: matchday.fixtures.map((fixture) => ({
+        ...fixture,
+        homeTeamName: tournament.teams.find(({ id }) => id === fixture.homeTeamId)?.name,
+        awayTeamName: tournament.teams.find(({ id }) => id === fixture.awayTeamId)?.name,
+      })),
+    })),
+    {
+      format: "staged",
+      singleMeetingPhaseNames: regularMatchdays.flatMap(({ phaseName }) =>
+        phaseName ? [phaseName] : [],
+      ),
+    },
+  );
+}
+
+function regularPhaseComplete(tournament: Tournament, regularMatchdays: readonly Matchday[], days: number, fixtures: number): boolean {
+  return regularMatchdays.length === days
+    && regularMatchdays.reduce((count, matchday) => count + matchday.fixtures.length, 0) === fixtures
+    && regularPhaseIssues(tournament, regularMatchdays).length === 0
+    && regularMatchdays.every((matchday) => matchday.fixtures.every((fixture) =>
+      isValidFixtureResult(tournament, matchday, fixture),
+    ));
+}
+
+/** 2026: two zones of 15, 16 fechas (art. 8.1); the eight best of each zone. */
+function zoneSeeding(tournament: Tournament, half: "Apertura" | "Clausura"): PlayoffSeeding | "incomplete" | undefined {
+  const regularMatchdays = getRegularPhase(tournament, half);
+  const zoneA = tournament.teams.filter((team) => team.groupName === "Zona A");
+  const zoneB = tournament.teams.filter((team) => team.groupName === "Zona B");
+  if (zoneA.length !== 15 || zoneB.length !== 15) return undefined;
+  if (!regularPhaseComplete(tournament, regularMatchdays, 16, zoneA.length * (zoneA.length + 1))) return "incomplete";
+  const standingsTournament: Tournament = { ...tournament, matchdays: regularMatchdays };
+  const tables = [zoneA, zoneB].map(teams => calculateStandings({ ...standingsTournament, teams }));
+  const zoneAStandings = tables[0].slice(0, 8), zoneBStandings = tables[1].slice(0, 8);
+  if (zoneAStandings.length !== 8 || zoneBStandings.length !== 8) return undefined;
+  // Art. 8.5.1: same position in both zones → art. 10 a), b) (goal difference, goals for); fair play and draw are not computed.
+  const rank = new Map(tables.flatMap(table => table.map((row, index) => [row.teamId, [index, -row.points, -row.goalDifference, -row.goalsFor]] as const)));
+  const better = (first: string, second: string) => {
+    const [a, b] = [rank.get(first) ?? [], rank.get(second) ?? []];
+    for (let index = 0; index < a.length; index += 1) if (a[index] !== b[index]) return a[index] - b[index];
+    return 0;
+  };
+  return {
+    roundOf16: createZoneRoundOf16Pairs(zoneAStandings.map(row => row.teamId), zoneBStandings.map(row => row.teamId)),
+    better,
+  };
+}
+
+/** From 2027: one table of 30, 15 fechas per tournament; the 16 best of that tournament's table. */
+function tableSeeding(tournament: Tournament, half: "Apertura" | "Clausura"): PlayoffSeeding | "incomplete" | undefined {
+  const regularMatchdays = getRegularPhase(tournament, half);
+  if (tournament.teams.length !== LPF_CLUBS || regularMatchdays.length === 0) return undefined;
+  if (!regularPhaseComplete(tournament, regularMatchdays, 15, 15 * LPF_CLUBS / 2)) return "incomplete";
+  const table = calculateStandings({ ...tournament, matchdays: regularMatchdays }).map(row => row.teamId);
+  const position = new Map(table.map((teamId, index) => [teamId, index]));
+  return {
+    roundOf16: createTableRoundOf16Pairs(table.slice(0, 16)),
+    better: (first, second) => (position.get(first) ?? 99) - (position.get(second) ?? 99),
+  };
 }
 
 export function advanceArgentinaClausuraPlayoffs(tournament: Tournament): Tournament {

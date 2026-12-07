@@ -3,13 +3,18 @@ import type { Tournament } from "../../domain/entities/tournament";
 import type { Team } from "../../domain/entities/team";
 import type { TournamentRepository } from "../ports/tournament-repository";
 import { getDivisionTransition, type DivisionTransition } from "../../domain/services/division-season-transition";
-import { divisionCycleOfLower, divisionCycleOfUpper, type DivisionCycleProfile, type DivisionRole } from "../../domain/services/division-cycles";
+import { divisionCycleOfLower, divisionCycleOfUpper, type DivisionCycleProfile, type DivisionRole, type DivisionSeasonContext } from "../../domain/services/division-cycles";
+import type { RivalryPair } from "../../domain/services/argentina-league-format";
 import { validateTournamentIntegrity } from "../../domain/services/tournament-integrity";
 import { normalizeTeamName } from "../../domain/services/team-name";
 import { createActivityEvent } from "../services/activity-log";
 import { regularRounds, withGeneratedCalendar } from "./generate-season-calendar";
 
-interface LinkedSeasonOptions { readonly simulated?: boolean }
+interface LinkedSeasonOptions {
+  readonly simulated?: boolean;
+  /** «Clásicos» of the next Liga Profesional, by club name; absent, the suggestion of the country profile. */
+  readonly rivalries?: readonly RivalryPair[];
+}
 
 /** Creates both divisions of the next season with the computed movements; each country profile decides calendar and rules. */
 export function createLinkedDivisionSeasons(upper: Tournament, lower: Tournament,
@@ -27,12 +32,15 @@ export function createLinkedDivisionSeasons(upper: Tournament, lower: Tournament
   if (incoming.length !== transition.lowerRelegated.length)
     throw new DomainError(`Registra los ${transition.lowerRelegated.length} ascendidos desde las categorías inferiores.`);
   const url = sourceReference(sourceUrl, options);
-  const up = lower.teams.filter(team => transition.promoted.includes(team.id));
-  const down = upper.teams.filter(team => transition.upperRelegated.includes(team.id));
+  // In the transition's order: each club that comes up takes the place of the relegated club in the same position.
+  const up = transition.promoted.flatMap(id => lower.teams.filter(team => team.id === id));
+  const down = transition.upperRelegated.flatMap(id => upper.teams.filter(team => team.id === id));
   const upperTeams = [...upper.teams.filter(team => !transition.upperRelegated.includes(team.id)), ...up];
   const lowerTeams = [...lower.teams.filter(team => !transition.promoted.includes(team.id)
     && !transition.lowerRelegated.includes(team.id)), ...down, ...incoming];
-  const plan = seasonFactory(profile, [upper, lower], stored, url, createId, now);
+  const plan = seasonFactory(profile, [upper, lower], stored, url, createId, now, {
+    relegated: down.map(team => team.name), promoted: up.map(team => team.name),
+    ...(options.rivalries ? { rivalries: options.rivalries } : {}) });
   const next = [plan.create(upper, "upper", upperTeams), plan.create(lower, "lower", lowerTeams)];
   const identities = next.flatMap(item => item.teams.map(team => normalizeTeamName(team.averageIdentity ?? team.name)));
   if (new Set(identities).size !== identities.length) throw new DomainError("Un club no puede participar en ambas divisiones de la nueva temporada.");
@@ -59,7 +67,10 @@ export function createUpperDivisionSeason(upper: Tournament, incoming: readonly 
   if (incoming.length !== required) throw new DomainError(`Registra los ${required} clubes que ascienden desde la segunda división.`);
   const url = sourceReference(sourceUrl, options);
   const teams = [...upper.teams.filter(team => !transition.upperRelegated.includes(team.id)), ...incoming];
-  const plan = seasonFactory(profile, [upper], stored, url, createId, now, "clubes que ascienden");
+  const plan = seasonFactory(profile, [upper], stored, url, createId, now, {
+    relegated: upper.teams.filter(team => transition.upperRelegated.includes(team.id))
+      .sort((a, b) => transition.upperRelegated.indexOf(a.id) - transition.upperRelegated.indexOf(b.id)).map(team => team.name),
+    promoted: incoming.map(team => team.name), ...(options.rivalries ? { rivalries: options.rivalries } : {}) }, "clubes que ascienden");
   const next = plan.create(upper, "upper", teams);
   plan.save(repository, [next], `Se planificó ${next.name}, conservando la temporada anterior.`, { upperId: upper.id },
     { ...transition, promoted: incoming.map(team => team.name) });
@@ -76,7 +87,8 @@ function sourceReference(sourceUrl: string, options: LinkedSeasonOptions): URL |
 }
 
 function seasonFactory(profile: DivisionCycleProfile, sources: readonly Tournament[], stored: readonly Tournament[],
-  url: URL | undefined, createId: () => string, now: () => Date, incomingLabel = "ascendidos inferiores") {
+  url: URL | undefined, createId: () => string, now: () => Date, context: DivisionSeasonContext,
+  incomingLabel = "ascendidos inferiores") {
   const season = sources[0].season! + 1;
   const ids = new Set(stored.flatMap(item => [item.id, ...item.teams.map(team => team.id),
     ...item.matchdays.flatMap(day => day.fixtures.map(fixture => fixture.id))]));
@@ -95,7 +107,7 @@ function seasonFactory(profile: DivisionCycleProfile, sources: readonly Tourname
     const names = teams.map(team => normalizeTeamName(team.name));
     if (new Set(names).size !== teams.length || names.some(name => !name))
       throw new DomainError("Los participantes de la nueva temporada contienen nombres vacíos o duplicados.");
-    const blueprint = profile.nextSeason(source, role, season, regularRounds(source));
+    const blueprint = profile.nextSeason(source, role, season, regularRounds(source), context);
     const next: Tournament = {
       id: uniqueId(), competitionId, season, name: `${source.name.replace(/\s+\d{4}$/, "")} ${season}`,
       teams: teams.map(({ groupName: _group, competitionNumber: _number, ...team }) => ({ ...team, id: uniqueId() })),
@@ -110,7 +122,12 @@ function seasonFactory(profile: DivisionCycleProfile, sources: readonly Tourname
     };
     const issues = validateTournamentIntegrity(next);
     if (issues.length) throw new DomainError(issues[0]);
-    return blueprint.rounds ? withGeneratedCalendar(next, blueprint.rounds, uniqueId) : next;
+    if (blueprint.rounds) return withGeneratedCalendar(next, blueprint.rounds, uniqueId);
+    if (!blueprint.calendar) return next;
+    const scheduled = blueprint.calendar(next, uniqueId);
+    const calendarIssues = validateTournamentIntegrity(scheduled);
+    if (calendarIssues.length) throw new DomainError(calendarIssues[0]);
+    return scheduled;
   };
   const save = (repository: TournamentRepository, next: readonly Tournament[], summary: string,
     before: Record<string, string>, transition: DivisionTransition | (Omit<DivisionTransition, "promoted"> & { promoted: readonly string[] })) => {

@@ -104,7 +104,9 @@ function getInitialTournamentLeg(tournament: Tournament): number {
 }
 
 import { secondDivisionKind } from "@cancha/core/domain/services/second-division-rules";
-import { compactViewCopy, feedbackCopy, homeCopy, terms, toolNames } from "./copy";
+import { compactViewCopy, feedbackCopy, homeCopy, terms, toolNames, unofficialDataCopy } from "./copy";
+import { isArgentinaAnnualLeague } from "@cancha/core/domain/services/argentina-league-champion";
+import { argentinaLeagueFormat, isProvisionalLigaProfesional } from "@cancha/core/domain/services/argentina-league-format";
 import { useCompactViewport } from "./use-compact-viewport";
 import { ToastProvider, useToast, type ToastTone } from "./components/toast-region";
 import { ServerWakeNotice } from "./components/server-wake-notice";
@@ -551,7 +553,10 @@ function Application({ libraryBackend }: AppProps) {
     : tournament?.matchdays ?? [], [activePhase, tournament]);
   const secondKind = tournament ? secondDivisionKind(tournament) : undefined;
   const isSecondDivisionPlayoffPhase = Boolean(secondKind && activePhase && activePhase.name !== "Fase regular");
-  const isArgentinaTournament = tournament?.id === "arg-liga-profesional-2026";
+  // Liga Profesional with Apertura and Clausura: zones in 2026, one table of 30 from 2027 (by competition and phase).
+  const isArgentinaTournament = !!tournament && isArgentinaAnnualLeague(tournament);
+  const argentinaZones = isArgentinaTournament && argentinaLeagueFormat(tournament!) === "zones";
+  const unofficialLeague = isArgentinaTournament && isProvisionalLigaProfesional(tournament!);
   const isChileanAscensoTournament = !!tournament && isChileanAscenso(tournament);
   const isChileanAscensoPlayoffPhase = isChileanAscensoTournament
     && Boolean(activePhase?.name.startsWith("Liguilla de Ascenso"));
@@ -575,7 +580,7 @@ function Application({ libraryBackend }: AppProps) {
     : regularSeasonMatchdays.filter((matchday) =>
       matchday.phaseName?.includes(selectedTournamentHalf),
     );
-  const argentinaStandingsTeams = argentinaTableView === "annual"
+  const argentinaStandingsTeams = argentinaTableView === "annual" || !argentinaZones
     ? tournament?.teams ?? []
     : tournament?.teams.filter((team) => team.groupName === selectedArgentinaGroup) ?? [];
   const visibleTeamIds = new Set(visibleMatchdays.flatMap((matchday) =>
@@ -2085,6 +2090,11 @@ function Application({ libraryBackend }: AppProps) {
               </div>
               <div className="board-standings" hidden={routeSection !== "tabla"}>
               <DeferredPanel fallback={null}><ChampionCards tournament={tournament} activity={scopedActivityEvents} /></DeferredPanel>
+              {unofficialLeague && (
+                <p className="playoff-format-note unofficial-data-note">
+                  <strong>{unofficialDataCopy.label}.</strong> {unofficialDataCopy.provisionalLeague(tournament.season)}
+                </p>
+              )}
               {isArgentinaTournament && (
                 <label className="table-view-select">
                   <span>Tabla que quieres consultar</span>
@@ -2093,8 +2103,10 @@ function Application({ libraryBackend }: AppProps) {
                     value={argentinaTableView}
                     onChange={(event) => setArgentinaTableView(event.target.value)}
                   >
-                    <option value="zona-a">Apertura/Clausura · Zona A</option>
-                    <option value="zona-b">Apertura/Clausura · Zona B</option>
+                    {argentinaZones ? <>
+                      <option value="zona-a">Apertura/Clausura · Zona A</option>
+                      <option value="zona-b">Apertura/Clausura · Zona B</option>
+                    </> : <option value="zona-a">Apertura/Clausura · Tabla del torneo</option>}
                     <option value="annual">Tabla anual acumulada</option>
                   </select>
                 </label>
@@ -2117,15 +2129,17 @@ function Application({ libraryBackend }: AppProps) {
                 placementRules={isArgentinaTournament
                   ? argentinaTableView === "annual"
                     ? tournament.placementRules
-                    : { playoffPlaces: { from: 1, to: 8 } }
+                    : { playoffPlaces: { from: 1, to: argentinaZones ? 8 : 16 } }
                   : tournament.placementRules}
                 heading={isArgentinaTournament
                   ? argentinaTableView === "annual"
                     ? "Tabla anual acumulada"
-                    : `${selectedArgentinaGroup} · ${selectedTournamentHalf}`
+                    : argentinaZones ? `${selectedArgentinaGroup} · ${selectedTournamentHalf}` : `Torneo ${selectedTournamentHalf}`
                   : undefined}
                 placementNote={isArgentinaTournament && argentinaTableView !== "annual"
-                  ? "Avanzan a playoffs los ocho primeros de cada zona. La tabla incluye los partidos interzonales del Apertura o Clausura seleccionado."
+                  ? argentinaZones
+                    ? "Avanzan a playoffs los ocho primeros de cada zona. La tabla incluye los partidos interzonales del Apertura o Clausura seleccionado."
+                    : "Avanzan a playoffs los 16 primeros del Apertura o Clausura seleccionado: 1.º–16.º, 2.º–15.º y así sucesivamente."
                   : undefined}
                 internationalQualifications={internationalQualifications}
                 relegationAverages={relegationAverages}
@@ -2158,10 +2172,14 @@ function Application({ libraryBackend }: AppProps) {
                 && !activePhase.name.includes("Fase regular")
                 && !activePhase.name.includes("Fase de grupos") && (
                   <p className="playoff-format-note">
+                    {unofficialLeague && <><strong>{unofficialDataCopy.label}.</strong>{" "}</>}
                     {activePhase.name.includes("Octavos")
-                      ? "Cruces entre zonas: 1.º A–8.º B, 2.º A–7.º B y así sucesivamente hasta 8.º A–1.º B."
+                      ? argentinaZones
+                        ? "Cruces entre zonas: 1.º A–8.º B, 2.º A–7.º B y así sucesivamente hasta 8.º A–1.º B."
+                        : "Cruces de la tabla del torneo: 1.º–16.º, 2.º–15.º y así sucesivamente; desde cuartos, cuadro fijo (el ganador de 1.º–16.º con el de 8.º–9.º)."
                       : "Eliminación directa."}
-                    {" "}Si persiste el empate, se juega prórroga y luego penales.
+                    {" "}Partido único en la cancha del mejor ubicado; si persiste el empate, se juega prórroga y luego penales.
+                    {unofficialLeague && <>{" "}{unofficialDataCopy.provisionalLeague(tournament.season)}</>}
                   </p>
                 )}
               </div>

@@ -57,13 +57,13 @@ export function evaluateSeasonClosure(t: Tournament, tournaments: readonly Tourn
     relegated: ascenso.relegated.map(teamId => ({teamId, destination: `Desciende a Segunda División${suffix}`})),
     pending: ascenso.pending, complete: ascenso.complete} : undefined;
   if (division) blockers.push(...division.pending);
-  // LPF 2026: Tabla General (art. 24) and relegations by average and annual table (art. 26 / art. 93 del Estatuto).
+  // Liga Profesional: Tabla General (art. 24 of the 2026 regulation, provisional base from 2027) and relegations by average and annual table (art. 26 / art. 93 del Estatuto).
   const lpf = isArgentinaAnnualLeague(t);
   const lpfRelegations = lpf ? getArgentinaRelegations(t, tournaments) : undefined;
   if (lpfRelegations?.pending.length)
     (simulated ? warnings : blockers).push(...lpfRelegations.pending.map(reason => `Descensos de la Liga Profesional: ${reason}`));
   const tables = finalStandings ? [{label: simulated ? "Clasificación final (simulada)" : "Clasificación final", rows: finalStandings}]
-    : lpf ? [{label: "Tabla General 2026", rows: getArgentinaGeneralTable(t)}]
+    : lpf ? [{label: `Tabla General ${t.season}`, rows: getArgentinaGeneralTable(t)}]
     : ascenso ? [{label: "Fase regular", rows: calculateStandings({...t, matchdays: [...chileanAscensoRegularMatchdays(t)]})}]
     : division ? (secondDivisionKind(t) === "argentina" ? divisionZoneTournaments(t) : [regularDivisionTournament(t)])
       .map(zone => ({label: zone.zoneName ?? "Fase regular", rows: calculateStandings(zone)})) : [];

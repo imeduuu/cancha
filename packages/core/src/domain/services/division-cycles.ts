@@ -1,10 +1,14 @@
 import type { CompetitionRulesConfiguration, Tournament, TournamentPlacementRules } from "../entities/tournament";
 import type { TieBreaker } from "../value-objects/tie-breaker";
-import { getTournamentCompetitionId } from "./tournament-history";
 import { isChileanAscenso } from "./chilean-ascenso-playoff-progression";
 import { getChileanDivisionTransition, isChileanPrimera } from "./chilean-division-transition";
 import { getBrazilDivisionTransition, getBrazilUpperOnlyTransition } from "./brazil-division-transition";
-import { getArgentinaDivisionTransition } from "./argentina-division-transition";
+import { getArgentinaDivisionTransition, getArgentinaUpperOnlyTransition } from "./argentina-division-transition";
+import {
+  argentinaLeagueFormat, generateArgentinaAnnualCalendar, isLigaProfesional, LPF_TOURNAMENT_TIE_BREAKERS,
+  provisionalLigaProfesionalRules, repeatArgentinaAnnualCalendar, sameRivalries, suggestNextRivalries, type RivalryPair,
+} from "./argentina-league-format";
+import { normalizeTeamName } from "./team-name";
 import type { DivisionTransition } from "./division-season-transition";
 import {
   isBrazilianSerieA, secondDivisionKind, SERIE_A_CLUBS, SERIE_A_RELEGATION_PLACES, SERIE_A_ROUNDS, SERIE_A_RULES_URL,
@@ -21,8 +25,18 @@ export interface DivisionSeasonBlueprint {
   readonly tieBreakers?: readonly TieBreaker[];
   readonly placementRules?: TournamentPlacementRules;
   readonly competitionRules?: CompetitionRulesConfiguration;
+  /** Calendar built by the country itself (Argentina), instead of a plain round robin. */
+  readonly calendar?: (next: Tournament, createId: () => string) => Tournament;
   /** Sentence of the planning note that describes the calendar and the rules of the new season. */
   readonly note: string;
+}
+
+/** What the creation knows about the movements, by club name and in the transition's order. */
+export interface DivisionSeasonContext {
+  readonly relegated: readonly string[];
+  readonly promoted: readonly string[];
+  /** «Clásicos» chosen by the user (Argentina); absent, the suggestion is used. */
+  readonly rivalries?: readonly RivalryPair[];
 }
 
 export interface DivisionCycleProfile {
@@ -37,14 +51,17 @@ export interface DivisionCycleProfile {
    */
   readonly upperOnly?: {
     readonly promotedCount: number;
+    /** How people call both divisions, for the planning messages. */
+    readonly upperName: string;
+    readonly lowerName: string;
     transition(upper: Tournament, history: readonly Tournament[]): DivisionTransition;
   };
   /** Chile asks for confirmed closures of both divisions before planning the next season. */
   readonly requiresConfirmedClosure: boolean;
-  nextSeason(source: Tournament, role: DivisionRole, season: number, rounds: number): DivisionSeasonBlueprint;
+  nextSeason(source: Tournament, role: DivisionRole, season: number, rounds: number,
+    context: DivisionSeasonContext): DivisionSeasonBlueprint;
 }
 
-const identity = (t: Tournament) => t.competitionId ?? getTournamentCompetitionId(t.id) ?? t.id;
 const pendingCalendar = (season: number) => `Calendario, zonas y reglamento ${season} pendientes; no es un fixture oficial.`;
 
 const chile: DivisionCycleProfile = {
@@ -64,12 +81,36 @@ const chile: DivisionCycleProfile = {
 
 const argentina: DivisionCycleProfile = {
   id: "argentina",
-  isUpper: t => identity(t) === "arg-liga-profesional",
+  isUpper: isLigaProfesional,
   isLower: t => secondDivisionKind(t) === "argentina",
   transition: getArgentinaDivisionTransition,
+  upperOnly: { promotedCount: 2, upperName: "Liga Profesional", lowerName: "Primera Nacional", transition: getArgentinaUpperOnlyTransition },
   requiresConfirmedClosure: false,
-  nextSeason: (_source, _role, season) => ({ note: pendingCalendar(season) }),
+  nextSeason: (source, role, season, _rounds, context) => role === "lower" ? { note: pendingCalendar(season) } : {
+    tieBreakers: LPF_TOURNAMENT_TIE_BREAKERS,
+    competitionRules: provisionalLigaProfesionalRules(season),
+    calendar: (next, createId) => ({ ...next, format: "staged", legs: 2,
+      matchdays: argentinaNextCalendar(source, next, context, createId),
+      calendarProvenance: "local-generated", sourceName: "Calendario local generado por usuario" }),
+    note: `Datos no oficiales: calendario local de 30 fechas sin zonas (Apertura 1–15 y Clausura 16–30, con el clásico repetido y la localía invertida) según el formato aprobado por la LPF el 29-10-2026; clásicos provisionales hasta que la LPF publique el fixture ${season}; desempates, playoffs y descensos con el reglamento 2026 como base provisional; no es un fixture oficial.`,
+  },
 };
+
+/** Clásicos of the next Liga Profesional: the user's, or the source's with each club that comes up in a relegated club's place. */
+export function nextArgentinaRivalries(source: Tournament, context: DivisionSeasonContext): readonly RivalryPair[] {
+  return context.rivalries ?? suggestNextRivalries(source, context.relegated, context.promoted);
+}
+
+function argentinaNextCalendar(source: Tournament, next: Tournament, context: DivisionSeasonContext, createId: () => string) {
+  const suggested = suggestNextRivalries(source, context.relegated, context.promoted);
+  const rivalries = nextArgentinaRivalries(source, context);
+  // One table already (2027 → 2028): the fixture repeats with the home teams inverted, unless the user changed the clásicos.
+  if (argentinaLeagueFormat(source) === "single-table" && suggested.length === next.teams.length / 2 && sameRivalries(rivalries, suggested)) {
+    const replacements = new Map(context.relegated.map((name, index) => [normalizeTeamName(name), context.promoted[index]]));
+    return repeatArgentinaAnnualCalendar(source, next.teams, replacements, createId);
+  }
+  return generateArgentinaAnnualCalendar(next.teams, rivalries, createId);
+}
 
 /** Série A from 2027: the 2026 REC is the provisional base until the CBF publishes the new regulations. */
 function provisionalSerieARules(season: number): CompetitionRulesConfiguration {
@@ -87,7 +128,7 @@ const brasil: DivisionCycleProfile = {
   isUpper: isBrazilianSerieA,
   isLower: t => secondDivisionKind(t) === "brasil",
   transition: (upper, lower) => getBrazilDivisionTransition(upper, lower),
-  upperOnly: { promotedCount: SERIE_A_RELEGATION_PLACES, transition: upper => getBrazilUpperOnlyTransition(upper) },
+  upperOnly: { promotedCount: SERIE_A_RELEGATION_PLACES, upperName: "Série A", lowerName: "Série B", transition: upper => getBrazilUpperOnlyTransition(upper) },
   requiresConfirmedClosure: false,
   nextSeason: (source, role, season) => role === "lower" ? { note: pendingCalendar(season) } : {
     rounds: 2, tieBreakers: SERIE_A_TIE_BREAKERS,

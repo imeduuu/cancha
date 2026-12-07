@@ -2,17 +2,19 @@ import type { Tournament } from "../entities/tournament";
 import { calculateStandings, hasUniqueStandingsLeader, type TeamStanding } from "./standings";
 import { isValidFixtureResult } from "./match-result-validation";
 import { argentinaHalves, getArgentinaHalfFinalWinner } from "./argentina-half-champions";
+import { isLigaProfesional, regularPhaseName } from "./argentina-league-format";
 
-const identity = (t: Tournament) => t.competitionId ?? t.id.replace(/-(?:19|20)\d{2}$/, "");
-
-/** LPF 2026: one tournament with Apertura and Clausura (zones and playoffs). */
+/**
+ * Liga Profesional as one annual tournament with Apertura and Clausura (with zones in 2026, one table from 2027),
+ * recognised by competition and phase, not by year.
+ */
 export function isArgentinaAnnualLeague(t: Tournament): boolean {
-  return identity(t) === "arg-liga-profesional" && t.season === 2026
-    && t.matchdays.some(day => day.phaseName === "Torneo Apertura · Fase regular");
+  return isLigaProfesional(t) && Number.isSafeInteger(t.season)
+    && t.matchdays.some(day => day.phaseName === regularPhaseName("Apertura"));
 }
 
 /**
- * Tabla General de Posiciones 2026 (art. 24.1): only the zone phases of both halves, no playoffs.
+ * Tabla General de Posiciones (art. 24.1 of the 2026 regulation; provisional base from 2027): only the zone phases of both halves, no playoffs.
  * Art. 24.3 a-b: goal difference, then goals for. Fair Play (c) and the draw (d) are not computed.
  */
 export function argentinaGeneralTableTournament(t: Tournament): Tournament {
@@ -25,14 +27,14 @@ export function getArgentinaGeneralTable(t: Tournament): readonly TeamStanding[]
 }
 
 export interface ArgentinaLeagueChampion {
-  /** «Campeón de Liga 2026» (art. 24.2). */
+  /** «Campeón de Liga» (art. 24.2 of the 2026 regulation; from 2027, leader of the 30-fecha table). */
   readonly champion?: string;
   readonly pending: readonly string[];
 }
 
 /** Requires the whole season played (both halves and their finals) and a unique leader of the Tabla General. */
 export function getArgentinaLeagueChampion(t: Tournament): ArgentinaLeagueChampion {
-  if (!isArgentinaAnnualLeague(t)) return { pending: ["La temporada no es la Liga Profesional 2026."] };
+  if (!isArgentinaAnnualLeague(t)) return { pending: ["La temporada no es la Liga Profesional con Apertura y Clausura."] };
   const pending: string[] = [];
   if (t.matchdays.some(day => day.fixtures.length === 0 || day.fixtures.some(fixture => !isValidFixtureResult(t, day, fixture))))
     pending.push("La temporada tiene partidos o fases pendientes.");

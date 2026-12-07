@@ -5,7 +5,8 @@ import type {
 } from "../entities/tournament";
 import type { TieBreaker } from "../value-objects/tie-breaker";
 
-import { NACIONAL_RULES_URL, SERIE_A_RULES_URL, SERIE_A_TIE_BREAKERS, SERIE_B_RULES_URL } from "./second-division-rules";
+import { LPF_RULES_URL, NACIONAL_RULES_URL, SERIE_A_RULES_URL, SERIE_A_TIE_BREAKERS, SERIE_B_RULES_URL } from "./second-division-rules";
+import { LPF_TOURNAMENT_TIE_BREAKERS } from "./argentina-league-format";
 
 interface RulePreset {
   readonly season: number;
@@ -119,13 +120,11 @@ const season2026Presets: Readonly<Record<string, RulePreset>> = {
   },
   "arg-liga-profesional-2026": {
     season: 2026,
-    standings: "pending",
+    standings: "verified",
     placements: "provisional",
-    sourceUrls: [
-      "https://www.espn.com/soccer/fixtures/_/league/arg.1",
-      "https://www.tycsports.com/liga-profesional-de-futbol/tabla-anual-2026-clasificacion-libertadores-sudamericana-2027-id751165.html",
-    ],
-    standingsNote: genericStandingsNote,
+    sourceUrls: [LPF_RULES_URL],
+    tieBreakers: LPF_TOURNAMENT_TIE_BREAKERS,
+    standingsNote: "Reglamento LPF 2026: zonas de 15 a una rueda más el clásico o interzonal de los libres y una fecha interzonal, 16 fechas (arts. 8 y 14). Desempate en cada zona (art. 10): diferencia de goles, goles a favor y enfrentamiento directo; fair play y sorteo no se calculan. Tabla General (art. 24): diferencia de goles y goles a favor; los empates que definen descenso van a partido de desempate (art. 24.4 y 26.2).",
     placementsNote:
       "Cupos base sujetos a corrimientos por campeones de Apertura, Clausura y Copa Argentina. El descenso por promedios no se calcula en esta tabla.",
     conditionalPlacements: [{

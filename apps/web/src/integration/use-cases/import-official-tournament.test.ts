@@ -450,7 +450,7 @@ describe("importOfficialTournament", () => {
     ]);
     expect(tournament.placementRules?.note).toBe("Criterios oficiales");
     expect(tournament.competitionRules?.verification).toEqual({
-      standings: "pending",
+      standings: "verified",
       placements: "provisional",
     });
     expect(tournament.matchdays[0].fixtures[0]).toMatchObject({

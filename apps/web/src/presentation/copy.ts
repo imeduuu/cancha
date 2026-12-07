@@ -53,6 +53,13 @@ export const terms = {
   regularPhase: "Fase regular",
 } as const;
 
+/** Temporadas con reglas provisionales (Liga Profesional desde 2027): etiqueta visible en la tabla y el cuadro. */
+export const unofficialDataCopy = {
+  label: "Datos no oficiales",
+  provisionalLeague: (season: number | undefined) =>
+    `La tabla y el cuadro se basan en el reglamento 2026 hasta que exista el reglamento ${season ?? "de la temporada"}.`,
+} as const;
+
 /** Selector de tema de la cabecera. */
 export const themeCopy = {
   label: "Tema",

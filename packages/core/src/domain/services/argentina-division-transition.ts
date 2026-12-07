@@ -5,6 +5,7 @@ import { getDivisionOutcome } from "./second-division-progression";
 import { secondDivisionKind } from "./second-division-rules";
 import { normalizeTeamName } from "./team-name";
 import { argentinaHalves, getArgentinaHalfFinalWinner } from "./argentina-half-champions";
+import { argentinaRegularMatchesPerTeam, isLigaProfesional, LPF_CLUBS, LPF_IDENTITY } from "./argentina-league-format";
 import type { DivisionTransition } from "./division-season-transition";
 
 /** Liga Profesional ↔ Primera Nacional of the same season (art. 26 Reglamento LPF 2026, art. 93 Estatuto AFA). */
@@ -16,10 +17,23 @@ export function getArgentinaDivisionTransition(upper: Tournament, lower: Tournam
     promoted: outcome.promoted, upperRelegated,
     lowerRelegated: outcome.relegated.map(row => row.teamId), pending: [...new Set(pending)],
   });
-  if (secondDivisionKind(lower) !== "argentina" || (upper.competitionId ?? upper.id.replace(/-2026$/, "")) !== "arg-liga-profesional"
-    || upper.season !== lower.season || lower.season !== 2026) {
-    pending.push("Selecciona Primera y Segunda del mismo país y temporada 2026."); return result();
+  if (secondDivisionKind(lower) !== "argentina" || !isLigaProfesional(upper) || upper.season !== lower.season) {
+    pending.push(`Selecciona Primera y Segunda del mismo país y temporada ${lower.season ?? ""}.`.replace(" .", ".")); return result();
   }
+  const upperSide = getArgentinaUpperOnlyTransition(upper, history);
+  pending.push(...upperSide.pending);
+  return result(upperSide.upperRelegated);
+}
+
+/**
+ * Liga Profesional without its Primera Nacional (e.g. 2027 → 2028, when the Nacional has no calendar): the two
+ * relegations are computed and the clubs that come up are written by the user.
+ */
+export function getArgentinaUpperOnlyTransition(upper: Tournament, history: readonly Tournament[]): DivisionTransition {
+  const pending: string[] = [];
+  const result = (upperRelegated: readonly string[] = []): DivisionTransition =>
+    ({ promoted: [], upperRelegated, lowerRelegated: [], pending: [...new Set(pending)] });
+  if (!isLigaProfesional(upper)) { pending.push("Selecciona la Liga Profesional de Argentina."); return result(); }
   if (!upper.matchdays.length || upper.matchdays.some(day => day.fixtures.some(fixture =>
     !isValidFixtureResult(upper, day, fixture)))) {
     pending.push("La Primera División tiene partidos o fases pendientes."); return result();
@@ -39,22 +53,31 @@ export interface ArgentinaRelegations {
   readonly pending: readonly string[];
 }
 
-/** LPF 2026 relegations: worst three-season average plus last of the annual table (regular phases only). */
+/**
+ * Liga Profesional relegations (art. 26 Reglamento LPF 2026 → art. 93 Estatuto AFA; kept from 2027 by the LPF):
+ * worst average of the season and the two previous ones, plus last of the annual table (regular phases only:
+ * 32 matches with zones, 30 in one table). A previous season counts when its coverage is complete or it is a
+ * local season planned and fully played in the app.
+ */
 export function getArgentinaRelegations(upper: Tournament, history: readonly Tournament[]): ArgentinaRelegations {
-  const expectedUpper = "arg-liga-profesional";
+  const expectedUpper = LPF_IDENTITY;
   const pending: string[] = [];
   const none = (): ArgentinaRelegations => ({ relegated: [], pending: [...new Set(pending)] });
   const regular: Tournament = { ...upper, matchdays: upper.matchdays.filter(day => day.phaseName?.endsWith("Fase regular")) };
   const table = calculateStandings(regular);
-  if (table.length !== 30 || table.some(row => row.played !== 32)) {
+  const expectedMatches = argentinaRegularMatchesPerTeam(upper);
+  if (table.length !== LPF_CLUBS || table.some(row => row.played !== expectedMatches)) {
     pending.push("El calendario de Primera no acredita toda la fase regular."); return none();
   }
-  const seasons = [2024, 2025, 2026];
+  const current = upper.season!;
+  const seasons = [current - 2, current - 1, current];
   const seasonal: Tournament[] = [];
   for (const season of seasons) {
-    const candidates = season === 2026 ? [regular] : history.filter(item =>
+    const candidates = season === current ? [regular] : history.filter(item =>
       item.competitionId === expectedUpper && item.season === season);
-    if (candidates.length !== 1 || (season !== 2026 && candidates[0].importCoverage !== "complete")) {
+    const usable = (item: Tournament) => item.importCoverage === "complete"
+      || (item.calendarProvenance === "local-generated" && !!item.seasonPreparation);
+    if (candidates.length !== 1 || (season !== current && !usable(candidates[0]))) {
       pending.push(`Falta una temporada ${season} de Primera con cobertura completa verificada para promedios.`); continue;
     }
     const item = candidates[0];
