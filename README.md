@@ -4,11 +4,25 @@
 
 Cancha es una aplicación para preparar, simular y archivar campeonatos de Chile, Argentina, Brasil y competiciones continentales. Configura equipos, temporadas, reglas y calendarios; importa datos disponibles, registra o simula resultados y consulta tablas, progresiones y antecedentes deportivos. Sin cuenta, la biblioteca queda en este navegador; con cuenta opcional, se sincroniza con el servidor. Consulta [cuenta y biblioteca](#cuenta-y-biblioteca-en-el-servidor), [puntos de guardado](docs/save-checkpoints.md) y [coordinación entre pestañas](docs/cross-tab-write-coordination.md).
 
-La versión actual es **v1.1.0**, centrada en la experiencia de usuario (inicio, asistente para crear torneos, Resumen, tema claro/oscuro y pantallas de 360 px). El resumen de las diez fases de la v1.0.0 y de cada entrega está en [CHANGELOG.md](CHANGELOG.md).
+La versión actual es **v1.2.0**: temporadas 2027 de Argentina y Brasil, cupos de Libertadores y Sudamericana 2027, actualización de torneos importados con los resultados oficiales y una web desplegada más tolerante al servidor dormido. La v1.1.0 se centró en la experiencia de usuario (inicio, asistente para crear torneos, Resumen, tema claro/oscuro y pantallas de 360 px). El resumen de las diez fases de la v1.0.0 y de cada entrega está en [CHANGELOG.md](CHANGELOG.md).
 
 ## Portafolio
 
-[Abrir la demo](https://cancha-eduardo-dominguez.vercel.app). La interfaz se sirve en Vercel y la API en Render; cuando la API lleva tiempo inactiva, su plan gratuito entra en reposo y la primera petición puede demorar aproximadamente un minuto en despertar. La interfaz puede abrir antes que las funciones que necesitan la API.
+**[Abrir la demo](https://cancha-eduardo-dominguez.vercel.app)** (no hace falta cuenta: sin sesión, todo se guarda en el navegador).
+
+> **La primera carga puede tardar alrededor de un minuto.** La interfaz se sirve en Vercel y la API en el plan gratuito de Render, que se duerme tras un rato sin uso. La web abre al instante, pero lo que necesita la API (cuenta, biblioteca en el servidor, importar desde fuentes oficiales) espera a que despierte: mientras tanto se ve «Despertando el servidor, puede tardar hasta un minuto…» y la web reintenta sola durante 90 s antes de mostrar un error. Una vez despierta, responde con normalidad.
+
+### Novedades de la v1.2
+
+- **Temporada 2027 de Argentina y Brasil.** La Liga Profesional 2027 se planifica con el formato aprobado por la LPF (30 clubes sin zonas, clásicos editables y playoffs 1.º–16.º) y la Série A 2027 con 38 fechas listas para simular, con o sin la Série B importada. Ver [planificación de temporadas](docs/season-planning-center.md).
+- **Cupos de Libertadores y Sudamericana 2027.** Desde «Cerrar temporada», el reparto de cupos de Chile, Argentina y Brasil según cada reglamento nacional, con cada regla marcada como verificada, provisional o por definir; la edición se prepara con cupos «Por definir» asignables a mano y el partido por Chile 4. Ver [clasificación continental](docs/continental-qualification.md).
+- **Actualizar con resultados oficiales.** Un torneo importado vuelve a consultar su fuente y muestra, antes de escribir, los partidos y resultados nuevos y los que contradicen al oficial. Ver [docs/official-refresh.md](docs/official-refresh.md).
+- **Fases de ascenso importadas** de Primera Nacional y Série B, y la Liguilla de Primera B completa hasta el ascenso.
+- **Descargar la tabla como imagen** (PNG con los colores de zona del tema activo).
+- **Partidos en el celular**: el primer partido se ve sin desplazarse a 375 × 812.
+- **Web en producción**: página «no encontrada» con 404 real, cabeceras de seguridad, fuentes propias, espera al servidor dormido y reintentos con copia de respaldo en el proxy de fuentes oficiales.
+
+La UEFA Champions League 2026/27 llegará en la v1.3; su plan está en [docs/uefa-champions-league.md](docs/uefa-champions-league.md).
 
 ### Diseño «Estadio nocturno»
 

@@ -1,6 +1,10 @@
 # Changelog
 
-## [Sin publicar]
+## [1.2.0] - 2026-12-08
+
+Versión deportiva y de operación. Llega la temporada siguiente para Argentina y Brasil, se reparten los cupos de Libertadores y Sudamericana 2027, los torneos importados se actualizan con los resultados oficiales y la web desplegada tolera mejor el servidor dormido y las fuentes lentas. El formato de los respaldos sigue siendo JSON v7: lo nuevo son campos opcionales (`Team.continentalSlot`, `sourceSupplement` del partido y un valor más de la resolución de la vuelta), así que los respaldos y bibliotecas anteriores se abren sin migrar nada.
+
+La UEFA Champions League 2026/27 no forma parte de esta versión: su plan está en [docs/uefa-champions-league.md](docs/uefa-champions-league.md) y será la v1.3.
 
 ### Preparar la Sudamericana 2027
 
@@ -67,6 +71,27 @@
 - Una final guardada con la regla anterior se sigue abriendo en el navegador, en la cuenta y desde un respaldo: conserva su marcador, queda sin ganador y se puede volver a simular.
 - La importación de Primera B volvió a funcionar con las semifinales publicadas por Campeonato Chileno, y conserva sus partidos oficiales mientras falta registrar la definición del título, que la fuente no publica.
 - La definición del título publicada se reconoce sin importar qué club figure como local.
+
+### Partidos en el celular
+
+- A 375 × 812 el primer partido de «Partidos» se ve sin desplazarse: en pantallas de hasta 560 px las herramientas de la vista se agrupan en el desplegable «Herramientas», la descripción del formato pasa a «Más información» y el aviso de guardado se muestra como aviso breve.
+- La cabecera ya no se desborda a 360 px cuando el sistema usa fuentes más anchas.
+
+### Servidor dormido y fuentes oficiales más tolerantes
+
+- La API gratuita de Render se duerme tras un rato sin uso y tarda cerca de un minuto en despertar. La web ahora espera y reintenta (hasta 90 s) en vez de fallar al primer intento, y muestra «Despertando el servidor, puede tardar hasta un minuto…». Los cambios que todavía no llegaron al servidor se reintentan sin riesgo de duplicarse.
+- El proxy de fuentes oficiales reintenta con espera creciente ante bloqueos temporales (403, 429), errores 5xx y caídas de red, y si la fuente sigue sin responder entrega la última copia válida de hasta un día antes (`OFFICIAL_SOURCE_RETRY_DELAYS_MS` y `OFFICIAL_SOURCE_STALE_IF_ERROR_SECONDS`, documentadas en `docs/official-source-proxy.md`).
+
+### Auditoría de calidad y CI
+
+- Pruebas inestables corregidas: varios recorridos de la web esperaban paneles diferidos o avisos sin `findBy*`, y la prueba GraphQL de «simular campeonato» usaba azar real y a veces terminaba con el primer puesto empatado («Indeterminado»); ahora usa una semilla fija. Detalle en `docs/vitest-stability-audit.md`.
+- El CI agrega el e2e con sesión (web y API reales sobre MongoDB en memoria) en los PR a `main` y en `production`, reintenta las dependencias del sistema de Chromium cuando fallan los espejos de Ubuntu, limita el JS inicial de la web (`npm run check:bundle`, línea base + 10 %) y mide la cobertura de core con umbrales por carpeta (`npm run test:coverage -w @cancha/core`).
+- Dependabot abre actualizaciones semanales de npm y GitHub Actions, con las dependencias que deben moverse juntas en grupos propios; cómo revisarlas en `docs/dependency-updates.md`.
+
+### Para desarrolladores
+
+- Todos los paquetes del monorepo pasan a la versión 1.2.0; `GET /health` la informa en `app.version`.
+- Capturas del README regeneradas con `npm run screenshots`.
 
 ## [1.1.0] - 2026-11-30
 
