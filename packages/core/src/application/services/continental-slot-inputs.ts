@@ -18,6 +18,7 @@ import { normalizeTeamName } from "../../domain/services/team-name";
 import { buildClubProfiles, clubOccurrenceKey } from "./club-history";
 import { competitionIdentity } from "./competition-center";
 import { evaluateSeasonClosure } from "./season-closure";
+import { coverageReason } from "./club-honours";
 import type { ActivityEvent } from "../../domain/entities/activity-event";
 
 /** Competitions read for each qualifying season (by competition identity, never by tournament id or year). */
@@ -107,15 +108,25 @@ export function projectContinentalSlots(edition: number, tournaments: readonly T
     sources[scope].push(found[0].id);
     return found[0];
   };
-  /** A league feeds its country only once its closure is confirmed (when required). */
+  /** Countries whose league feeds the slots without an accredited closure: their slots are at most provisional. */
+  const unaccredited = new Map<ContinentalSourceCountry, string>();
+  /**
+   * A league feeds its country once its closure is confirmed (when required). A league whose sporting
+   * outcome is settled and only lacks accreditation (rules or coverage not verified) also feeds it,
+   * but its slots stay provisional; a real sporting blocker leaves them «Por definir».
+   */
   const closedLeague = (scope: ContinentalSourceCountry, competitionId: string, label: string) => {
     const league = find(scope, competitionId, label);
     const closure = options.requireClosure;
-    if (league && closure && !evaluateSeasonClosure(league, tournaments, closure.activity, closure.universeId).confirmed) {
-      reasons[scope].push(`${label} ${season}: confirma su cierre en el Centro de cierre; mientras tanto sus cupos quedan por definir.`);
-      return undefined;
+    if (!league || !closure) return league;
+    const evaluation = evaluateSeasonClosure(league, tournaments, closure.activity, closure.universeId);
+    if (evaluation.confirmed) return league;
+    if (evaluation.closureTier === "calculated" && !evaluation.sportingBlockers.length && evaluation.accreditationBlockers.length) {
+      unaccredited.set(scope, `${label} ${season}: cierre no acreditado (${accreditationGaps(league, evaluation.accreditationBlockers)}); sus cupos son provisionales.`);
+      return league;
     }
-    return league;
+    reasons[scope].push(`${label} ${season}: confirma su cierre en el Centro de cierre; mientras tanto sus cupos quedan por definir.`);
+    return undefined;
   };
   const club = (t: Tournament, teamId: string) => {
     const key = keyOf.get(clubOccurrenceKey(t.id, teamId)) ?? clubOccurrenceKey(t.id, teamId);
@@ -197,8 +208,29 @@ export function projectContinentalSlots(edition: number, tournaments: readonly T
     ...(sudamericana ? { sudamericana: sudamericana.champion } : {}),
   };
 
-  const allocation = allocateContinentalSlots(regulation, inputs);
+  const allocation = markUnaccredited(allocateContinentalSlots(regulation, inputs), unaccredited);
+  for (const [scope, reason] of unaccredited) reasons[scope].push(reason);
   return { regulation, allocation: flagIdentity(allocation, clubs, ambiguous), clubs, sources, reasons };
+}
+
+/** Plain words for what the closure still needs: «cobertura de ESPN sin verificar», «reglamento sin verificar». */
+function accreditationGaps(league: Tournament, blockers: readonly string[]): string {
+  const provider = league.sourceName?.split(" (")[0]?.trim();
+  const gaps = new Set(blockers.map(reason => reason === coverageReason
+    ? `cobertura de ${provider || "la fuente"} sin verificar` : "reglamento sin verificar"));
+  return [...gaps].join(" y ");
+}
+
+/** Slots of a country fed by an unaccredited league: assigned ones become provisional, with the reason. */
+function markUnaccredited(allocation: ContinentalSlotAllocation,
+  unaccredited: ReadonlyMap<ContinentalSourceCountry, string>): ContinentalSlotAllocation {
+  if (!unaccredited.size) return allocation;
+  const mark = (a: SlotAssignment): SlotAssignment => {
+    const reason = unaccredited.get(a.slot.country as ContinentalSourceCountry);
+    if (!reason) return a;
+    return { ...a, status: a.status === "verified" ? "provisional" : a.status, reasons: [...a.reasons, reason] };
+  };
+  return { ...allocation, libertadores: allocation.libertadores.map(mark), sudamericana: allocation.sudamericana.map(mark) };
 }
 
 function withFinal<K extends string>(key: K, final: CupFinal | undefined): Partial<Record<K, CupFinal>> {

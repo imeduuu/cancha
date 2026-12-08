@@ -264,6 +264,14 @@ export const officialRefreshCopy = {
 } as const;
 
 /** Imagen PNG de la tabla de posiciones («Tabla» → «Descargar imagen»). */
+/** Aviso «Orden provisional» de la tabla: los partidos que faltan se listan con nombres, nunca con identificadores. */
+export const standingsTieCopy = {
+  moreInformation: "Más información",
+  missingFixtures: "Partidos sin los datos que necesita el desempate:",
+  fixture: (home: string, away: string, when: string) => `${home}–${away}, ${when}`,
+  matchday: (number: number) => `fecha ${number}`,
+} as const;
+
 export const standingsImageCopy = {
   button: "Descargar imagen",
   downloaded: "Imagen de la tabla descargada.",

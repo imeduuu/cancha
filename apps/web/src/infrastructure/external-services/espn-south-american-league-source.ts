@@ -11,7 +11,7 @@ import { parseEspnSchedule } from "./espn-match-schedule";
 import { DomainError } from "@cancha/core/domain/domain-error";
 import {
   REGULAR_PHASE, FIRST_PROMOTION_FINAL_PHASE, REDUCIDO_FIRST_ROUND_PHASE, REDUCIDO_QUARTERFINALS_PHASE,
-  REDUCIDO_SEMIFINALS_PHASE, REDUCIDO_FINAL_PHASE, SERIE_B_PROMOTION_PLAYOFF_PHASE, twoLegPhaseName,
+  REDUCIDO_SEMIFINALS_PHASE, REDUCIDO_FINAL_PHASE, SERIE_B_PROMOTION_PLAYOFF_PHASE, twoLegPhaseName, serieA2026PlacementRules,
 } from "@cancha/core/domain/services/second-division-rules";
 const seasonYear = 2026;
 const apiBaseUrl = "https://site.api.espn.com/apis/site/v2/sports/soccer";
@@ -654,14 +654,8 @@ export class EspnSouthAmericanLeagueSource implements OfficialLeagueSource {
         : {}),
       ...(league === "brasil-primera"
         ? {
-          placementRules: {
-            championPlaces: 1,
-            libertadoresPlaces: { from: 1, to: 4 },
-            libertadoresQualifyingPlaces: { from: 5, to: 6 },
-            sudamericanaPlaces: { from: 7, to: 12 },
-            relegationPlaces: 4,
-          },
-          rulesNote: "Plazas base por posición: los puestos pueden correrse si los campeones de copas ya clasificaron por otra vía.",
+          placementRules: serieA2026PlacementRules,
+          rulesNote: "Plazas base del REC Série A 2026 (arts. 6.º, 7.º y 8.º): 1.º–4.º Libertadores, 5.º fase preliminar, 6.º–11.º Sudamericana y 17.º–20.º descenso. Los puestos internacionales pueden correrse si los campeones de copa ya clasificaron por otra vía.",
         }
         : {}),
     };

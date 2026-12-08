@@ -1,3 +1,4 @@
+import { serieA2026PlacementRules } from "@cancha/core/domain/services/second-division-rules";
 import type { LibraryWriteLease } from "@cancha/core/application/ports/library-write-lease";
 import { assertLibraryWriteLease, libraryStorageSnapshot, sportingStorageKeys, withLibraryWriteLock } from "./library-write-lock";
 import type { LibraryBackend } from "./library-backend";
@@ -52,6 +53,7 @@ const officialPlacementRules: Readonly<Record<string, TournamentPlacementRules>>
     note: "Descienden el último por promedios de las últimas tres temporadas y el último de la tabla anual. Si es el mismo club, también desciende el penúltimo anual. Esta tabla no calcula promedios. Las plazas internacionales mostradas son las posiciones base de la tabla anual; pueden correrse por campeones de Apertura, Clausura o Copa Argentina y la app aún no calcula esos corrimientos.",
   },
   "anfp-liga-primera-2026": chileanPrimera2026PlacementRules,
+  "brasileirao-serie-a-2026": serieA2026PlacementRules,
   "anfp-liga-de-ascenso-2026": {
     championPlaces: 1,
     playoffPlaces: { from: 2, to: 8 },

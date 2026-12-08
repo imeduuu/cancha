@@ -24,6 +24,16 @@ interface RulePreset {
   readonly relegationAverage?: CompetitionRulesConfiguration["relegationAverage"];
 }
 
+/** REC Série A 2026: slots (arts. 6.º and 7.º) and relegation (art. 8.º) are verified; what the REC leaves open stays provisional. */
+const serieAPlacementsNote = "REC Série A 2026, verificado: 20 clubes y 38 fechas (arts. 3 y 14). Libertadores 2027 (art. 6.º a–e): 1.º a 4.º a la fase de grupos y 5.º a la fase preliminar; el campeón y el subcampeón de la Copa do Brasil 2026 ocupan Brasil 6 y 7, con los corrimientos de los §§ 2.º–5.º. Sudamericana 2027 (art. 7.º): los seis mejores sin clasificados a la Libertadores. Descenso (art. 8.º): los 4 últimos a la Série B 2027. La tabla muestra las plazas base (1.º–4.º, 5.º, 6.º–11.º y 17.º–20.º); los corrimientos se calculan al preparar la edición continental. Provisional: el REC no precisa la fase de una vaga repasada ni si la fase preliminar es la 1, 2 o 3.";
+
+/** Notes of earlier presets: a stored copy with one of them came from the preset and takes the current one. */
+const supersededPlacementsNotes: Readonly<Record<string, readonly string[]>> = {
+  "brasileirao-serie-a-2026": [
+    "20 clubes, 38 fechas (arts. 3 y 14). Los 4 últimos descienden a la Série B 2027 (art. 8). Los cupos internacionales (arts. 6 y 7) pueden correrse por campeones de copa; esos corrimientos no se calculan aquí.",
+  ],
+};
+
 const genericStandingsNote =
   "El orden utiliza criterios de desempate genéricos de la aplicación; falta verificar el reglamento de esta competición y temporada.";
 const commonPointsSystem = { win: 3, draw: 1, loss: 0 } as const;
@@ -138,12 +148,11 @@ const season2026Presets: Readonly<Record<string, RulePreset>> = {
   "brasileirao-serie-a-2026": {
     season: 2026,
     standings: "verified",
-    placements: "provisional",
+    placements: "verified",
     sourceUrls: [SERIE_A_RULES_URL],
     tieBreakers: SERIE_A_TIE_BREAKERS,
     standingsNote: "CBF REC Série A 2026 art. 15: victorias, DG, GF, enfrentamiento directo (puntos y luego DG de ida y vuelta; solo con dos clubes empatados), menos rojas, menos amarillas y sorteo. Sin cobertura completa de tarjetas o con sorteo, el orden queda pendiente.",
-    placementsNote:
-      "20 clubes, 38 fechas (arts. 3 y 14). Los 4 últimos descienden a la Série B 2027 (art. 8). Los cupos internacionales (arts. 6 y 7) pueden correrse por campeones de copa; esos corrimientos no se calculan aquí.",
+    placementsNote: serieAPlacementsNote,
     conditionalPlacements: [{
       status: "pending",
       description: "Los cupos internacionales pueden correrse cuando un campeón de copa ya clasificó por liga.",
@@ -254,7 +263,8 @@ export function getCompetitionRulesConfiguration(
   };
 }
 
-export function applyCompetitionRulesConfiguration(tournament: Tournament): Tournament {
+export function applyCompetitionRulesConfiguration(input: Tournament): Tournament {
+  const tournament = upgradeSupersededPreset(input);
   if (tournament.competitionRules) {
     const preset = getPreset(tournament.id);
     const addInternationalQualification = !tournament.competitionRules.internationalQualification
@@ -304,4 +314,15 @@ export function hasUnverifiedCompetitionRules(tournament: Tournament, scope: "st
   const rules = tournament.competitionRules;
   return !!rules && ((tournament.season !== undefined && rules.season !== tournament.season)
     || rules.verification.standings !== "verified" || (scope === "all" && rules.verification.placements !== "verified"));
+}
+
+/** A stored copy of an earlier preset (same season, an earlier note) takes the current verification and note. */
+function upgradeSupersededPreset(tournament: Tournament): Tournament {
+  const rules = tournament.competitionRules;
+  const preset = getPreset(tournament.id);
+  if (!rules || !preset || rules.season !== preset.season
+    || !supersededPlacementsNotes[tournament.id]?.includes(rules.placementsNote ?? "")) return tournament;
+  return { ...tournament, competitionRules: { ...rules,
+    verification: { ...rules.verification, placements: preset.placements },
+    placementsNote: preset.placementsNote, sourceUrls: [...preset.sourceUrls] } };
 }

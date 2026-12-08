@@ -20,11 +20,25 @@ export interface TeamStanding {
   readonly points: number;
 }
 
+/** A match whose missing data keeps a tie open, with names a person can read. */
+export interface TieFixtureReference {
+  readonly fixtureId: string;
+  readonly homeTeamName: string;
+  readonly awayTeamName: string;
+  /** Matchday number inside its phase. */
+  readonly matchday: number;
+  readonly phaseName?: string;
+  /** `AAAA-MM-DD` when the calendar has it. */
+  readonly date?: string;
+}
+
 export interface UnresolvedStandingsTieDetail {
   readonly teams: readonly TeamStanding[];
   readonly criterion: TieBreaker | "configured-criteria";
+  /** Short and readable: it says how many matches are missing, never their ids. */
   readonly reason: string;
   readonly fixtureIds?: readonly string[];
+  readonly missingFixtures?: readonly TieFixtureReference[];
 }
 
 type MutableTeamStanding = {
@@ -286,6 +300,7 @@ function getEffectiveTieBreakers(tournament: Tournament): readonly TieBreaker[] 
 interface TieBreakerIssue {
   readonly reason: string;
   readonly fixtureIds: readonly string[];
+  readonly missingFixtures?: readonly TieFixtureReference[];
 }
 
 interface PreparedTieBreakerValues {
@@ -323,6 +338,8 @@ function prepareTieBreakerValues(
   }
 
   const incompleteCoverage: string[] = [];
+  const missingFixtures: TieFixtureReference[] = [];
+  const teamName = (teamId: string) => tournament.teams.find((team) => team.id === teamId)?.name ?? teamId;
   for (const matchday of tournament.matchdays) {
     for (const fixture of matchday.fixtures) {
       if (!isValidFixtureResult(tournament, matchday, fixture, resultValidationMatchdays)) continue;
@@ -337,6 +354,14 @@ function prepareTieBreakerValues(
       }
       if (fixture.eventsCoverage !== "complete") {
         incompleteCoverage.push(fixture.id);
+        missingFixtures.push({
+          fixtureId: fixture.id,
+          homeTeamName: teamName(fixture.homeTeamId),
+          awayTeamName: teamName(fixture.awayTeamId),
+          matchday: matchday.number,
+          ...(matchday.phaseName ? { phaseName: matchday.phaseName } : {}),
+          ...(fixture.schedule?.date ? { date: fixture.schedule.date } : {}),
+        });
         continue;
       }
       const expectedEventType = tieBreaker === "redCards" ? "red-card" : "yellow-card";
@@ -351,8 +376,11 @@ function prepareTieBreakerValues(
     return {
       values,
       issue: {
-        reason: `No se puede desempatar por ${cardLabel}: falta verificar la cobertura de eventos de los partidos ${incompleteCoverage.join(", ")}.`,
+        reason: incompleteCoverage.length === 1
+          ? `No se puede desempatar por ${cardLabel}: faltan los datos de tarjetas de 1 partido.`
+          : `No se puede desempatar por ${cardLabel}: faltan los datos de tarjetas de ${incompleteCoverage.length} partidos.`,
         fixtureIds: incompleteCoverage,
+        missingFixtures,
       },
     };
   }
@@ -454,6 +482,9 @@ function sortByTieBreakers(
       reason: prepared.issue.reason,
       ...(prepared.issue.fixtureIds.length > 0
         ? { fixtureIds: prepared.issue.fixtureIds }
+        : {}),
+      ...(prepared.issue.missingFixtures?.length
+        ? { missingFixtures: prepared.issue.missingFixtures }
         : {}),
     });
     return [...group].sort((first, second) =>

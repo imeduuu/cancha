@@ -5,7 +5,9 @@ import {nationalContinentalProjection,continentalPlanState} from "./continental-
 import {nationalCupReviewState} from "./national-cup-planning";
 import {getCompetitionAlerts} from "../../domain/services/competition-alerts";
 
-import {calculateStandings,getUnresolvedStandingsTieGroups} from "../../domain/services/standings";
+import {calculateStandings} from "../../domain/services/standings";
+import {scopeUnresolvedTies} from "../../domain/services/standings-tie-scope";
+import {singleTableLeague} from "../../domain/services/single-table-league";
 export const progressionStages = [
  "Completar partidos y resultados",
  "Resolver desempates, eliminatorias y decisiones pendientes",
@@ -40,7 +42,9 @@ export function projectSeasonProgression(ids:readonly string[], tournaments:read
   const stale=(t.continentalPlans ?? []).some(p=>continentalPlanState(p,tournaments,activity).startsWith("Desactualizada"))
    || (t.nationalCupPlanning?.reviews ?? []).some(r=>nationalCupReviewState(r,tournaments,activity)==="Dependencia desactualizada");
   const results=overview.total>0 && overview.played===overview.total;
-  const ties=results && t.competitionType!=="cup" && t.format!=="staged" && t.matchdays.every(d=>!d.phaseName) && !t.teams.some(team=>team.groupName) ? getUnresolvedStandingsTieGroups(t,calculateStandings(t)) : [];
+  // Only a tie that crosses a zone boundary (title, cupos, descenso) holds the progression.
+  const league=singleTableLeague(t);
+  const ties=results && league.competitionType!=="cup" && league.format!=="staged" && league.matchdays.every(d=>!d.phaseName) && !league.teams.some(team=>team.groupName) ? scopeUnresolvedTies(t,calculateStandings(t)).filter(tie=>tie.decisions.length) : [];
   const decisions=alerts.filter(a=>a.type==="knockout-pending").map(a=>a.description);
   const reasons=[...new Set([...overview.pending,...decisions,...(ties.length?["Desempate de tabla pendiente: revisa las resoluciones oficiales."]:[]),...(international?.reasons ?? []),
    ...missing.map(d=>`Dependencia no disponible: ${d.sourceId}`),...(stale?["Dependencia desactualizada: vuelve a revisar la planificación."]:[])])];

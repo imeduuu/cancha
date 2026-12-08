@@ -13,7 +13,9 @@ import {seasonCompetition} from "../../domain/services/season-preparation";
 import {canStartNewSeason,getTournamentCompletionStatus} from "../../domain/services/tournament-history";
 import {hasUnverifiedCompetitionRules} from "../../domain/services/competition-rules";
 import {calculateTournamentStatistics,isValidPlayedFixture} from "../../domain/services/tournament-statistics";
-import {calculateStandings,getUnresolvedStandingsTieGroups} from "../../domain/services/standings";
+import {calculateStandings} from "../../domain/services/standings";
+import {scopeUnresolvedTies} from "../../domain/services/standings-tie-scope";
+import {singleTableLeague} from "../../domain/services/single-table-league";
 import {normalizeTeamName} from "../../domain/services/team-name";
 import {validateTournamentIntegrity} from "../../domain/services/tournament-integrity";
 import {buildClubProfiles,clubOccurrenceKey} from "./club-history";
@@ -198,7 +200,8 @@ export function projectSeasonPlanning(input:SeasonPlanningInput,tournaments:read
    if(simulatedClosed(t))notes.push(`${t.name}: escenario simulado con cierre confirmado; su reglamento no está verificado.`);
    else states.add("Pendiente de reglamento");
   }
-  if(t.competitionType!=="cup" && t.format!=="staged" && t.matchdays.every(d=>d.phaseName===undefined) && fixtures.length && fixtures.every(({day,f})=>isValidPlayedFixture(t,day,f)) && !t.teams.some(team=>team.groupName) && getUnresolvedStandingsTieGroups(t,calculateStandings(t)).length)states.add("Pendiente de desempate");
+  const league=singleTableLeague(t);
+  if(league.competitionType!=="cup" && league.format!=="staged" && league.matchdays.every(d=>d.phaseName===undefined) && fixtures.length && fixtures.every(({day,f})=>isValidPlayedFixture(t,day,f)) && !league.teams.some(team=>team.groupName) && scopeUnresolvedTies(t,calculateStandings(t)).some(tie=>tie.decisions.length))states.add("Pendiente de desempate");
  }
  if(!targets.length || targets.some(t=>!t.competitionRules || hasUnverifiedCompetitionRules(t))){
   if(simulatedSources)notes.push("Escenario simulado: el reglamento de la temporada de destino queda pendiente.");

@@ -173,8 +173,9 @@ describe("calculateStandings", () => {
     expect(tieDetails).toEqual(expect.arrayContaining([
       expect.objectContaining({
         criterion: "redCards",
-        reason: expect.stringContaining("a-c"),
+        reason: "No se puede desempatar por tarjetas rojas: faltan los datos de tarjetas de 1 partido.",
         fixtureIds: ["a-c"],
+        missingFixtures: [expect.objectContaining({ fixtureId: "a-c", matchday: expect.any(Number) })],
       }),
     ]));
     expect(hasUniqueStandingsLeader(tournament, standings)).toBe(false);

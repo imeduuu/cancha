@@ -1,5 +1,5 @@
 import type { CompetitionRulesConfiguration, PointsSystem } from "@cancha/core/domain/entities/tournament";
-import type { TeamStanding, UnresolvedStandingsTieDetail } from "@cancha/core/domain/services/standings";
+import type { TeamStanding, TieFixtureReference, UnresolvedStandingsTieDetail } from "@cancha/core/domain/services/standings";
 import {
   classifyPosition,
   getPlayoffPlacementStatuses,
@@ -10,7 +10,7 @@ import type { InternationalQualificationResult } from "@cancha/core/domain/servi
 import type { RelegationAverageResult } from "@cancha/core/domain/services/relegation-averages";
 import { userFacingLabels } from "@cancha/core/application/services/user-facing-labels";
 import { useId, useRef, useState } from "react";
-import { standingsImageCopy } from "../copy";
+import { standingsImageCopy, standingsTieCopy } from "../copy";
 import { CompactDisclosure } from "./compact-disclosure";
 import { useToast } from "./toast-region";
 import { ScrollArea } from "./scroll-area";
@@ -30,6 +30,13 @@ interface StandingsTableProps {
   unresolvedTies?: readonly UnresolvedStandingsTieDetail[];
   /** Nombre del torneo para la imagen PNG; sin él no se ofrece «Descargar imagen». */
   imageTitle?: string;
+}
+
+/** Local–visita y fecha legible (DD/MM/AAAA) o, sin calendario, el número de fecha. */
+function tieFixtureLabel(fixture: TieFixtureReference): string {
+  const date = /^(\d{4})-(\d{2})-(\d{2})$/.exec(fixture.date ?? "");
+  const when = date ? `${date[3]}/${date[2]}/${date[1]}` : standingsTieCopy.matchday(fixture.matchday);
+  return standingsTieCopy.fixture(fixture.homeTeamName, fixture.awayTeamName, when);
 }
 
 export function StandingsTable({
@@ -100,6 +107,15 @@ export function StandingsTable({
                     {unresolvedTies.map((tie, index) => (
                       <li key={`${tie.criterion}-${index}`}>
                         Orden provisional entre {tie.teams.map(({ teamName }) => teamName).join(", ")}: {tie.reason}
+                        {tie.missingFixtures?.length ? (
+                          <details className="standings-tie-fixtures">
+                            <summary>{standingsTieCopy.moreInformation}</summary>
+                            <p>{standingsTieCopy.missingFixtures}</p>
+                            <ul>
+                              {tie.missingFixtures.map((fixture) => <li key={fixture.fixtureId}>{tieFixtureLabel(fixture)}</li>)}
+                            </ul>
+                          </details>
+                        ) : null}
                       </li>
                     ))}
                   </ul>

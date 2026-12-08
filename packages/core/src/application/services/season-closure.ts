@@ -4,7 +4,8 @@ import { isSeasonClosureRecord } from "../../domain/entities/season-closure";
 import { validateTournamentIntegrity } from "../../domain/services/tournament-integrity";
 import { getCompetitionAlerts } from "../../domain/services/competition-alerts";
 import { getFinalStandings, getSportingFinalStandings, getTournamentCompletionStatus } from "../../domain/services/tournament-history";
-import { calculateStandings, getUnresolvedStandingsTieGroups } from "../../domain/services/standings";
+import { calculateStandings } from "../../domain/services/standings";
+import { describeDecisions, describePositions, scopeUnresolvedTies } from "../../domain/services/standings-tie-scope";
 import { getDivisionOutcome, regularDivisionTournament, divisionZoneTournaments } from "../../domain/services/second-division-progression";
 import { secondDivisionKind } from "../../domain/services/second-division-rules";
 import { calculateRelegationAverages } from "../../domain/services/relegation-averages";
@@ -35,7 +36,12 @@ export function evaluateSeasonClosure(t: Tournament, tournaments: readonly Tourn
   const finalStandings = simulated ? getSportingFinalStandings(t) : getFinalStandings(t);
   const completion = getTournamentCompletionStatus(t, simulated ? "sporting" : "verified");
   const rules = t.competitionRules;
-  const accreditation = simulated ? warnings : blockers;
+  // Accreditation gaps (rules, coverage) block a real closure but say nothing about the sporting outcome.
+  const accreditationReasons = new Set<string>();
+  const accreditation = { push: (...reasons: string[]) => {
+    (simulated ? warnings : blockers).push(...reasons);
+    if (!simulated) reasons.forEach(reason => accreditationReasons.add(reason));
+  } };
   if (!Number.isSafeInteger(t.season)) blockers.push("Verifica el reglamento anual de tabla y decisiones deportivas para esta edición.");
   else if (!rules || rules.season !== t.season
     || rules.verification.standings !== "verified" || rules.verification.placements !== "verified")
@@ -47,8 +53,13 @@ export function evaluateSeasonClosure(t: Tournament, tournaments: readonly Tourn
   if (!overview.total) blockers.push("No hay calendario: una temporada sin encuentros no está terminada.");
   if (overview.played < overview.total) blockers.push("Quedan encuentros pendientes o sin resultado deportivo válido.");
   if (t.matchdays.some(day => !day.fixtures.length)) blockers.push("Hay jornadas o fases registradas sin encuentros.");
-  if (completion !== "Finalizado") blockers.push("El servicio de finalización no acredita todas las etapas obligatorias de este formato.");
+  const completionReason = "El servicio de finalización no acredita todas las etapas obligatorias de este formato.";
+  if (completion !== "Finalizado") {
+    blockers.push(completionReason);
+    if (!simulated && getTournamentCompletionStatus(t, "sporting") === "Finalizado") accreditationReasons.add(completionReason);
+  }
   blockers.push(...(simulated ? honours.sportingReasons : honours.reasons));
+  if (!simulated) honours.reasons.filter(reason => !honours.sportingReasons.includes(reason)).forEach(reason => accreditationReasons.add(reason));
   if (simulated) warnings.push(...honours.reasons.filter(reason => !honours.sportingReasons.includes(reason)));
   const suffix = simulated ? " (simulado)" : "";
   // Liga de Ascenso (Chile): champion and Liguilla winner go up, the last regular-phase places go down to Segunda.
@@ -67,8 +78,16 @@ export function evaluateSeasonClosure(t: Tournament, tournaments: readonly Tourn
     : ascenso ? [{label: "Fase regular", rows: calculateStandings({...t, matchdays: [...chileanAscensoRegularMatchdays(t)]})}]
     : division ? (secondDivisionKind(t) === "argentina" ? divisionZoneTournaments(t) : [regularDivisionTournament(t)])
       .map(zone => ({label: zone.zoneName ?? "Fase regular", rows: calculateStandings(zone)})) : [];
-  if (finalStandings && getUnresolvedStandingsTieGroups(t, finalStandings).length)
-    blockers.push("Hay posiciones finales con desempates sin resolver; revisa las decisiones deportivas.");
+  // An unresolved tie blocks only the decisions whose boundary it crosses; inside one zone the order is just provisional.
+  // Unaccredited (calculated) outcomes still need their ties scoped; an unfinished season has no final table to scope.
+  const tieTable = finalStandings ?? (!simulated && overview.total > 0 && overview.played === overview.total ? getSportingFinalStandings(t) : undefined);
+  const ties = tieTable ? scopeUnresolvedTies(t, tieTable) : [];
+  for (const tie of ties) {
+    const between = `${tie.teams.map(row => row.teamName).join(", ")} (${describePositions(tie.positions)})`;
+    if (tie.decisions.length) blockers.push(`Desempate sin resolver entre ${between}: define ${describeDecisions(tie.decisions)}; revisa las decisiones deportivas.`);
+    else warnings.push(`Orden provisional entre ${between}: el empate no cambia el título, los cupos ni los descensos.`);
+  }
+  const relegationTie = ties.some(tie => tie.decisions.includes("relegation"));
   const alerts = getCompetitionAlerts(t);
   for (const alert of alerts) {
     if (["invalid-match", "invalid-individual-data", "calendar-incomplete", "knockout-pending", "operational-result-mismatch"].includes(alert.type)) blockers.push(alert.description);
@@ -99,7 +118,7 @@ export function evaluateSeasonClosure(t: Tournament, tournaments: readonly Tourn
     ({teamId, destination: `${index === 0 ? "Descenso por promedios" : "Descenso por tabla anual"}${suffix}`}));
   if (lpf) tournaments.filter(source => competitionIdentity(source) === "arg-liga-profesional" && [2024, 2025].includes(source.season ?? 0))
     .forEach(source => ownDependencyIds.add(source.id));
-  const relegated = [...(division?.relegated ?? lpfRelegated ?? (finalStandings ? finalStandings.flatMap((row, index) =>
+  const relegated = [...(division?.relegated ?? lpfRelegated ?? (finalStandings && !relegationTie ? finalStandings.flatMap((row, index) =>
     t.placementRules && classifyPosition(index + 1, finalStandings.length, t.placementRules) === "relegation" ? [{teamId: row.teamId, destination: simulated ? "Descenso por tabla (simulado)" : "Descenso según reglamento registrado"}] : []) : []))];
   if (!division && t.placementRules?.relegationPlayoffPlaces) blockers.push("Hay plazas de promoción de descenso que requieren una resolución deportiva existente; la tabla no resuelve la promoción.");
   if (averages && t.placementRules?.relegationPlaces)
@@ -138,8 +157,11 @@ export function evaluateSeasonClosure(t: Tournament, tournaments: readonly Tourn
   dependencyIds.delete(t.id);
   const dependencies = [...dependencyIds].map(id=>({id, name:tournaments.find(source=>source.id===id)?.name ?? id,
     available:tournaments.some(source=>source.id===id), kind:ownDependencyIds.has(id)?"Fundamento de esta edición":"Preparación o antecedente"}));
-  return {tournament: t, closureTier, overview, integrity, honours, tables, division, relegated, averages, international, progression,matchdays,phases,dependencies,
+  return {tournament: t, closureTier, overview, integrity, honours, tables, ties, division, relegated, averages, international, progression,matchdays,phases,dependencies,
     resolutions: t.officialResolutions ?? [], blockers: [...new Set(blockers)], warnings: [...new Set(warnings)],
+    /** Blockers that are only about accreditation (rules or coverage not verified); the rest are sporting. */
+    accreditationBlockers: [...new Set(blockers)].filter(reason => accreditationReasons.has(reason)),
+    sportingBlockers: [...new Set(blockers)].filter(reason => !accreditationReasons.has(reason)),
     nextSeasonPending: [...new Set(nextSeasonPending)], foundation, history, latest, confirmed, state,
     canConfirm: !blockers.length && !confirmed};
 }

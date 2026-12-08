@@ -1,5 +1,15 @@
 # Changelog
 
+## [Sin publicar]
+
+### Corregido: un empate sin resolver ya no bloquea todo el cierre
+
+- Un empate que los criterios no separan (por ejemplo, por falta de tarjetas) bloquea sólo las decisiones cuyo límite cruza: título, cupos o descenso. Si no cruza ninguno, queda como orden provisional y el campeón, los descensos y la confirmación siguen disponibles. Caso real: Grêmio y Mirassol (15.º–16.º) en la Série A 2026.
+- La Série A importada de ESPN (una sola fase de 38 fechas) se reconoce como liga a dos ruedas: tiene campeón, tabla final y descensos calculados.
+- La ficha de la Série A 2026 queda verificada en cupos y descenso (REC arts. 6.º, 7.º y 8.º), con las plazas base del REC (1.º–4.º, 5.º, 6.º–11.º y 17.º–20.º). Las bibliotecas locales con la ficha anterior la actualizan al abrirse.
+- Cupos 2027: una liga 2026 con la tabla final calculada y sin bloqueos deportivos, a la que sólo le falta acreditar el cierre (como la cobertura de ESPN), da cupos «Provisional» con el motivo en vez de «Por definir». Un bloqueo deportivo real los sigue dejando «Por definir». «Preparar siguiente edición» sigue exigiendo el cierre confirmado.
+- El aviso «Orden provisional» dice cuántos partidos faltan; la lista (local–visita y fecha) queda en «Más información», sin identificadores técnicos.
+
 ## [1.2.0] - 2026-12-08
 
 Versión deportiva y de operación. Llega la temporada siguiente para Argentina y Brasil, se reparten los cupos de Libertadores y Sudamericana 2027, los torneos importados se actualizan con los resultados oficiales y la web desplegada tolera mejor el servidor dormido y las fuentes lentas. El formato de los respaldos sigue siendo JSON v7: lo nuevo son campos opcionales (`Team.continentalSlot`, `sourceSupplement` del partido y un valor más de la resolución de la vuelta), así que los respaldos y bibliotecas anteriores se abren sin migrar nada.

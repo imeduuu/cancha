@@ -48,6 +48,29 @@ describe("StandingsTable", () => {
     expect(screen.getByRole("rowheader", { name: "Gamma" })).not.toHaveClass("standing-tied");
   });
 
+  it("dice cuántos partidos faltan y deja la lista legible en «Más información», sin identificadores", () => {
+    const { container } = render(<StandingsTable
+      standings={standings}
+      tieBreakers={[]}
+      unresolvedTies={[{
+        criterion: "redCards",
+        reason: "No se puede desempatar por tarjetas rojas: faltan los datos de tarjetas de 2 partidos.",
+        teams: [standings[0], standings[1]],
+        fixtureIds: ["official-2026-401840813", "official-2026-401840996"],
+        missingFixtures: [
+          { fixtureId: "official-2026-401840813", homeTeamName: "Alfa", awayTeamName: "Gamma", matchday: 3, date: "2026-04-12" },
+          { fixtureId: "official-2026-401840996", homeTeamName: "Gamma", awayTeamName: "Beta", matchday: 7 },
+        ],
+      }]}
+    />);
+    const note = within(container.querySelector(".standings-tie-info") as HTMLElement).getByRole("note");
+    expect(note).toHaveTextContent("Orden provisional entre Alfa, Beta: No se puede desempatar por tarjetas rojas: faltan los datos de tarjetas de 2 partidos.");
+    expect(note).not.toHaveTextContent("official-2026");
+    const more = within(note).getByText("Más información").closest("details") as HTMLDetailsElement;
+    expect(more.open).toBe(false);
+    expect(within(more).getAllByRole("listitem").map(item => item.textContent)).toEqual(["Alfa–Gamma, 12/04/2026", "Gamma–Beta, fecha 7"]);
+  });
+
   it("no muestra el ícono de desempate si no hay empates pendientes", () => {
     const { container } = render(<StandingsTable standings={standings} tieBreakers={[]} />);
     expect(container.querySelector(".standings-tie-info")).toBeNull();

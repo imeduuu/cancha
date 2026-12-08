@@ -7,6 +7,7 @@ import { secondDivisionKind } from "./second-division-rules";
 import { getDivisionOutcome } from "./second-division-progression";
 import { isArgentinaAnnualLeague } from "./argentina-league-champion";
 import { isChileanAscenso } from "./chilean-ascenso-playoff-progression";
+import { singleTableLeague } from "./single-table-league";
 
 export type TournamentCompletionStatus = "Finalizado" | "En curso" | "Incompleto" | "Indeterminado";
 
@@ -50,12 +51,13 @@ export function getTournamentCompletionStatus(tournament: Tournament, basis: Cha
   if (isArgentinaAnnualLeague(tournament) || isChileanAscenso(tournament)) {
     return championTeamId ? "Finalizado" : "Indeterminado";
   }
+  const league = singleTableLeague(tournament);
   if (
-    (tournament.format === undefined || tournament.format === "round-robin")
-    && tournament.teams.length > 1
-    && !tournament.teams.some((team) => team.groupName)
-    && tournament.matchdays.every((matchday) => matchday.phaseName === undefined)
-    && hasCompleteRoundRobinSchedule(tournament)
+    (league.format === undefined || league.format === "round-robin")
+    && league.teams.length > 1
+    && !league.teams.some((team) => team.groupName)
+    && league.matchdays.every((matchday) => matchday.phaseName === undefined)
+    && hasCompleteRoundRobinSchedule(league)
     && championTeamId
   ) {
     return "Finalizado";
@@ -64,11 +66,12 @@ export function getTournamentCompletionStatus(tournament: Tournament, basis: Cha
 }
 
 export function getFinalStandings(tournament: Tournament, basis: ChampionBasis = "verified"): readonly TeamStanding[] | undefined {
+  const league = singleTableLeague(tournament);
   return getTournamentCompletionStatus(tournament, basis) === "Finalizado"
-    && tournament.competitionType !== "cup"
-    && !tournament.teams.some((team) => team.groupName)
-    && tournament.matchdays.every((matchday) => matchday.phaseName === undefined)
-    && hasCompleteRoundRobinSchedule(tournament)
+    && league.competitionType !== "cup"
+    && !league.teams.some((team) => team.groupName)
+    && league.matchdays.every((matchday) => matchday.phaseName === undefined)
+    && hasCompleteRoundRobinSchedule(league)
     ? calculateTournamentStatistics(tournament).standings
     : undefined;
 }

@@ -144,7 +144,8 @@ it("serves the real application on a free port and denies other hosts and projec
     const queue = [base + "/src/main.tsx"], visited = new Set();
     while (queue.length) {
       const url = queue.shift(); if (visited.has(url)) continue; visited.add(url);
-      expect(visited.size).toBeLessThan(250);
+      // Tope de seguridad del recorrido (no de tamaño: eso lo mide check:bundle); el grafo de desarrollo ronda los 250 módulos.
+      expect(visited.size).toBeLessThan(400);
       const response = await fetch(url); expect(response.status, url).toBe(200);
       const code = await response.text();
       for (const match of code.matchAll(/(?:from\s*|import\s*(?:\(\s*)?)["']([^"']+)["']/g)) {
