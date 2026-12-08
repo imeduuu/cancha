@@ -81,7 +81,9 @@ export function reviewContinentalSlotEdition(input: ContinentalSlotEditionInput,
   const { tournaments, projection } = project(input, repository);
   if (tournaments.some(t => competitionIdentity(t) === `conmebol-${input.cup}` && t.season === input.edition))
     throw new DomainError(`Ya existe la ${cupNames[input.cup]} ${input.edition}. Ábrela para asignar sus cupos por definir.`);
-  const rows = rowsOf(projection, input.cup);
+  // A Chile 4 match recorded by hand is provisional, as in the edition where it was recorded.
+  const recorded = recordedChile4Slot(input.edition, tournaments);
+  const rows = rowsOf(projection, input.cup).map(row => recorded && row.club && row.slot.id.endsWith("-chile-4") ? { ...row, status: "provisional" as const } : row);
   const counts = {
     verified: rows.filter(r => r.status === "verified").length,
     provisional: rows.filter(r => r.status === "provisional").length,
@@ -113,12 +115,15 @@ export function confirmContinentalSlotEdition(review: ContinentalSlotEditionRevi
     throw new DomainError("No se pudo generar un identificador único.");
   };
   const at = now().toISOString(), { cup, edition } = current.input;
+  // Chile 4 filled from a match recorded in another edition of the same year: keep its record, so both editions stay in step.
+  const recorded = recordedChile4Slot(edition, tournaments);
   const teams: Team[] = current.rows.map(row => {
     const base = { slotId: row.slot.id, label: row.slot.label, country: row.slot.country, ...(row.slot.phase ? { phase: row.slot.phase } : {}) };
     if (!row.club) return { id: unique(), name: placeholderName(row.slot), continentalSlot: { ...base, status: "pending" } };
     const originTeam = tournaments.find(t => t.id === row.club!.origin.tournamentId)?.teams.find(t => t.id === row.club!.origin.teamId);
+    const match = row.slot.id.endsWith("-chile-4") && recorded ? { manual: recorded.manual, match: recorded.match } : {};
     return { id: unique(), name: row.club.name, ...(originTeam?.averageIdentity ? { averageIdentity: originTeam.averageIdentity } : {}),
-      continentalSlot: { ...base, status: row.status, origin: row.club.origin } };
+      continentalSlot: { ...base, status: row.status, origin: row.club.origin, ...match } };
   });
   const entries: ContinentalEntry[] = current.rows.flatMap((row, index) => {
     if (!row.club) return [];
@@ -151,6 +156,16 @@ export function confirmContinentalSlotEdition(review: ContinentalSlotEditionRevi
     after: { continentalPlan: plan }, note: plan.note }, now));
   reviews.delete(review);
   return next;
+}
+
+/** The Chile 4 slot where the single match was recorded by hand, in any prepared edition of that year. */
+function recordedChile4Slot(edition: number, tournaments: readonly Tournament[]) {
+  for (const t of tournaments) {
+    if (t.season !== edition || !["conmebol-libertadores", "conmebol-sudamericana"].includes(competitionIdentity(t))) continue;
+    const slot = t.teams.find(team => team.continentalSlot?.slotId.endsWith("-chile-4"))?.continentalSlot;
+    if (slot?.match && slot.manual) return { manual: slot.manual, match: slot.match };
+  }
+  return undefined;
 }
 
 export interface ManualSlotInput {

@@ -11,6 +11,7 @@ import {advanceSecondDivision} from "@cancha/core/domain/services/second-divisio
 import {simulateChampionship} from "@cancha/core/application/use-cases/simulate-championship";
 import {brazilUpper} from "@cancha/core/test-utils/journey-competition-fixtures";
 import { continentalLeague } from "@cancha/core/test-utils/continental-qualification-fixtures";
+import { chileContinentalClosureLibrary } from "@cancha/core/test-utils/continental-slot-closure-fixtures";
 import { test as base, expect, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { generateRoundRobinSchedule } from "@cancha/core/domain/services/round-robin-scheduler";
@@ -1387,6 +1388,59 @@ test("cierre deportivo: dos pestañas no duplican una confirmación revisada",as
   expect(await sportsStorage(other)).toEqual(confirmed);expect(await saved(other)).toEqual([t]);
   const events=await other.evaluate(()=>JSON.parse(localStorage.getItem("cancha.activity") ?? "[]") as {action:string}[]);
   expect(events.filter(e=>e.action==="season-closure-confirmed")).toHaveLength(1);await other.close();
+});
+test("cupos continentales: prepara la Libertadores y la Sudamericana 2027, asigna un cupo «Por definir» y registra Chile 4", async ({ page }, info) => {
+  const { tournaments, activity } = chileContinentalClosureLibrary();
+  await seed(page, tournaments, activity);
+  const center = await closureCenter(page);
+  await center.getByLabel("Competición y temporada para cierre").selectOption("primera-2026");
+  const lib = center.getByRole("region", { name: "Cupos de la Copa Libertadores 2027", exact: true });
+  const sud = center.getByRole("region", { name: "Cupos de la Copa Sudamericana 2027", exact: true });
+  await expect(lib).toBeVisible();await expect(sud).toBeVisible();
+  const before = await sportsStorage(page);
+
+  // Revisar no escribe; crear guarda la edición con sus cupos «Por definir».
+  await lib.getByRole("button", { name: "Preparar Libertadores 2027", exact: true }).click();
+  const review = lib.getByLabel("Revisión de cupos de la Copa Libertadores 2027", { exact: true });
+  await expect(review.getByText("3 verificados · 0 provisionales · 44 por definir.", { exact: true })).toBeVisible();
+  expect(await sportsStorage(page)).toEqual(before);
+  await layout(page, info, "continental-slots-review");
+  await review.getByRole("button", { name: "Crear Copa Libertadores 2027", exact: true }).click();
+  await expect(lib.getByRole("status")).toContainText("Se creó la Copa Libertadores 2027 con 3 clubes y 44 cupos por definir.");
+
+  // Asignar a mano un cupo «Por definir», con el teclado.
+  const assign = lib.getByRole("form", { name: "Asignar un cupo por definir", exact: true });
+  await assign.getByRole("combobox").selectOption("libertadores-uruguay-1");
+  await assign.getByLabel("Club", { exact: true }).fill("Peñarol");
+  await assign.getByLabel("Nota de la asignación", { exact: true }).fill("Campeón uruguayo 2026");
+  await assign.getByLabel("Referencia de la asignación (HTTPS, opcional)", { exact: true }).fill("https://www.auf.org.uy/");
+  await assign.getByRole("button", { name: "Asignar cupo", exact: true }).focus();
+  await page.keyboard.press("Enter");
+  await expect(lib.getByRole("status")).toContainText("Cupo Uruguay 1 asignado a Peñarol.");
+  await expect(lib.getByRole("table", { name: "Participantes de la Copa Libertadores 2027" }).getByRole("row", { name: /Uruguay 1/ })).toContainText("Peñarol");
+
+  // La Sudamericana sale del mismo cálculo; el perdedor del partido por Chile 4 va a ella.
+  await sud.getByRole("button", { name: "Preparar Sudamericana 2027", exact: true }).click();
+  await sud.getByRole("button", { name: "Crear Copa Sudamericana 2027", exact: true }).click();
+  await expect(sud.getByRole("status")).toContainText("Se creó la Copa Sudamericana 2027 con 3 clubes y 13 cupos por definir.");
+  const match = sud.getByRole("form", { name: "Partido por Chile 4", exact: true });
+  await match.getByRole("radio", { name: "Andino 8", exact: true }).check();
+  await match.getByLabel("Nota del partido por Chile 4", { exact: true }).fill("Ganó 2–1");
+  await match.getByRole("button", { name: "Registrar partido por Chile 4", exact: true }).click();
+  await expect(sud.getByRole("status")).toContainText("Andino 8 va a la Libertadores y Andino 3 a la Sudamericana.");
+  await expect(match.getByText("Registrado: Andino 3 perdió el partido y juega la Sudamericana.", { exact: true })).toBeVisible();
+  await expect(lib.getByRole("form", { name: "Partido por Chile 4", exact: true })
+    .getByText("Registrado: Andino 8 ganó el partido.", { exact: true })).toBeVisible();
+  await layout(page, info, "continental-slots");
+
+  await expect.poll(async () => (await saved(page)).filter(t => t.competitionId?.startsWith("conmebol-")).length).toBe(2);
+  const editions = (await saved(page)).filter(t => t.competitionId?.startsWith("conmebol-"));
+  const holder = (cup: string, slotId: string) => editions.find(t => t.competitionId === `conmebol-${cup}`)!
+    .teams.find(team => team.continentalSlot?.slotId === slotId);
+  expect(holder("libertadores", "libertadores-uruguay-1")).toMatchObject({ name: "Peñarol", continentalSlot: { status: "provisional" } });
+  expect(holder("libertadores", "libertadores-chile-4")?.name).toBe("Andino 8");
+  expect(holder("sudamericana", "sudamericana-chile-4")?.name).toBe("Andino 3");
+  expect(holder("sudamericana", "sudamericana-argentina-1")).toMatchObject({ name: "Por definir · Argentina 1", continentalSlot: { status: "pending" } });
 });
 test("cierre deportivo: copa finalizada reutiliza campeón y subcampeón",async({page})=>{
   const t=closureCup();await seed(page,[t]);await readyEditor(page);const center=await closureCenter(page), before=await sportsStorage(page);

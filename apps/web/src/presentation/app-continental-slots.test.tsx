@@ -103,3 +103,45 @@ it("asigna a mano un cupo «Por definir» y registra el partido por Chile 4", as
   expect(slot(edition(repo), "libertadores-chile-4")).toMatchObject({ name: "Andino 8", continentalSlot: { match: { loser: { teamId: "official-andino-3" } } } });
   expect(within(match).getByText("Registrado: Andino 8 ganó el partido.")).toBeInTheDocument();
 });
+
+it("prepara la Sudamericana 2027 con el mismo panel: cupos «Por definir», partido por Chile 4 y la Libertadores creada después", async () => {
+  const repo = seed();
+  await renderApplication(<App />);
+  await openClosure();
+  const center = screen.getByRole("region", { name: "Revisar y cerrar temporada" });
+  const panel = within(center).getByRole("region", { name: "Cupos de la Copa Sudamericana 2027" });
+  fireEvent.click(within(panel).getByRole("button", { name: "Preparar Sudamericana 2027" }));
+  const review = within(panel).getByLabelText("Revisión de cupos de la Copa Sudamericana 2027");
+  expect(within(review).getByText("3 verificados · 0 provisionales · 13 por definir.")).toBeInTheDocument();
+  const table = within(review).getByRole("table", { name: "Cupos revisados de la Copa Sudamericana 2027" });
+  expect(within(table).getByRole("rowheader", { name: "Chile 4" }).closest("tr")).toHaveTextContent("Por definir");
+  fireEvent.click(within(review).getByRole("button", { name: "Crear Copa Sudamericana 2027" }));
+  expect(await within(panel).findByRole("status")).toHaveTextContent("Se creó la Copa Sudamericana 2027 con 3 clubes y 13 cupos por definir.");
+  const sud = () => repo.findAll().find(t => t.competitionId === "conmebol-sudamericana")!;
+  expect(sud().teams).toHaveLength(16);
+
+  // Chile 4 de la Sudamericana sale del partido: no se asigna a mano.
+  const form = within(panel).getByRole("form", { name: "Asignar un cupo por definir" });
+  expect(within(within(form).getByLabelText("Cupo")).queryByRole("option", { name: "Chile 4" })).not.toBeInTheDocument();
+  fireEvent.change(within(form).getByLabelText("Cupo"), { target: { value: "sudamericana-argentina-1" } });
+  fireEvent.change(within(form).getByLabelText("Club"), { target: { value: "Club del Sur" } });
+  fireEvent.change(within(form).getByLabelText("Nota de la asignación"), { target: { value: "Tabla General 2026" } });
+  fireEvent.click(within(form).getByRole("button", { name: "Asignar cupo" }));
+  expect(await within(panel).findByRole("status")).toHaveTextContent("Cupo Argentina 1 asignado a Club del Sur.");
+
+  const match = within(panel).getByRole("form", { name: "Partido por Chile 4" });
+  fireEvent.click(within(match).getByRole("radio", { name: "Andino 8" }));
+  fireEvent.change(within(match).getByLabelText("Nota del partido por Chile 4"), { target: { value: "Ganó 2–1" } });
+  fireEvent.click(within(match).getByRole("button", { name: "Registrar partido por Chile 4" }));
+  await waitFor(() => expect(within(panel).getByRole("status")).toHaveTextContent("Andino 8 va a la Libertadores y Andino 3 a la Sudamericana."));
+  expect(slot(sud(), "sudamericana-chile-4").name).toBe("Andino 3");
+  expect(within(match).getByText("Registrado: Andino 3 perdió el partido y juega la Sudamericana.")).toBeInTheDocument();
+
+  // La Libertadores creada después recibe al ganador con el registro del partido.
+  const lib = within(center).getByRole("region", { name: "Cupos de la Copa Libertadores 2027" });
+  fireEvent.click(within(lib).getByRole("button", { name: "Preparar Libertadores 2027" }));
+  fireEvent.click(within(lib).getByRole("button", { name: "Crear Copa Libertadores 2027" }));
+  expect(await within(lib).findByRole("status")).toHaveTextContent("Se creó la Copa Libertadores 2027");
+  expect(slot(edition(repo), "libertadores-chile-4")).toMatchObject({ name: "Andino 8", continentalSlot: { status: "provisional", match: {} } });
+  expect(within(within(lib).getByRole("form", { name: "Partido por Chile 4" })).getByText("Registrado: Andino 8 ganó el partido.")).toBeInTheDocument();
+});

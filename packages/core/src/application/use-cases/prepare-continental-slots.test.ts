@@ -177,6 +177,20 @@ describe("partido por Chile 4", () => {
     expect(sud.rows.find(r => r.slot.id === "sudamericana-chile-4")?.club?.name).toBe("Chile 8");
   });
 
+  it("la Sudamericana creada después del partido lleva su registro y una corrección actualiza ambas ediciones", () => {
+    const { repository, edition } = prepared();
+    const contenders = chile4MatchContenders(2027, null, repository)!;
+    recordChile4Match({ tournamentId: edition.id, winnerKey: contenders[0].key, note: "Ganó el 3.º", universeId: null }, repository, now);
+    const sud = confirmContinentalSlotEdition(reviewContinentalSlotEdition({ ...input, cup: "sudamericana" }, repository), repository, true, ids, now);
+    expect(slotTeam(sud, "sudamericana-chile-4")).toMatchObject({ name: "Chile 8", continentalSlot: {
+      status: "provisional", manual: { note: "Ganó el 3.º" }, match: { winner: { teamId: "official-chile-3" }, loser: { teamId: "official-chile-8" } } } });
+    const updated = recordChile4Match({ tournamentId: sud.id, winnerKey: contenders[1].key, note: "Corregido: ganó el 8.º", universeId: null }, repository, now);
+    expect(updated).toHaveLength(2);
+    const byCup = (cup: string) => repository.findAll().find(t => t.competitionId === `conmebol-${cup}`)!;
+    expect(slotTeam(byCup("libertadores"), "libertadores-chile-4").name).toBe("Chile 8");
+    expect(slotTeam(byCup("sudamericana"), "sudamericana-chile-4").name).toBe("Chile 3");
+  });
+
   it("rechaza un ganador que no juega el partido", () => {
     const { repository, edition } = prepared();
     expect(() => recordChile4Match({ tournamentId: edition.id, winnerKey: "otro", note: "x", universeId: null }, repository))

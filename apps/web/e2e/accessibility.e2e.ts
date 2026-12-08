@@ -3,6 +3,7 @@ import { test, expect, type Locator, type Page, type TestInfo } from "@playwrigh
 import type { Result } from "axe-core";
 import type { Tournament } from "@cancha/core/domain/entities/tournament";
 import { generateRoundRobinSchedule } from "@cancha/core/domain/services/round-robin-scheduler";
+import { chileContinentalClosureLibrary } from "@cancha/core/test-utils/continental-slot-closure-fixtures";
 
 /**
  * Auditoría automática de accesibilidad con axe-core (WCAG 2.0/2.1, niveles A y AA).
@@ -39,9 +40,12 @@ function playedLeague(): Tournament {
     placementRules: { relegationPlaces: 1 }, createdAt: "2026-01-01T00:00:00.000Z", matchdays };
 }
 
-async function seed(page: Page, tournaments: Tournament[]) {
+async function seed(page: Page, tournaments: Tournament[], activity: unknown[] = []) {
   await page.goto("/__e2e_storage");
-  await page.evaluate(items => { localStorage.clear(); localStorage.setItem("cancha.tournaments", JSON.stringify(items)); }, tournaments);
+  await page.evaluate(({ items, activity }) => {
+    localStorage.clear(); localStorage.setItem("cancha.tournaments", JSON.stringify(items));
+    if (activity.length) localStorage.setItem("cancha.activity", JSON.stringify(activity));
+  }, { items: tournaments, activity });
 }
 
 async function open(page: Page, path: string, ready: Locator) {
@@ -124,6 +128,28 @@ for (const [colorScheme, theme] of [["dark", "tema oscuro"], ["light", "tema cla
         await open(page, `${base}/${path}`, ready);
         await audit(page, info, label);
       }
+    });
+
+    test("accesibilidad: cupos de la Libertadores y la Sudamericana en «Cerrar temporada»", async ({ page }, info) => {
+      const { tournaments, activity } = chileContinentalClosureLibrary();
+      await seed(page, tournaments, activity);
+      await open(page, "/torneos/primera-2026/herramientas", page.getByRole("region", { name: "Herramientas del torneo", exact: true }));
+      await page.getByRole("article", { name: "Cerrar temporada", exact: true }).getByRole("button", { name: "Abrir", exact: true }).click();
+      const center = page.getByRole("region", { name: "Revisar y cerrar temporada", exact: true });
+      await center.getByLabel("Competición y temporada para cierre").selectOption("primera-2026");
+      const lib = center.getByRole("region", { name: "Cupos de la Copa Libertadores 2027", exact: true });
+      const sud = center.getByRole("region", { name: "Cupos de la Copa Sudamericana 2027", exact: true });
+      await expect(sud).toBeVisible();
+      await audit(page, info, "cupos-continentales");
+      await lib.getByRole("button", { name: "Preparar Libertadores 2027", exact: true }).click();
+      await expect(lib.getByRole("table", { name: "Cupos revisados de la Copa Libertadores 2027" })).toBeVisible();
+      await audit(page, info, "cupos-revision");
+      await lib.getByRole("button", { name: "Crear Copa Libertadores 2027", exact: true }).click();
+      await sud.getByRole("button", { name: "Preparar Sudamericana 2027", exact: true }).click();
+      await sud.getByRole("button", { name: "Crear Copa Sudamericana 2027", exact: true }).click();
+      await expect(sud.getByRole("form", { name: "Partido por Chile 4", exact: true })).toBeVisible();
+      await expect(lib.getByRole("form", { name: "Asignar un cupo por definir", exact: true })).toBeVisible();
+      await audit(page, info, "cupos-ediciones");
     });
   });
 }

@@ -2,6 +2,10 @@
 
 ## [Sin publicar]
 
+### Preparar la Sudamericana 2027
+
+- «Cerrar temporada» ofrece también «Preparar Sudamericana 2027», con el mismo cálculo y la misma sección que la Libertadores: revisión sin escribir, creación de la edición, cupos «Por definir» asignables a mano y el perdedor del partido por Chile 4. El partido se registra desde cualquiera de las dos copas; si una edición se prepara después del partido, lleva su registro y una corrección actualiza ambas.
+
 ### Descargar la tabla como imagen
 
 - En «Tabla», «Descargar imagen» guarda un PNG de la tabla elegida (zona, Apertura/Clausura, tabla anual o cada grupo continental) con posición, club, PJ, DIF, PTS, los colores de zona, el nombre del torneo y la fecha. Usa los colores del tema activo (claro u oscuro) y no agrega dependencias.

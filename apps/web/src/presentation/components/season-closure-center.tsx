@@ -14,7 +14,7 @@ import { isChileanAscenso } from "@cancha/core/domain/services/chilean-ascenso-p
 import { isArgentinaAnnualLeague } from "@cancha/core/domain/services/argentina-league-champion";
 import { userFacingLabels } from "@cancha/core/application/services/user-facing-labels";
 import { CompactDisclosure } from "./compact-disclosure";
-import { ContinentalSlotsPanel, continentalSlotsEdition } from "./continental-slots-panel";
+import { ContinentalSlotsPanel, continentalSlotsTargets } from "./continental-slots-panel";
 import { terms, toolNames } from "../copy";
 
 export function SeasonClosureCenter({tournaments, repository, universeId, universeName, initialTournamentId, getUniverseId, onChanged, onCalendar, onAlerts, onEdit, onPlanning, onClose}: {
@@ -93,8 +93,9 @@ export function SeasonClosureCenter({tournaments, repository, universeId, univer
       <ul>{evaluation.nextSeasonPending.map(reason => <li key={reason}>{reason}</li>)}</ul>
       <ul aria-label="Dependencias del cierre y preparación">{evaluation.dependencies.map(dependency=><li key={dependency.id}>{dependency.name} · {dependency.kind} · {dependency.available?"Disponible":terms.notInUniverse}
         {dependency.available && <button type="button" className="small-action" disabled={busy} onClick={()=>{const source=liveTournaments.find(item=>item.id===dependency.id);if(source)onEdit(source);}}>Revisar temporada vinculada: {dependency.name}</button>}</li>)}</ul>
-      {continentalSlotsEdition(t) !== undefined && <ContinentalSlotsPanel edition={continentalSlotsEdition(t)!} repository={repository}
-        universeId={universeId} disabled={busy || scopeChanged} onChanged={() => {onChanged();refreshRead(value => value + 1);}} onOpen={onEdit} />}
+      {(() => { const slots = continentalSlotsTargets(t);
+        return slots?.cups.map(cup => <ContinentalSlotsPanel key={`${cup}-${slots.edition}`} cup={cup} edition={slots.edition} repository={repository}
+          universeId={universeId} disabled={busy || scopeChanged} onChanged={() => {onChanged();refreshRead(value => value + 1);}} onOpen={onEdit} />); })()}
       <SportsDecisionsAccess tournament={t} />
       <h3>Bloqueos de la propia competición</h3>
       {evaluation.blockers.length ? <ul>{evaluation.blockers.map(reason => <li key={reason}>{reason} <button type="button" className="small-action" disabled={busy} onClick={()=>onAlerts(t)}>Abrir revisión deportiva</button></li>)}</ul> : <p>Sin bloqueos deportivos de cierre detectados.</p>}
