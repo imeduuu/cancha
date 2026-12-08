@@ -28,7 +28,7 @@ const distribution: SlotEvidence = {
 };
 
 function slot(cup: ContinentalCup, country: SlotCountry, label: string, route: string,
-  extra: Partial<Pick<ContinentalSlot, "routeEvidence" | "phase" | "phaseEvidence">> = {}, id?: string): ContinentalSlot {
+  extra: Partial<Pick<ContinentalSlot, "routeEvidence" | "phase" | "phaseEvidence" | "shortLabel">> = {}, id?: string): ContinentalSlot {
   const key = id ?? label.toLocaleLowerCase("es").normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-");
   return { id: `${cup}-${key}`, label, cup, country, route, ...extra };
 }
@@ -111,8 +111,8 @@ export const continentalSlotRegulation2027: ContinentalSlotRegulation = {
     })),
   ],
   defendingChampionSlots: [
-    slot("libertadores", "conmebol", "Campeón de la Libertadores 2026", "Campeón de la CONMEBOL Libertadores 2026", { routeEvidence: distribution }, "campeon-libertadores"),
-    slot("libertadores", "conmebol", "Campeón de la Sudamericana 2026", "Campeón de la CONMEBOL Sudamericana 2026", { routeEvidence: distribution }, "campeon-sudamericana"),
+    slot("libertadores", "conmebol", "Campeón de la Libertadores 2026", "Campeón de la CONMEBOL Libertadores 2026", { routeEvidence: distribution, shortLabel: "Campeón CL 2026" }, "campeon-libertadores"),
+    slot("libertadores", "conmebol", "Campeón de la Sudamericana 2026", "Campeón de la CONMEBOL Sudamericana 2026", { routeEvidence: distribution, shortLabel: "Campeón CS 2026" }, "campeon-sudamericana"),
   ],
   openQuestions: [
     "Reglamento CONMEBOL de la Libertadores y la Sudamericana 2027: el sitio de la CONMEBOL rechazó la consulta (403). El número de cupos por país sale de una fuente secundaria y las fases de entrada, salvo las de Brasil, quedan por definir.",

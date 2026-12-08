@@ -7,7 +7,7 @@
 - Nueva ficha de cupos 2027 con las reglas leídas en los reglamentos oficiales: bases ANFP 2026 (arts. 85–87), reglamento LPF 2026 (arts. 24, 27 y 28) y REC Série A 2026 (arts. 6.º y 7.º). Cada regla indica si está verificada, si es provisional (sólo prensa) o si queda por definir; la tabla está en `docs/continental-qualification.md`.
 - El núcleo reparte los cupos de Chile, Argentina y Brasil a partir de las temporadas 2026 guardadas, con los corrimientos de cada reglamento (campeón que ya clasificó, mismo campeón de dos torneos, descendidos, campeones continentales). Los demás países y lo que los reglamentos no regulan quedan «Por definir».
 - El núcleo prepara la edición desde el reparto: un participante por cupo, con los cupos sin club como «Por definir», sólo con ligas de cierre confirmado y aceptando cupos provisionales con advertencia. Los cupos «Por definir» se asignan a mano con nota y URL opcional, y el partido por Chile 4 se registra a mano (ganador a la Libertadores, perdedor a la Sudamericana). El cupo viaja en el respaldo v7 como campo opcional del equipo.
-- Todavía no hay pantalla: el botón del Centro de cierre y la edición de cupos llegan en la próxima entrega.
+- En la web, «Cerrar temporada» ofrece «Preparar Libertadores 2027» al elegir una liga 2026 de origen: revisión con advertencias visibles, creación de la edición, asignación de cupos «Por definir» y registro del partido por Chile 4. Los cupos sin club se muestran con su etiqueta completa («Campeón de la Libertadores 2026 · Por definir») en la tabla, el sorteo y el detalle; el nombre interno del marcador es corto y nunca se corta con «…».
 
 ### Actualizar con resultados oficiales
 

@@ -41,3 +41,11 @@ export function validateTeamContinentalSlots(t: Tournament): string[] {
 export function pendingContinentalSlots(t: Tournament): readonly TeamContinentalSlot[] {
   return t.teams.flatMap(team => team.continentalSlot?.status === "pending" ? [team.continentalSlot] : []);
 }
+
+/**
+ * Name to show for a participant: a «Por definir» placeholder shows the full slot label (its team name is only a
+ * short marker); an assigned club shows its own name.
+ */
+export function participantDisplayName(team: { readonly name: string; readonly continentalSlot?: TeamContinentalSlot }): string {
+  return team.continentalSlot?.status === "pending" ? `${team.continentalSlot.label} · Por definir` : team.name;
+}

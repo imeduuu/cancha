@@ -1,3 +1,4 @@
+import { participantDisplayName } from "@cancha/core/domain/services/continental-slot-validation";
 import {SportsDecisionsAccess} from "./sports-decisions-access";
 import { useEffect, useRef, useState } from "react";
 import type { Tournament } from "@cancha/core/domain/entities/tournament";
@@ -13,6 +14,7 @@ import { isChileanAscenso } from "@cancha/core/domain/services/chilean-ascenso-p
 import { isArgentinaAnnualLeague } from "@cancha/core/domain/services/argentina-league-champion";
 import { userFacingLabels } from "@cancha/core/application/services/user-facing-labels";
 import { CompactDisclosure } from "./compact-disclosure";
+import { ContinentalSlotsPanel, continentalSlotsEdition } from "./continental-slots-panel";
 import { terms, toolNames } from "../copy";
 
 export function SeasonClosureCenter({tournaments, repository, universeId, universeName, initialTournamentId, getUniverseId, onChanged, onCalendar, onAlerts, onEdit, onPlanning, onClose}: {
@@ -38,7 +40,7 @@ export function SeasonClosureCenter({tournaments, repository, universeId, univer
   const current = liveTournaments.find(t => t.id === id), activity = repository.findActivity?.() ?? [];
   const evaluation = review?.evaluation ?? (current ? evaluateSeasonClosure(current, liveTournaments, activity, universeId) : undefined);
   const t = evaluation?.tournament;
-  const name = (teamId: string) => t?.teams.find(team => team.id === teamId)?.name ?? teamId;
+  const name = (teamId: string) => { const team = t?.teams.find(item => item.id === teamId); return team ? participantDisplayName(team) : teamId; };
   const simulated = evaluation?.closureTier === "simulated";
   async function confirm() {
     if (!review || pending.current) return;
@@ -65,7 +67,7 @@ export function SeasonClosureCenter({tournaments, repository, universeId, univer
       <p>{t.name} · Edición {t.season ?? "Sin año"} · Formato: {userFacingLabels.competitionType(t.competitionType)} · {userFacingLabels.competitionFormat(t.format)}</p>
       <CompactDisclosure className="closure-provenance-note"><p>{evaluation.overview.provenance}. {evaluation.closureTier ? championTierLabels[evaluation.closureTier] : "Sin resultado deportivo determinado"}; no es una confirmación oficial.</p></CompactDisclosure>
       <p>{t.teams.length} participantes · {evaluation.overview.played} partidos disputados · {evaluation.overview.total - evaluation.overview.played} pendientes · {evaluation.matchdays.filter(p => p.complete).length}/{evaluation.matchdays.length} jornadas completas · {evaluation.phases.filter(p => p.complete).length}/{evaluation.phases.length} fases o ruedas completas.</p>
-      <details><summary>Participantes y calendario</summary><ul>{t.teams.map(team => <li key={team.id}>{team.name}</li>)}</ul>
+      <details><summary>Participantes y calendario</summary><ul>{t.teams.map(team => <li key={team.id}>{participantDisplayName(team)}</li>)}</ul>
         <ul>{evaluation.phases.map(phase => <li key={phase.index}>{phase.label}: {phase.complete ? "Completa" : "Pendiente"}</li>)}</ul>
         <ul>{evaluation.matchdays.map(day=><li key={day.index}>{day.label}: {day.complete?"Completa":"Pendiente"}</li>)}</ul></details>
       <CompactDisclosure><p>Reglamento: {evaluation.overview.rules}. Integridad: {evaluation.integrity.length ? "Requiere corrección" : "Sin incidencias detectadas"}.</p>
@@ -91,6 +93,8 @@ export function SeasonClosureCenter({tournaments, repository, universeId, univer
       <ul>{evaluation.nextSeasonPending.map(reason => <li key={reason}>{reason}</li>)}</ul>
       <ul aria-label="Dependencias del cierre y preparación">{evaluation.dependencies.map(dependency=><li key={dependency.id}>{dependency.name} · {dependency.kind} · {dependency.available?"Disponible":terms.notInUniverse}
         {dependency.available && <button type="button" className="small-action" disabled={busy} onClick={()=>{const source=liveTournaments.find(item=>item.id===dependency.id);if(source)onEdit(source);}}>Revisar temporada vinculada: {dependency.name}</button>}</li>)}</ul>
+      {continentalSlotsEdition(t) !== undefined && <ContinentalSlotsPanel edition={continentalSlotsEdition(t)!} repository={repository}
+        universeId={universeId} disabled={busy || scopeChanged} onChanged={() => {onChanged();refreshRead(value => value + 1);}} onOpen={onEdit} />}
       <SportsDecisionsAccess tournament={t} />
       <h3>Bloqueos de la propia competición</h3>
       {evaluation.blockers.length ? <ul>{evaluation.blockers.map(reason => <li key={reason}>{reason} <button type="button" className="small-action" disabled={busy} onClick={()=>onAlerts(t)}>Abrir revisión deportiva</button></li>)}</ul> : <p>Sin bloqueos deportivos de cierre detectados.</p>}

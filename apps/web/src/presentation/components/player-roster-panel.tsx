@@ -1,3 +1,5 @@
+import { participantDisplayName } from "@cancha/core/domain/services/continental-slot-validation";
+import { participantName } from "../participant-name";
 import { useLibraryWrite } from "../library-write-context";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
@@ -187,7 +189,7 @@ export function PlayerRosterPanel({ tournament, onSave }: PlayerRosterPanelProps
             <span>Equipo</span>
             <select aria-label="Equipo para plantilla" value={teamId}
               onChange={(event) => setTeamId(event.target.value)}>
-              {tournament.teams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}
+              {tournament.teams.map((team) => <option key={team.id} value={team.id}>{participantDisplayName(team)}</option>)}
             </select>
           </label>
           <label>
@@ -222,7 +224,7 @@ export function PlayerRosterPanel({ tournament, onSave }: PlayerRosterPanelProps
       {error && <p className="library-error" role="alert">{error}</p>}
       <ScrollArea className="statistics-table-scroll" label={"Plantilla"}>
         <h4 className="player-roster-team-heading">
-          Plantilla de {tournament.teams.find(({ id }) => id === teamId)?.name ?? "equipo"}
+          Plantilla de {participantName(tournament, teamId, "equipo")}
         </h4>
         <table className="statistics-table player-roster-table">
           <thead><tr><th>Jugador</th><th>Equipo / estado</th><th>N.º</th><th>Goles registrados</th><th>Acciones</th></tr></thead>
@@ -235,7 +237,7 @@ export function PlayerRosterPanel({ tournament, onSave }: PlayerRosterPanelProps
                 <tr key={player.id}>
                   <th scope="row">{player.firstName} {player.lastName}</th>
                   <td>{registration
-                    ? `${registeredTeam?.name ?? "Equipo desconocido"} · ${active ? "plantilla" : "retirado"}`
+                    ? `${registeredTeam ? participantDisplayName(registeredTeam) : "Equipo desconocido"} · ${active ? "plantilla" : "retirado"}`
                     : "Sin equipo en esta temporada"}</td>
                   <td>{registration?.shirtNumber ?? "—"}</td>
                   <td>{goalsByPlayerId.get(player.id) ?? 0}</td>

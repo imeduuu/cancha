@@ -8,11 +8,14 @@ import {
   chile4MatchContenders,
   confirmContinentalSlotEdition,
   recordChile4Match,
+  placeholderName,
   reviewContinentalSlotEdition,
 } from "./prepare-continental-slots";
 import { parseTournamentArchive, createTournamentArchive } from "../services/tournament-archive";
 import { validateTournamentIntegrity } from "../../domain/services/tournament-integrity";
 import { reviewStageDraw } from "./prepare-stage-draw";
+import { participantDisplayName } from "../../domain/services/continental-slot-validation";
+import { continentalSlotRegulations } from "../../domain/services/continental-slot-regulations";
 import { clubNames, knockoutCup, rankedLeague } from "../../test-utils/continental-slot-fixtures";
 
 const league = (id: string, competitionId: string, names: readonly string[]): Tournament => ({
@@ -83,7 +86,11 @@ describe("preparar la Libertadores 2027 desde la ficha de cupos", () => {
       continentalSlot: { label: "Chile 1", status: "verified", origin: { tournamentId: "primera-2026", teamId: "official-chile-1" } } });
     expect(slotTeam(edition, "libertadores-brasil-6").continentalSlot).toMatchObject({ phase: "groups", status: "provisional" });
     expect(slotTeam(edition, "libertadores-uruguay-1")).toMatchObject({ name: "Por definir · Uruguay 1", continentalSlot: { status: "pending" } });
-    expect(slotTeam(edition, "libertadores-chile-4").continentalSlot?.status).toBe("pending");
+    expect(slotTeam(edition, "libertadores-chile-4")).toMatchObject({ name: "Por definir · Chile 4", continentalSlot: { status: "pending" } });
+    expect(slotTeam(edition, "libertadores-campeon-libertadores")).toMatchObject({ name: "Por definir · Campeón CL 2026",
+      continentalSlot: { label: "Campeón de la Libertadores 2026" } });
+    expect(participantDisplayName(slotTeam(edition, "libertadores-campeon-libertadores"))).toBe("Campeón de la Libertadores 2026 · Por definir");
+    expect(participantDisplayName(slotTeam(edition, "libertadores-chile-1"))).toBe("Chile 1");
     const plan = edition.continentalPlans![0];
     expect(plan.entries).toHaveLength(10);
     expect(plan.dependencies.map(d => d.tournamentId)).toEqual(expect.arrayContaining(["primera-2026", "liga-2026", "copa-chile-2026", "serie-a-2026", "copa-do-brasil-2026"]));
@@ -116,6 +123,11 @@ describe("preparar la Libertadores 2027 desde la ficha de cupos", () => {
     expect(() => reviewStageDraw({ tournamentId: edition.id, stage: "groups", mode: "local", universeId: null } as never, repository))
       .toThrow("Hay cupos por definir");
   });
+});
+
+it("todo cupo de las fichas tiene un marcador «Por definir» de 40 caracteres o menos, sin cortes", () => {
+  for (const r of continentalSlotRegulations) for (const slot of [...r.defendingChampionSlots, ...r.countries.flatMap(c => c.slots)])
+    expect(placeholderName(slot).length, slot.label).toBeLessThanOrEqual(40);
 });
 
 describe("asignar a mano un cupo «Por definir»", () => {

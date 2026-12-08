@@ -21,6 +21,8 @@ export interface ContinentalSlot {
   readonly id: string;
   /** «Chile 1», «Argentina 3», «Campeón de la Libertadores 2026»… */
   readonly label: string;
+  /** Short form for placeholder team names (40 characters at most), when the label is too long. */
+  readonly shortLabel?: string;
   readonly cup: ContinentalCup;
   readonly country: SlotCountry;
   /** Plain-language route, e.g. «1.º de la tabla de la Liga de Primera 2026». */

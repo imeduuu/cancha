@@ -13,10 +13,11 @@ import { continentalSourceSnapshot, sourceScenario } from "../services/continent
 import { projectContinentalSlots, type ContinentalSlotProjection } from "../services/continental-slot-inputs";
 
 const cupNames: Record<ContinentalCup, string> = { libertadores: "Copa Libertadores", sudamericana: "Copa Sudamericana" };
-/** Team names are limited to 40 characters: long slot labels are shortened (the full label stays in the slot). */
-export const placeholderName = (label: string) => {
-  const name = `Por definir · ${label}`;
-  return name.length <= 40 ? name : `${name.slice(0, 39).trimEnd()}…`;
+/** Placeholder team name: «Por definir · <short label>». Team names allow 40 characters; the sheet keeps it short. */
+export const placeholderName = (slot: Pick<ContinentalSlot, "label" | "shortLabel">) => {
+  const name = `Por definir · ${slot.shortLabel ?? slot.label}`;
+  if (name.length > 40) throw new DomainError(`El cupo ${slot.label} necesita una etiqueta corta para su marcador.`);
+  return name;
 };
 
 export interface ContinentalSlotEditionInput {
@@ -114,7 +115,7 @@ export function confirmContinentalSlotEdition(review: ContinentalSlotEditionRevi
   const at = now().toISOString(), { cup, edition } = current.input;
   const teams: Team[] = current.rows.map(row => {
     const base = { slotId: row.slot.id, label: row.slot.label, country: row.slot.country, ...(row.slot.phase ? { phase: row.slot.phase } : {}) };
-    if (!row.club) return { id: unique(), name: placeholderName(row.slot.label), continentalSlot: { ...base, status: "pending" } };
+    if (!row.club) return { id: unique(), name: placeholderName(row.slot), continentalSlot: { ...base, status: "pending" } };
     const originTeam = tournaments.find(t => t.id === row.club!.origin.tournamentId)?.teams.find(t => t.id === row.club!.origin.teamId);
     return { id: unique(), name: row.club.name, ...(originTeam?.averageIdentity ? { averageIdentity: originTeam.averageIdentity } : {}),
       continentalSlot: { ...base, status: row.status, origin: row.club.origin } };

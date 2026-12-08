@@ -3,6 +3,7 @@ import {SportsDecisionsNavigation} from "./components/sports-decisions-access";
 import {DrawCenterNavigation} from "./components/draw-center-access";
 import { HistoricalArchiveNavigation } from "./components/historical-archive-access";
 import { SeasonClosureNavigation } from "./components/season-closure-access";
+import { withParticipantNames } from "./participant-name";
 import { LibraryWriteContext } from "./library-write-context";
 import { sportingStorageKeys } from "../infrastructure/persistence/library-write-lock";
 import { SaveRecoveryNavigation, type SaveRecoveryRequest } from "./components/save-recovery-access";
@@ -622,7 +623,7 @@ function Application({ libraryBackend }: AppProps) {
       };
     })
     : [];
-  const standings = standingsTournament ? calculateStandings(standingsTournament) : [];
+  const standings = withParticipantNames(standingsTournament ? calculateStandings(standingsTournament) : [], standingsTournament);
   // Resumen: leagues with a single regular-phase table keep showing it during their decider or playoffs.
   // Primera Nacional (two zones) keeps its own panel.
   const summaryRegularTournament = tournament && isChileanAscensoTournament
