@@ -11,6 +11,7 @@ import {advanceSecondDivision} from "@cancha/core/domain/services/second-divisio
 import {simulateChampionship} from "@cancha/core/application/use-cases/simulate-championship";
 import {brazilUpper} from "@cancha/core/test-utils/journey-competition-fixtures";
 import { continentalLeague } from "@cancha/core/test-utils/continental-qualification-fixtures";
+import { chileContinentalClosureLibrary } from "@cancha/core/test-utils/continental-slot-closure-fixtures";
 import { test as base, expect, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { generateRoundRobinSchedule } from "@cancha/core/domain/services/round-robin-scheduler";
@@ -19,6 +20,7 @@ import { continentalCup, nationalCup, argentinaUpper } from "@cancha/core/test-u
 import { recordSourceRejection } from "@cancha/core/application/services/source-incidents";
 import type { Tournament } from "@cancha/core/domain/entities/tournament";
 import type { SaveCheckpoint } from "@cancha/core/domain/entities/save-checkpoint";
+import { deriveEarlierEspnReading } from "../src/test-utils/fixtures/live/derive-earlier-reading";
 
 // Each Playwright test owns a new browser context; never open a user profile.
 const test = base.extend<{ browserAudit: void }>({
@@ -40,11 +42,10 @@ const test = base.extend<{ browserAudit: void }>({
       page.on("response", response => { if (response.status() >= 400) failed.push(`${response.status()} ${response.url()}`); });
     }
     auditPage(page); context.on("page", auditPage);
-    // Network-independent layout: external fonts use the existing system fallbacks.
+    // Sin red externa: las fuentes se sirven desde el mismo origen (public/fonts).
     await context.route("**/*", route => {
       const url = new URL(route.request().url());
       if (url.origin === "http://127.0.0.1:4179" && !/^\/(official-source|third-division-source|argentina-cup-source|brazil-cup-source)(\/|$)/.test(url.pathname)) return route.continue();
-      if (url.hostname === "fonts.googleapis.com") return route.fulfill({ contentType: "text/css", body: "" });
       return route.abort("blockedbyclient");
     });
     await page.route("http://127.0.0.1:4179/__e2e_storage", route => route.fulfill({ contentType: "text/html", body: "<!doctype html><title>E2E storage preparation</title>" }));
@@ -111,9 +112,50 @@ async function openSection(page: Page, name: string) {
   }
   await expect(section).toHaveAttribute("aria-current", "page");
 }
+/**
+ * Botón de herramienta de la vista (Ver calendario, Pendientes…). En móvil viven en el desplegable
+ * «Herramientas de esta vista»: se abre antes, como haría una persona.
+ */
+async function viewTool(page: Page, name: string) {
+  const toggle = page.getByRole("button", { name: "Herramientas de esta vista", exact: true });
+  if (await toggle.isVisible() && await toggle.getAttribute("aria-expanded") !== "true") await toggle.click();
+  return page.getByRole("button", { name, exact: true });
+}
 async function saved(page: Page): Promise<Tournament[]> {
   return page.evaluate(() => JSON.parse(localStorage.getItem("cancha.tournaments") ?? "[]"));
 }
+
+test("móvil 375 × 812: el primer partido se ve sin desplazarse; herramientas en un desplegable", async ({ page }, info) => {
+  test.skip(!info.project.name.endsWith("-mobile"), "Sólo la vista compacta");
+  await page.setViewportSize({ width: 375, height: 812 });
+  const tournament: Tournament = { ...league(), sourceName: "Fuente de prueba", sourceUrl: "https://example.com/fuente" };
+  await seed(page, [tournament]);
+  await expect(game(page)).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const first = await game(page).boundingBox();
+  expect(first, "primer partido").not.toBeNull();
+  expect(first!.y + first!.height).toBeLessThanOrEqual(812);
+  // «Ver fuente ↗»: área táctil de al menos 24 px.
+  const source = await page.getByRole("link", { name: "Ver fuente ↗", exact: true }).boundingBox();
+  expect(source!.height).toBeGreaterThanOrEqual(24);
+  expect(source!.width).toBeGreaterThanOrEqual(24);
+  // Las herramientas de la vista quedan plegadas hasta abrir el menú.
+  const toggle = page.getByRole("button", { name: "Herramientas de esta vista", exact: true });
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByRole("button", { name: "Ver calendario", exact: true })).toBeHidden();
+  await toggle.click();
+  await expect(page.getByRole("button", { name: "Historial de actividad", exact: true })).toBeVisible();
+  await toggle.press("Escape");
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  // Al guardar, la confirmación es un aviso breve, no un texto fijo sobre los partidos.
+  await openFixtureDetails(game(page));
+  await game(page).getByRole("spinbutton").nth(0).fill("2");
+  await game(page).getByRole("spinbutton").nth(1).fill("1");
+  await saveFixtureScore(game(page));
+  await expect(page.locator(".toast-region").getByRole("status")).toBeVisible();
+  await expect(page.locator(".persistence-status-saved")).toHaveCount(0);
+  await layout(page, info, "matches-375");
+});
 
 test("rutas de torneo admiten apertura directa y navegación Atrás/Adelante", async ({ page }) => {
   const tournament = league();
@@ -124,7 +166,7 @@ test("rutas de torneo admiten apertura directa y navegación Atrás/Adelante", a
   await expect.poll(() => page.evaluate(() => (document.activeElement as HTMLElement | null)?.tagName)).toBe("H1");
   await expect(page.locator("main.page-shell")).toHaveAttribute("aria-busy","false");
 
-  await page.getByRole("button", { name: "Pendientes de la temporada", exact: true }).dispatchEvent("click");
+  await (await viewTool(page, "Pendientes de la temporada")).dispatchEvent("click");
   await expect(page).toHaveURL(new RegExp(`/torneos/${tournament.id}/herramientas/pendientes$`));
   await expect(page).toHaveTitle("Pendientes de la temporada · Cancha");
   await page.goBack();
@@ -137,6 +179,34 @@ test("rutas de torneo admiten apertura directa y navegación Atrás/Adelante", a
   await page.goto(`/torneos/${tournament.id}/tabla`);
   await expect(page.getByRole("region", { name: "Tabla de posiciones" }).first()).toBeVisible();
   await expect(page).toHaveTitle("Tabla · Cancha");
+});
+
+test("una ruta desconocida muestra «Página no encontrada» y vuelve al inicio", async ({ page }) => {
+  const response = await page.goto("/esta-ruta-no-existe");
+  // vite preview envía las cabeceras de vercel.json: la CSP no debe bloquear nada (browserAudit).
+  expect(response?.headers()["content-security-policy"]).toContain("default-src 'self'");
+  expect(response?.headers()["x-frame-options"]).toBe("DENY");
+  await expect(page.getByRole("heading", { level: 1, name: "Página no encontrada" })).toBeVisible();
+  await expect(page).toHaveTitle("Página no encontrada · Cancha");
+  await page.getByRole("link", { name: "Ir al inicio" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.locator("main.page-shell")).toHaveAttribute("aria-busy", "false");
+  await expect(page.locator("h1:visible")).toHaveCount(1);
+});
+
+test("robots.txt, sitemap.xml y favicon.ico son archivos, no la SPA; las fuentes vienen del mismo origen", async ({ page, request }) => {
+  for (const [path, type] of [["/robots.txt", "text/plain"], ["/sitemap.xml", "xml"], ["/favicon.ico", "icon"]] as const) {
+    const response = await request.get(path);
+    expect(response.status(), path).toBe(200);
+    expect(response.headers()["content-type"], path).toContain(type);
+    expect(await response.text(), path).not.toContain('<div id="root">');
+  }
+  await openHome(page);
+  await expect.poll(() => page.evaluate(async () => {
+    await document.fonts.ready;
+    const loaded = [...document.fonts].filter(face => face.status === "loaded").map(face => face.family.replaceAll('"', ""));
+    return ["Inter", "Barlow Condensed"].every(family => loaded.includes(family));
+  })).toBe(true);
 });
 
 test("Resumen es la vista inicial y reúne el estado de la temporada", async ({ page }, info) => {
@@ -208,6 +278,43 @@ test("Herramientas agrupa accesos y vuelve desde rutas propias", async ({page}, 
     .getByRole("button", {name: "Abrir", exact: true}).dispatchEvent("click");
   await expect(page).toHaveURL(new RegExp(`/torneos/${tournament.id}/herramientas/diagnostico$`));
   await expect(page.getByRole("status")).toContainText("No se encontraron problemas");
+});
+
+test("actualizar con resultados oficiales: importa la Série B, revisa la nueva lectura y la aplica", async ({ page }, info) => {
+  // Lectura real de ESPN (5 de diciembre) y una anterior derivada de ella (fixtures/live/README.md).
+  const later = JSON.parse(await readFile(new URL("../src/test-utils/fixtures/live/espn-serie-b-2026.json", import.meta.url), "utf8")) as { events: unknown[] };
+  let reading = deriveEarlierEspnReading(later, { cutoff: "2026-11-01T00:00:00Z" });
+  await page.route("https://site.api.espn.com/**", route => route.fulfill({
+    status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" },
+    body: JSON.stringify({ events: reading.events }),
+  }));
+  await page.goto("/__e2e_storage");
+  await page.evaluate(() => localStorage.clear());
+  await page.goto("/torneos/nuevo");
+  await page.getByRole("group", { name: "País o categoría" }).getByRole("button", { name: "Brasil", exact: true }).click();
+  await page.getByRole("heading", { name: "Brasileirão Série B 2026", exact: true }).locator("xpath=ancestor::article")
+    .getByRole("button", { name: "Importar / actualizar", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Torneo activo", exact: true })).toBeVisible();
+  const pending = (await saved(page))[0]!.matchdays.flatMap(d => d.fixtures).filter(f => !f.result).length;
+  expect(pending).toBeGreaterThan(0);
+
+  reading = later;
+  await openTools(page);
+  await page.getByRole("article", { name: "Actualizar con resultados oficiales", exact: true })
+    .getByRole("button", { name: "Abrir", exact: true }).click();
+  await expect(page).toHaveURL(/\/herramientas\/resultados-oficiales$/);
+  const panel = page.getByRole("region", { name: "Actualizar con resultados oficiales", exact: true });
+  await panel.getByRole("button", { name: "Revisar cambios oficiales", exact: true }).click();
+  await expect(panel.getByText(`Resultados oficiales nuevos: ${pending}`, { exact: true })).toBeVisible();
+  await expect(panel.getByText("Partidos nuevos: 4", { exact: true })).toBeVisible();
+  expect((await saved(page))[0]!.matchdays.flatMap(d => d.fixtures).filter(f => !f.result)).toHaveLength(pending);
+  await layout(page, info, "official-refresh-preview");
+
+  await panel.getByRole("button", { name: "Aplicar cambios oficiales", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Torneo actualizado con los resultados oficiales." })).toBeVisible();
+  await expect.poll(async () => (await saved(page))[0]!.matchdays.flatMap(d => d.fixtures)
+    .filter(f => f.id.startsWith("official-2026-") && !f.result).length).toBe(0);
+  await expect(panel.getByRole("button", { name: "Revisar cambios oficiales", exact: true })).toBeVisible();
 });
 
 test("centro de simulación exige revisión y confirmación antes de guardar", async ({ page }) => {
@@ -504,17 +611,60 @@ test("Argentina conserva la simulación de una mitad con sus playoffs", async ({
   }).toBe(true);
 });
 
+/** Ancho y alto del PNG (cabecera IHDR) tras comprobar la firma. */
+function pngSize(bytes: Buffer) {
+  expect([...bytes.subarray(0, 8)]).toEqual([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
+}
+
+test("«Descargar imagen» genera un PNG de la tabla elegida, también con el teclado", async ({ page }, info) => {
+  const original = argentinaUpper();
+  const argentina: Tournament = {
+    ...original,
+    teams: original.teams.map((team, index) => ({ ...team, groupName: index < 15 ? "Zona A" : "Zona B" })),
+    matchdays: original.matchdays.filter((matchday) => matchday.phaseName === "Torneo Apertura · Fase regular"),
+  };
+  await seed(page, [argentina]);
+  await openSection(page, "Tabla");
+  const table = page.getByRole("region", { name: "Tabla de posiciones", exact: true });
+  await expect(table).toBeVisible();
+  const button = table.getByRole("button", { name: "Descargar imagen", exact: true });
+  await expect(button).toBeVisible();
+  await layout(page, info, "standings-image-button");
+
+  const firstEvent = page.waitForEvent("download");
+  await button.click();
+  const first = await firstEvent;
+  expect(first.suggestedFilename()).toMatch(/^tabla-.*-zona-a-.*\d{4}-\d{2}-\d{2}\.png$/);
+  const firstSize = pngSize(await readFile((await first.path())!));
+  expect(firstSize.width).toBe(1280);
+  // Título, encabezado, 15 filas de la zona y la leyenda.
+  expect(firstSize.height).toBeGreaterThan(15 * 60);
+  await expect(page.getByRole("status").filter({ hasText: "Imagen de la tabla descargada." })).toBeVisible();
+
+  // Con otra tabla elegida se descarga esa, y el botón responde al teclado.
+  await page.getByRole("combobox", { name: "Tabla que quieres consultar", exact: true }).selectOption("annual");
+  await expect(table.getByRole("heading", { name: "Tabla anual acumulada", exact: true })).toBeVisible();
+  const annualEvent = page.waitForEvent("download");
+  await button.focus();
+  await page.keyboard.press("Enter");
+  const annual = await annualEvent;
+  expect(annual.suggestedFilename()).toMatch(/^tabla-.*-tabla-anual-acumulada-\d{4}-\d{2}-\d{2}\.png$/);
+  const annualSize = pngSize(await readFile((await annual.path())!));
+  expect(annualSize.height).toBeGreaterThan(firstSize.height);
+});
+
 test("borradores entre resumen, calendario y biblioteca; separación y recarga real", async ({ page }, info) => {
   const a = league(), other = league("other", "Otra competición");
   const b: Tournament = { ...other, teams: other.teams.map(t => ({ ...t, name: `Otro ${t.name}` })) };
   await seed(page, [a, b]); await openFixtureDetails(game(page)); await game(page).getByRole("spinbutton").nth(0).fill("7");
   await closeFixtureDetails(page);
   await expect(page.locator(".fixture-detail-panel:visible")).toHaveCount(0);
-  await page.getByRole("button", { name: "Ver calendario", exact: true }).click();
+  await (await viewTool(page, "Ver calendario")).click();
   const calendar = page.getByRole("region", { name: `Calendario de ${a.name}` });
   await expect(calendar).toBeVisible();
   await layout(page, info, "calendar");
-  await page.getByRole("button",{name:"Volver al resumen",exact:true}).click();
+  await (await viewTool(page, "Volver al resumen")).click();
   await openSection(page, "Partidos");
   await openFixtureDetails(game(page)); await expect(game(page).getByRole("spinbutton").nth(0)).toHaveValue("7");
   await library(page); await page.getByRole("listitem", { name: b.name, exact: true }).getByRole("button", { name: "Abrir torneo", exact: true }).click();
@@ -587,7 +737,7 @@ test("copas nacionales de ida y vuelta y partido único", async ({ page }, info)
     await expect(game(page)).toBeVisible(); await simulateFixture(game(page));
     await openFixtureDetails(game(page));
     await closeFixtureDetails(page);
-    await page.getByRole("button", { name: "Ver calendario", exact: true }).click();
+    await (await viewTool(page, "Ver calendario")).click();
     await expect(page.getByRole("region", { name: `Calendario de ${cup.name}` })).toBeVisible();
     await layout(page, info, `national-cup-${kind}`);
   }
@@ -651,11 +801,11 @@ test("carga lenta del calendario presenta su estado y conserva las ediciones", a
   let release!: () => void; const gate = new Promise<void>(resolve => { release = resolve; });
   await page.route("**/match-calendar-*.js", async route => { await gate; await route.continue(); });
   try {
-    await page.getByRole("button", { name: "Ver calendario", exact: true }).click();
+    await (await viewTool(page, "Ver calendario")).click();
   await expect(page.getByRole("status").filter({ hasText: "Cargando calendario" })).toBeVisible();
   } finally { release(); }
   await expect(page.getByRole("region", { name: "Calendario de Liga de navegador" })).toBeVisible();
-  await page.getByRole("button",{name:"Volver al resumen",exact:true}).click();
+  await (await viewTool(page, "Volver al resumen")).click();
   await openFixtureDetails(game(page)); await expect(game(page).getByRole("spinbutton").nth(0)).toHaveValue("6");
 });
 
@@ -942,7 +1092,7 @@ test("centro de planificación coordina las dos divisiones mediante el caso exis
  const lowerSource=advanceSecondDivision(divisionFixture("brasil"));let randomSeed=42;const random=()=>{randomSeed=(Math.imul(1664525,randomSeed)+1013904223)>>>0;return randomSeed/4294967296;};
  const lower=simulateChampionship(lowerSource,"pendingOnly",{findAll:()=>[lowerSource],save(){},saveWithActivity(){}},random).tournament,upper=brazilUpper();await seed(page,[lower,upper]);await library(page);await page.getByRole("button",{name:"Competiciones y temporadas",exact:true}).click();await page.getByRole("button",{name:"Planificación de temporadas",exact:true}).click();const panel=page.getByRole("region",{name:"Planificar temporadas",exact:true});
  await panel.getByRole("combobox",{name:"Competición de planificación",exact:true}).selectOption("brasileirao-serie-b");await panel.getByRole("combobox",{name:"Temporada de origen de planificación",exact:true}).selectOption(lower.id);await panel.getByRole("spinbutton",{name:"Año o edición de destino",exact:true}).fill("2027");await panel.getByRole("combobox",{name:"Flujo existente de preparación",exact:true}).selectOption("divisions");await panel.getByRole("combobox",{name:"Otra división elegida expresamente",exact:true}).selectOption(upper.id);await panel.getByLabel("Ascendidos inferiores aportados (uno por línea)").fill("Aportado 1\nAportado 2\nAportado 3\nAportado 4");await panel.getByLabel("Referencia HTTPS de los ascendidos inferiores").fill("https://www.cbf.com.br/ascensos-sinteticos");
- await expect(panel.getByRole("region",{name:"Vista previa de temporada"}).getByText(/40 participantes seleccionados/)).toBeVisible();await panel.getByRole("region",{name:"Vista previa de temporada"}).scrollIntoViewIfNeeded();await layout(page,info,"season-planning-divisions");await panel.getByRole("button",{name:"Revisar planificación y continuar",exact:true}).click();expect(await saved(page)).toHaveLength(2);await page.getByRole("button",{name:"Confirmar preparación",exact:true}).click();await expect(panel.getByRole("status")).toContainText("Planificación guardada");const data=await saved(page),future=data.filter(t=>t.season===2027);expect(future).toHaveLength(2);expect(future.every(t=>t.teams.length===20 && t.matchdays.length===0)).toBe(true);expect(data.find(t=>t.id===upper.id)?.matchdays).toEqual(upper.matchdays);expect(data.find(t=>t.id===lower.id)?.matchdays).toEqual(lower.matchdays);
+ await expect(panel.getByRole("region",{name:"Vista previa de temporada"}).getByText(/40 participantes seleccionados/)).toBeVisible();await panel.getByRole("region",{name:"Vista previa de temporada"}).scrollIntoViewIfNeeded();await layout(page,info,"season-planning-divisions");await panel.getByRole("button",{name:"Revisar planificación y continuar",exact:true}).click();expect(await saved(page)).toHaveLength(2);await page.getByRole("button",{name:"Confirmar preparación",exact:true}).click();await expect(panel.getByRole("status")).toContainText("Planificación guardada");const data=await saved(page),future=data.filter(t=>t.season===2027);expect(future).toHaveLength(2);expect(future.every(t=>t.teams.length===20)).toBe(true);expect(future.find(t=>t.competitionId==="brasileirao-serie-a")?.matchdays).toHaveLength(38);expect(future.find(t=>t.competitionId==="brasileirao-serie-b")?.matchdays).toEqual([]);expect(data.find(t=>t.id===upper.id)?.matchdays).toEqual(upper.matchdays);expect(data.find(t=>t.id===lower.id)?.matchdays).toEqual(lower.matchdays);
 });
 
 test("copa nacional documenta admisión y prepara una edición sin reemplazos",async({page},info)=>{
@@ -1238,6 +1388,59 @@ test("cierre deportivo: dos pestañas no duplican una confirmación revisada",as
   expect(await sportsStorage(other)).toEqual(confirmed);expect(await saved(other)).toEqual([t]);
   const events=await other.evaluate(()=>JSON.parse(localStorage.getItem("cancha.activity") ?? "[]") as {action:string}[]);
   expect(events.filter(e=>e.action==="season-closure-confirmed")).toHaveLength(1);await other.close();
+});
+test("cupos continentales: prepara la Libertadores y la Sudamericana 2027, asigna un cupo «Por definir» y registra Chile 4", async ({ page }, info) => {
+  const { tournaments, activity } = chileContinentalClosureLibrary();
+  await seed(page, tournaments, activity);
+  const center = await closureCenter(page);
+  await center.getByLabel("Competición y temporada para cierre").selectOption("primera-2026");
+  const lib = center.getByRole("region", { name: "Cupos de la Copa Libertadores 2027", exact: true });
+  const sud = center.getByRole("region", { name: "Cupos de la Copa Sudamericana 2027", exact: true });
+  await expect(lib).toBeVisible();await expect(sud).toBeVisible();
+  const before = await sportsStorage(page);
+
+  // Revisar no escribe; crear guarda la edición con sus cupos «Por definir».
+  await lib.getByRole("button", { name: "Preparar Libertadores 2027", exact: true }).click();
+  const review = lib.getByLabel("Revisión de cupos de la Copa Libertadores 2027", { exact: true });
+  await expect(review.getByText("3 verificados · 0 provisionales · 44 por definir.", { exact: true })).toBeVisible();
+  expect(await sportsStorage(page)).toEqual(before);
+  await layout(page, info, "continental-slots-review");
+  await review.getByRole("button", { name: "Crear Copa Libertadores 2027", exact: true }).click();
+  await expect(lib.getByRole("status")).toContainText("Se creó la Copa Libertadores 2027 con 3 clubes y 44 cupos por definir.");
+
+  // Asignar a mano un cupo «Por definir», con el teclado.
+  const assign = lib.getByRole("form", { name: "Asignar un cupo por definir", exact: true });
+  await assign.getByRole("combobox").selectOption("libertadores-uruguay-1");
+  await assign.getByLabel("Club", { exact: true }).fill("Peñarol");
+  await assign.getByLabel("Nota de la asignación", { exact: true }).fill("Campeón uruguayo 2026");
+  await assign.getByLabel("Referencia de la asignación (HTTPS, opcional)", { exact: true }).fill("https://www.auf.org.uy/");
+  await assign.getByRole("button", { name: "Asignar cupo", exact: true }).focus();
+  await page.keyboard.press("Enter");
+  await expect(lib.getByRole("status")).toContainText("Cupo Uruguay 1 asignado a Peñarol.");
+  await expect(lib.getByRole("table", { name: "Participantes de la Copa Libertadores 2027" }).getByRole("row", { name: /Uruguay 1/ })).toContainText("Peñarol");
+
+  // La Sudamericana sale del mismo cálculo; el perdedor del partido por Chile 4 va a ella.
+  await sud.getByRole("button", { name: "Preparar Sudamericana 2027", exact: true }).click();
+  await sud.getByRole("button", { name: "Crear Copa Sudamericana 2027", exact: true }).click();
+  await expect(sud.getByRole("status")).toContainText("Se creó la Copa Sudamericana 2027 con 3 clubes y 13 cupos por definir.");
+  const match = sud.getByRole("form", { name: "Partido por Chile 4", exact: true });
+  await match.getByRole("radio", { name: "Andino 8", exact: true }).check();
+  await match.getByLabel("Nota del partido por Chile 4", { exact: true }).fill("Ganó 2–1");
+  await match.getByRole("button", { name: "Registrar partido por Chile 4", exact: true }).click();
+  await expect(sud.getByRole("status")).toContainText("Andino 8 va a la Libertadores y Andino 3 a la Sudamericana.");
+  await expect(match.getByText("Registrado: Andino 3 perdió el partido y juega la Sudamericana.", { exact: true })).toBeVisible();
+  await expect(lib.getByRole("form", { name: "Partido por Chile 4", exact: true })
+    .getByText("Registrado: Andino 8 ganó el partido.", { exact: true })).toBeVisible();
+  await layout(page, info, "continental-slots");
+
+  await expect.poll(async () => (await saved(page)).filter(t => t.competitionId?.startsWith("conmebol-")).length).toBe(2);
+  const editions = (await saved(page)).filter(t => t.competitionId?.startsWith("conmebol-"));
+  const holder = (cup: string, slotId: string) => editions.find(t => t.competitionId === `conmebol-${cup}`)!
+    .teams.find(team => team.continentalSlot?.slotId === slotId);
+  expect(holder("libertadores", "libertadores-uruguay-1")).toMatchObject({ name: "Peñarol", continentalSlot: { status: "provisional" } });
+  expect(holder("libertadores", "libertadores-chile-4")?.name).toBe("Andino 8");
+  expect(holder("sudamericana", "sudamericana-chile-4")?.name).toBe("Andino 3");
+  expect(holder("sudamericana", "sudamericana-argentina-1")).toMatchObject({ name: "Por definir · Argentina 1", continentalSlot: { status: "pending" } });
 });
 test("cierre deportivo: copa finalizada reutiliza campeón y subcampeón",async({page})=>{
   const t=closureCup();await seed(page,[t]);await readyEditor(page);const center=await closureCenter(page), before=await sportsStorage(page);

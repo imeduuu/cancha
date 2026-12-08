@@ -3,6 +3,7 @@ import {SportsDecisionsNavigation} from "./components/sports-decisions-access";
 import {DrawCenterNavigation} from "./components/draw-center-access";
 import { HistoricalArchiveNavigation } from "./components/historical-archive-access";
 import { SeasonClosureNavigation } from "./components/season-closure-access";
+import { withParticipantNames } from "./participant-name";
 import { LibraryWriteContext } from "./library-write-context";
 import { sportingStorageKeys } from "../infrastructure/persistence/library-write-lock";
 import { SaveRecoveryNavigation, type SaveRecoveryRequest } from "./components/save-recovery-access";
@@ -104,7 +105,11 @@ function getInitialTournamentLeg(tournament: Tournament): number {
 }
 
 import { secondDivisionKind } from "@cancha/core/domain/services/second-division-rules";
-import { feedbackCopy, homeCopy, terms, toolNames } from "./copy";
+import { compactViewCopy, feedbackCopy, homeCopy, officialRefreshCopy, terms, toolNames, unofficialDataCopy } from "./copy";
+import { officialRefreshTarget } from "@cancha/core/application/services/official-refresh-target";
+import { isArgentinaAnnualLeague } from "@cancha/core/domain/services/argentina-league-champion";
+import { argentinaLeagueFormat, isProvisionalLigaProfesional } from "@cancha/core/domain/services/argentina-league-format";
+import { useCompactViewport } from "./use-compact-viewport";
 import { ToastProvider, useToast, type ToastTone } from "./components/toast-region";
 import { ServerWakeNotice } from "./components/server-wake-notice";
 import { LoadingSkeleton } from "./components/loading-skeleton";
@@ -225,6 +230,7 @@ const SportsDecisionsCenter = lazy(()=>import("./components/sports-decisions-cen
 const DrawAndBracketCenter = lazy(()=>import("./components/draw-and-bracket-center").then(m=>({default:m.DrawAndBracketCenter})));
 const HistoricalArchive = lazy(() => import("./components/historical-archive").then(module => ({default: module.HistoricalArchive})));
 const SeasonClosureCenter = lazy(() => import("./components/season-closure-center").then(module => ({default: module.SeasonClosureCenter})));
+const OfficialRefreshPanel = lazy(() => import("./components/official-refresh-panel").then(module => ({default: module.OfficialRefreshPanel})));
 
 const tournamentToolGroups = [
   {
@@ -233,6 +239,7 @@ const tournamentToolGroups = [
       {name: toolNames.calendar, description: "Consulta fechas, partidos y resultados.", route: "calendario"},
       {name: toolNames.programCalendar, description: "Organiza fechas y horarios antes de confirmar.", route: "programacion"},
       {name: toolNames.pending, description: "Revisa avisos y asuntos que necesitan atención.", route: "pendientes"},
+      {name: toolNames.officialRefresh, description: officialRefreshCopy.cardDescription, route: "resultados-oficiales", officialOnly: true},
     ],
   },
   {
@@ -291,11 +298,33 @@ function Application({ libraryBackend }: AppProps) {
   const writing = useRef(false);
   const [externalChange, setExternalChange] = useState(false);
   const toast = useToast();
+  const compact = useCompactViewport();
+  const [viewToolsOpen, setViewToolsOpen] = useState(false);
+  /** Hora del último aviso breve y de la última confirmación de guardado (ver `savedSerial`). */
+  const lastNoticeAt = useRef(Number.NEGATIVE_INFINITY);
+  const lastSavedAt = useRef(0);
   /** Aviso breve (simular, guardar, importar, eliminar); sin región de avisos, mensaje en la pantalla. */
   const notify = useCallback((message: string, tone: ToastTone = "success") => {
+    lastNoticeAt.current = Date.now();
     if (toast) toast(message, tone);
     else setFeedback(message);
   }, [toast]);
+  const [persistenceStatus, setPersistenceStatusState] = useState<"ready" | "saved" | "error">("ready");
+  /** Cuenta cada confirmación de guardado: en móvil cada una se avisa como aviso breve. */
+  const [savedSerial, setSavedSerial] = useState(0);
+  const setPersistenceStatus = useCallback((status: "ready" | "saved" | "error") => {
+    setPersistenceStatusState(status);
+    if (status === "saved") { lastSavedAt.current = Date.now(); setSavedSerial(serial => serial + 1); }
+  }, []);
+  // En móvil la confirmación no ocupa espacio fijo sobre los partidos: es un aviso breve. Si la misma
+  // acción ya dio su propio aviso (p. ej. «Se simularon…»), no se reemplaza por uno genérico.
+  useEffect(() => {
+    if (savedSerial === 0) return;
+    const ownNotice = Math.abs(lastSavedAt.current - lastNoticeAt.current) < 1000;
+    if (compact && screen === "tournament" && toast && !ownNotice) toast(feedbackCopy.savedOnDevice);
+    // Sólo reacciona a una confirmación nueva, no a cambios de pantalla o de ancho.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [savedSerial]);
   const runWrite = useCallback(async function runWrite<T>(action: () => T): Promise<T> {
     if (writing.current) { setFeedback("Ya hay una escritura en curso. Espera a que termine."); throw new Error("Ya hay una escritura en curso. Espera a que termine."); }
     writing.current = true;
@@ -316,7 +345,7 @@ function Application({ libraryBackend }: AppProps) {
       catch { setExternalChange(true); }
       throw error;
     } finally { writing.current = false; }
-  }, [repository]);
+  }, [repository, setPersistenceStatus]);
   useEffect(() => repository.subscribeExternalChanges?.(() => {
     try { setExternalChange(repository.snapshot() !== acknowledgedLibrary.current); }
     catch { setExternalChange(true); }
@@ -517,7 +546,6 @@ function Application({ libraryBackend }: AppProps) {
     catch (error) { setLoadError(error instanceof Error ? error.message : "No se pudo leer el historial."); }
   }
   const [recoverySnapshotAvailable, setRecoverySnapshotAvailable] = useState(false);
-  const [persistenceStatus, setPersistenceStatus] = useState<"ready" | "saved" | "error">("ready");
   const isCreatingTournament = screen === "setup";
   const phases = useMemo(() => tournament?.format === "staged"
     ? getTournamentPhases(tournament.matchdays)
@@ -529,7 +557,10 @@ function Application({ libraryBackend }: AppProps) {
     : tournament?.matchdays ?? [], [activePhase, tournament]);
   const secondKind = tournament ? secondDivisionKind(tournament) : undefined;
   const isSecondDivisionPlayoffPhase = Boolean(secondKind && activePhase && activePhase.name !== "Fase regular");
-  const isArgentinaTournament = tournament?.id === "arg-liga-profesional-2026";
+  // Liga Profesional with Apertura and Clausura: zones in 2026, one table of 30 from 2027 (by competition and phase).
+  const isArgentinaTournament = !!tournament && isArgentinaAnnualLeague(tournament);
+  const argentinaZones = isArgentinaTournament && argentinaLeagueFormat(tournament!) === "zones";
+  const unofficialLeague = isArgentinaTournament && isProvisionalLigaProfesional(tournament!);
   const isChileanAscensoTournament = !!tournament && isChileanAscenso(tournament);
   const isChileanAscensoPlayoffPhase = isChileanAscensoTournament
     && Boolean(activePhase?.name.startsWith("Liguilla de Ascenso"));
@@ -553,7 +584,7 @@ function Application({ libraryBackend }: AppProps) {
     : regularSeasonMatchdays.filter((matchday) =>
       matchday.phaseName?.includes(selectedTournamentHalf),
     );
-  const argentinaStandingsTeams = argentinaTableView === "annual"
+  const argentinaStandingsTeams = argentinaTableView === "annual" || !argentinaZones
     ? tournament?.teams ?? []
     : tournament?.teams.filter((team) => team.groupName === selectedArgentinaGroup) ?? [];
   const visibleTeamIds = new Set(visibleMatchdays.flatMap((matchday) =>
@@ -592,7 +623,7 @@ function Application({ libraryBackend }: AppProps) {
       };
     })
     : [];
-  const standings = standingsTournament ? calculateStandings(standingsTournament) : [];
+  const standings = withParticipantNames(standingsTournament ? calculateStandings(standingsTournament) : [], standingsTournament);
   // Resumen: leagues with a single regular-phase table keep showing it during their decider or playoffs.
   // Primera Nacional (two zones) keeps its own panel.
   const summaryRegularTournament = tournament && isChileanAscensoTournament
@@ -883,6 +914,14 @@ function Application({ libraryBackend }: AppProps) {
     }
   }
 
+  function handleOfficialRefreshApplied(updatedTournament: Tournament) {
+    setTournament(updatedTournament);
+    setSavedTournaments(repository.findAll());
+    refreshSourceActivity();
+    notify(officialRefreshCopy.applied);
+    setPersistenceStatus("saved");
+  }
+
   function handleSaveGoalScorers(fixtureId: string, goalScorers: readonly GoalScorer[]) {
     if (!tournament) return;
     try {
@@ -1140,7 +1179,9 @@ function Application({ libraryBackend }: AppProps) {
       setAlertsView(false);
       setSavedTournaments(allTournaments);
       setFeedback("");
-      setPersistenceStatus("saved");
+      // Abrir sólo recuerda el torneo activo: mantiene la confirmación de escritorio, pero en móvil
+      // no es un cambio de la persona que merezca un aviso breve.
+      setPersistenceStatusState("saved");
       setLoadError("");
       return true;
     } catch (error) {
@@ -1465,7 +1506,7 @@ function Application({ libraryBackend }: AppProps) {
           : parts[0] === "torneos" && parts[1]
             ? ({ resumen: "Resumen", partidos: "Partidos", tabla: "Tabla", estadisticas: "Estadísticas", plantel: "Plantel", herramientas: "Herramientas" } as Record<string, string>)[parts[2] ?? ""] ?? "Resumen"
             : "Mis torneos";
-    const toolTitles: Record<string, string> = { calendario: toolNames.calendar, programacion: toolNames.programCalendar, pendientes: toolNames.pending, actividad: toolNames.activity, decisiones: toolNames.decisions, reglamentos: toolNames.regulations, sorteos: toolNames.draws, incidencias: toolNames.sourceIncidents, asociaciones: toolNames.associations, archivo: toolNames.archive, cierre: toolNames.closeSeason, simulacion: toolNames.simulation, diagnostico: toolNames.diagnostics, planificacion: "Planificación", "clasificacion-internacional": "Clasificación internacional" };
+    const toolTitles: Record<string, string> = { calendario: toolNames.calendar, programacion: toolNames.programCalendar, pendientes: toolNames.pending, actividad: toolNames.activity, decisiones: toolNames.decisions, reglamentos: toolNames.regulations, sorteos: toolNames.draws, incidencias: toolNames.sourceIncidents, asociaciones: toolNames.associations, archivo: toolNames.archive, cierre: toolNames.closeSeason, simulacion: toolNames.simulation, diagnostico: toolNames.diagnostics, "resultados-oficiales": toolNames.officialRefresh, planificacion: "Planificación", "clasificacion-internacional": "Clasificación internacional" };
     const title = parts[2] === "herramientas" ? toolTitles[parts[3] ?? ""] ?? defaultTitle : defaultTitle;
     return { parts, title };
   }, [pathname]);
@@ -1708,9 +1749,9 @@ function Application({ libraryBackend }: AppProps) {
         </div>}
         {/* La confirmación es del torneo abierto: fuera de él (asistente, biblioteca) la dan los avisos breves.
             El error, en cambio, se muestra siempre. */}
-        {persistenceStatus === "saved" && screen === "tournament" && (
+        {persistenceStatus === "saved" && screen === "tournament" && !compact && (
           <p className="persistence-status persistence-status-saved" aria-live="polite">
-            Cambio guardado en este dispositivo. Cada operación se confirma al escribirla.
+            {feedbackCopy.savedOnDevice}
           </p>
         )}
         {persistenceStatus === "error" && (
@@ -1804,7 +1845,7 @@ function Application({ libraryBackend }: AppProps) {
                 <section key={group.name} className="tournament-tools-group" aria-labelledby={`tournament-tools-group-${groupIndex}`}>
                   <h2 id={`tournament-tools-group-${groupIndex}`}>{group.name}</h2>
                   <div className="tournament-tools-grid">
-                    {group.tools.map((tool) => (
+                    {group.tools.filter(tool => !("officialOnly" in tool) || officialRefreshTarget(tournament)).map((tool) => (
                       <article key={tool.route} className="tournament-tool-card" aria-label={tool.name}>
                         <h3>{tool.name}</h3>
                         <p>{tool.description}</p>
@@ -1830,53 +1871,77 @@ function Application({ libraryBackend }: AppProps) {
           </section>}
           {routeTool === "diagnostico" ? (
             <TournamentDataDiagnostics tournament={tournament} repository={scopedRepository} onActivityChanged={refreshSourceActivity} />
+          ) : routeTool === "resultados-oficiales" ? (
+            <DeferredPanel fallback={<LoadingSkeleton label={officialRefreshCopy.loading} variant="list" />}>
+              <OfficialRefreshPanel key={tournament.id} tournament={tournament} repository={scopedRepository} onApplied={handleOfficialRefreshApplied} />
+            </DeferredPanel>
           ) : (
           <aside className="preview-panel">
               <div className="preview-topline">
                 <div className="preview-topline-actions">
                   <span className="live-dot" />
-                  {!alertsView && <button
-                    aria-pressed={calendarView}
-                    className="small-action"
-                    onClick={toggleCalendarView}
+                  {compact && <button
+                    aria-controls="view-tools-menu"
+                    aria-expanded={viewToolsOpen}
+                    aria-label={compactViewCopy.toolsMenuLabel}
+                    className="small-action view-tools-toggle"
+                    onClick={() => setViewToolsOpen(open => !open)}
+                    onKeyDown={event => { if (event.key === "Escape") setViewToolsOpen(false); }}
                     type="button"
                   >
-                    {calendarView ? "Volver al resumen" : toolNames.calendar}
-                  </button>}
-                  {!alertsView && <button className="small-action" type="button"
-                    aria-pressed={programmingView}
-                    onClick={() => {
-                      navigate(tournamentPath(tournament.id, programmingView ? "resumen" : "herramientas/programacion"));
-                      setProgrammingReturnToCalendar(false);
-                      setProgrammingView((current) => !current);
-                      setCalendarView(false);
-                      setAlertsView(false);
-                    }}>
-                    {programmingView ? "Cerrar programación" : toolNames.programCalendar}
+                    {compactViewCopy.toolsMenu}
                   </button>}
                   {canGenerateSeasonCalendar(tournament) && <button className="small-action primary-library-action" type="button"
                     onClick={() => { void runWrite(handleGenerateSeasonCalendar).catch(() => {}); }}>
                     Generar calendario
                   </button>}
-                  <button
-                    aria-pressed={alertsView}
-                    className="small-action"
-                    onClick={() => {
-                      navigate(tournamentPath(tournament.id, alertsView ? "resumen" : "herramientas/pendientes"));
-                      setAlertsView((current) => !current);
-                      setCalendarView(false);
-                    }}
-                    type="button"
+                  {/* En móvil, las herramientas van en un desplegable compacto; al elegir una se cierra. */}
+                  <div
+                    className={compact ? "view-tools-menu" : "view-tools-inline"}
+                    hidden={compact && !viewToolsOpen}
+                    id={compact ? "view-tools-menu" : undefined}
+                    onClick={event => { if (compact && (event.target as HTMLElement).closest("button")) setViewToolsOpen(false); }}
+                    onKeyDown={event => { if (compact && event.key === "Escape") { setViewToolsOpen(false); document.querySelector<HTMLElement>(".view-tools-toggle")?.focus(); } }}
                   >
-                    {alertsView ? "Volver al torneo" : toolNames.pending}
-                  </button>
-                  <button
-                    className="small-action"
-                    type="button"
-                    onClick={() => { navigate(tournamentPath(tournament.id, "herramientas/actividad")); setActivityFocus({ tournamentId: tournament.id }); }}
-                  >
-                    {toolNames.activity}
-                  </button>
+                    {!alertsView && <button
+                      aria-pressed={calendarView}
+                      className="small-action"
+                      onClick={toggleCalendarView}
+                      type="button"
+                    >
+                      {calendarView ? "Volver al resumen" : toolNames.calendar}
+                    </button>}
+                    {!alertsView && <button className="small-action" type="button"
+                      aria-pressed={programmingView}
+                      onClick={() => {
+                        navigate(tournamentPath(tournament.id, programmingView ? "resumen" : "herramientas/programacion"));
+                        setProgrammingReturnToCalendar(false);
+                        setProgrammingView((current) => !current);
+                        setCalendarView(false);
+                        setAlertsView(false);
+                      }}>
+                      {programmingView ? "Cerrar programación" : toolNames.programCalendar}
+                    </button>}
+                    <button
+                      aria-pressed={alertsView}
+                      className="small-action"
+                      onClick={() => {
+                        navigate(tournamentPath(tournament.id, alertsView ? "resumen" : "herramientas/pendientes"));
+                        setAlertsView((current) => !current);
+                        setCalendarView(false);
+                      }}
+                      type="button"
+                    >
+                      {alertsView ? "Volver al torneo" : toolNames.pending}
+                    </button>
+                    <button
+                      className="small-action"
+                      type="button"
+                      onClick={() => { navigate(tournamentPath(tournament.id, "herramientas/actividad")); setActivityFocus({ tournamentId: tournament.id }); }}
+                    >
+                      {toolNames.activity}
+                    </button>
+                  </div>
                 </div>
               </div>
               {alertsView ? (
@@ -1988,13 +2053,15 @@ function Application({ libraryBackend }: AppProps) {
                   <span aria-hidden="true">↓</span>
                 </button>
               </div>
-              {tournament.format === "staged" && (
-                <p className="staged-format-note">
-                  {tournament.rulesNote ?? (isArgentinaTournament
-                    ? "Los partidos de playoffs no se suman a las tablas de fase regular."
-                    : "Se muestra únicamente la etapa seleccionada; sus resultados y clasificación se mantienen separados de las demás etapas.")}
-                </p>
-              )}
+              {tournament.format === "staged" && (() => {
+                const note = tournament.rulesNote ?? (isArgentinaTournament
+                  ? "Los partidos de playoffs no se suman a las tablas de fase regular."
+                  : "Se muestra únicamente la etapa seleccionada; sus resultados y clasificación se mantienen separados de las demás etapas.");
+                // En móvil la descripción del formato se pliega para que los partidos queden a la vista.
+                return compact
+                  ? <details className="staged-format-note staged-format-details"><summary>{compactViewCopy.moreInformation}</summary><p>{note}</p></details>
+                  : <p className="staged-format-note">{note}</p>;
+              })()}
               {tournament.sourceUrl && (
                 <p className="official-source-link">
                   Resultados importados desde {tournament.sourceName ?? "fuente externa"} ·{" "}
@@ -2035,10 +2102,15 @@ function Application({ libraryBackend }: AppProps) {
               {secondKind && <DeferredPanel fallback={<LoadingSkeleton label="Cargando ascensos y desempates…" variant="list" />}><SecondDivisionPanel key={tournament.id} tournament={tournament}
                 tournaments={scopedTournaments} repository={scopedRepository}
                 onChange={(updated) => { setTournament(updated); setSavedTournaments(repository.findAll()); setPersistenceStatus("saved"); }}
-                onCreated={(created) => { assignNewTournaments(created.map(({id})=>id)); setSavedTournaments(repository.findAll()); notify("Se crearon ambas temporadas con participantes actualizados. Calendarios y reglamentos pendientes."); setPersistenceStatus("saved"); }} /></DeferredPanel>}
+                onCreated={(created) => { assignNewTournaments(created.map(({id})=>id)); setSavedTournaments(repository.findAll()); notify(created.some(({matchdays})=>matchdays.length>0) ? "Se crearon ambas temporadas con participantes actualizados. La Primera trae un calendario local; los reglamentos quedan provisionales o pendientes." : "Se crearon ambas temporadas con participantes actualizados. Calendarios y reglamentos pendientes."); setPersistenceStatus("saved"); }} /></DeferredPanel>}
               </div>
               <div className="board-standings" hidden={routeSection !== "tabla"}>
               <DeferredPanel fallback={null}><ChampionCards tournament={tournament} activity={scopedActivityEvents} /></DeferredPanel>
+              {unofficialLeague && (
+                <p className="playoff-format-note unofficial-data-note">
+                  <strong>{unofficialDataCopy.label}.</strong> {unofficialDataCopy.provisionalLeague(tournament.season)}
+                </p>
+              )}
               {isArgentinaTournament && (
                 <label className="table-view-select">
                   <span>Tabla que quieres consultar</span>
@@ -2047,14 +2119,17 @@ function Application({ libraryBackend }: AppProps) {
                     value={argentinaTableView}
                     onChange={(event) => setArgentinaTableView(event.target.value)}
                   >
-                    <option value="zona-a">Apertura/Clausura · Zona A</option>
-                    <option value="zona-b">Apertura/Clausura · Zona B</option>
+                    {argentinaZones ? <>
+                      <option value="zona-a">Apertura/Clausura · Zona A</option>
+                      <option value="zona-b">Apertura/Clausura · Zona B</option>
+                    </> : <option value="zona-a">Apertura/Clausura · Tabla del torneo</option>}
                     <option value="annual">Tabla anual acumulada</option>
                   </select>
                 </label>
               )}
               {!isCupKnockoutPhase && !isContinentalGroupPhase && !isChileanAscensoPlayoffPhase && !isSecondDivisionPlayoffPhase && secondKind !== "argentina" && <StandingsTable
                 standings={standings}
+                imageTitle={tournament.name}
                 unresolvedTies={unresolvedStandingTies}
                 tieBreakers={tournament.competitionRules?.tieBreakers ?? tournament.tieBreakers}
                 competitionRules={isArgentinaTournament && argentinaTableView !== "annual"
@@ -2071,15 +2146,17 @@ function Application({ libraryBackend }: AppProps) {
                 placementRules={isArgentinaTournament
                   ? argentinaTableView === "annual"
                     ? tournament.placementRules
-                    : { playoffPlaces: { from: 1, to: 8 } }
+                    : { playoffPlaces: { from: 1, to: argentinaZones ? 8 : 16 } }
                   : tournament.placementRules}
                 heading={isArgentinaTournament
                   ? argentinaTableView === "annual"
                     ? "Tabla anual acumulada"
-                    : `${selectedArgentinaGroup} · ${selectedTournamentHalf}`
+                    : argentinaZones ? `${selectedArgentinaGroup} · ${selectedTournamentHalf}` : `Torneo ${selectedTournamentHalf}`
                   : undefined}
                 placementNote={isArgentinaTournament && argentinaTableView !== "annual"
-                  ? "Avanzan a playoffs los ocho primeros de cada zona. La tabla incluye los partidos interzonales del Apertura o Clausura seleccionado."
+                  ? argentinaZones
+                    ? "Avanzan a playoffs los ocho primeros de cada zona. La tabla incluye los partidos interzonales del Apertura o Clausura seleccionado."
+                    : "Avanzan a playoffs los 16 primeros del Apertura o Clausura seleccionado: 1.º–16.º, 2.º–15.º y así sucesivamente."
                   : undefined}
                 internationalQualifications={internationalQualifications}
                 relegationAverages={relegationAverages}
@@ -2087,6 +2164,7 @@ function Application({ libraryBackend }: AppProps) {
               {continentalGroupStandings.map(({ groupName, standings, standingsTournament: groupTournament }) => (
                 <StandingsTable
                   key={groupName}
+                  imageTitle={tournament.name}
                   standings={standings}
                   unresolvedTies={getUnresolvedStandingsTieDetails(groupTournament, standings)}
                   tieBreakers={tournament.competitionRules?.tieBreakers ?? tournament.tieBreakers}
@@ -2112,10 +2190,14 @@ function Application({ libraryBackend }: AppProps) {
                 && !activePhase.name.includes("Fase regular")
                 && !activePhase.name.includes("Fase de grupos") && (
                   <p className="playoff-format-note">
+                    {unofficialLeague && <><strong>{unofficialDataCopy.label}.</strong>{" "}</>}
                     {activePhase.name.includes("Octavos")
-                      ? "Cruces entre zonas: 1.º A–8.º B, 2.º A–7.º B y así sucesivamente hasta 8.º A–1.º B."
+                      ? argentinaZones
+                        ? "Cruces entre zonas: 1.º A–8.º B, 2.º A–7.º B y así sucesivamente hasta 8.º A–1.º B."
+                        : "Cruces de la tabla del torneo: 1.º–16.º, 2.º–15.º y así sucesivamente; desde cuartos, cuadro fijo (el ganador de 1.º–16.º con el de 8.º–9.º)."
                       : "Eliminación directa."}
-                    {" "}Si persiste el empate, se juega prórroga y luego penales.
+                    {" "}Partido único en la cancha del mejor ubicado; si persiste el empate, se juega prórroga y luego penales.
+                    {unofficialLeague && <>{" "}{unofficialDataCopy.provisionalLeague(tournament.season)}</>}
                   </p>
                 )}
               </div>

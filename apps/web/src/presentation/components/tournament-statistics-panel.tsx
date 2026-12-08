@@ -1,3 +1,4 @@
+import { participantDisplayName } from "@cancha/core/domain/services/continental-slot-validation";
 import {championTierLabels, seasonHonours} from "@cancha/core/application/services/club-honours";
 import {SeasonHonours, seasonProvenanceNotice} from "./club-honours-panel";
 import type {ActivityEvent} from "@cancha/core/domain/entities/activity-event";
@@ -57,7 +58,7 @@ export function TournamentStatisticsPanel({
   const scorerMismatch = stats.played > 0 && stats.topScorerRecordCount !== stats.totalGoals;
   const diagnosticCount = (stats.incomplete > 0 ? 1 : 0) + (stats.invalidDetails > 0 ? 1 : 0)
     + (scorerMismatch ? 1 : 0) + (championTierNotice ? 1 : 0);
-  const teamNames = new Map(tournament.teams.map(({ id, name }) => [id, name]));
+  const teamNames = new Map(tournament.teams.map(team => [team.id, participantDisplayName(team)]));
   let scorerPosition = 0;
   const scorersWithPositions = stats.topScorers.map((scorer, index) => {
     if (index === 0 || stats.topScorers[index - 1].goals !== scorer.goals) {
@@ -190,7 +191,7 @@ export function TournamentStatisticsPanel({
                   const homeAway = stats.homeAway.get(standing.teamId);
                   return (
                     <tr key={standing.teamId}>
-                      <th scope="row">{standing.teamName}</th>
+                      <th scope="row">{teamNames.get(standing.teamId) ?? standing.teamName}</th>
                       <td>{standing.played}</td><td>{standing.wins}</td><td>{standing.draws}</td>
                       <td>{standing.losses}</td><td>{standing.goalsFor}</td><td>{standing.goalsAgainst}</td>
                       <td>{standing.goalDifference}</td><td>{standing.points}</td>

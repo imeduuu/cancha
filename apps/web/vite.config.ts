@@ -1,4 +1,7 @@
 import { fileURLToPath } from "node:url";
+import { readFileSync } from "node:fs";
+import { writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { defaultClientConditions, defaultServerConditions, defineConfig, runnerImport, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
@@ -59,9 +62,39 @@ export function officialSourcesPlugin(): Plugin {
   };
 }
 
+/**
+ * dist/404.html = copia de index.html. Vercel la sirve con estado 404 para las rutas
+ * que vercel.json no envía a la SPA; la SPA, al cargar, muestra «Página no encontrada»
+ * (main.tsx con isKnownAppPath). Sólo en el build que escribe a disco.
+ */
+export function notFoundPagePlugin(): Plugin {
+  return {
+    name: "cancha-not-found-page",
+    apply: "build",
+    async writeBundle(options, bundle) {
+      const index = bundle["index.html"];
+      if (!options.dir || index?.type !== "asset") return;
+      await writeFile(join(options.dir, "404.html"), index.source);
+    },
+  };
+}
+
+/**
+ * `vite preview` (y por lo tanto el e2e) envía las mismas cabeceras de seguridad que
+ * Vercel en producción (las de la regla "/(.*)" de vercel.json): así el e2e detecta
+ * cualquier recurso que la Content-Security-Policy bloquearía. En `dev` no se aplican:
+ * React Refresh necesita un script en línea.
+ */
+type VercelHeaders = { headers: { source: string; headers: { key: string; value: string }[] }[] };
+export function productionSecurityHeaders(): Record<string, string> {
+  const config = JSON.parse(readFileSync(new URL("./vercel.json", import.meta.url), "utf8")) as VercelHeaders;
+  const global = config.headers.find(rule => rule.source === "/(.*)")?.headers ?? [];
+  return Object.fromEntries(global.map(header => [header.key, header.value]));
+}
+
 export default defineConfig({
   ...coreSourceResolve,
-  plugins: [officialSourcesPlugin(), react()],
+  plugins: [officialSourcesPlugin(), notFoundPagePlugin(), react()],
   server: { host: "127.0.0.1", proxy },
-  preview: { host: "127.0.0.1", proxy },
+  preview: { host: "127.0.0.1", proxy, headers: productionSecurityHeaders() },
 });

@@ -10,6 +10,8 @@ import { seedTie } from "@cancha/core/test-utils/official-resolution-fixtures";
 import { App } from "./app";
 import { divisionFixture } from "@cancha/core/domain/services/second-division-test-fixtures";
 import { getDivisionOutcome } from "@cancha/core/domain/services/second-division-progression";
+import { getDivisionTransition } from "@cancha/core/domain/services/division-season-transition";
+import { generateArgentinaAnnualCalendar, provisionalLigaProfesionalRules } from "@cancha/core/domain/services/argentina-league-format";
 import { validateTournamentIntegrity } from "@cancha/core/domain/services/tournament-integrity";
 import { LocalStorageTournamentRepository } from "../infrastructure/persistence/local-storage-tournament-repository";
 import { nationalCup, continentalCup, brazilUpper, argentinaUpper } from "@cancha/core/test-utils/journey-competition-fixtures";
@@ -126,13 +128,30 @@ describe("competition journeys through the actual App and persistence", () => {
     fireEvent.click(panel.getByText("Conectar divisiones y planificar la próxima temporada"));
     fireEvent.change(panel.getByLabelText("Ascendidos desde categorías inferiores (un club por línea)"), { target: { value: "Nuevo 1\nNuevo 2\nNuevo 3\nNuevo 4" } });
     fireEvent.change(panel.getByLabelText("Fuente de esos ascensos"), { target: { value: documentaryUrl } });
-    click("Biblioteca");
-    fireEvent.click(within(container(".tournament-library")).getByRole("button", { name: /Volver al torneo activo/ }));
-    await openSection("Estadísticas");
-    panel = within(await divisionPanel());
-    fireEvent.click(panel.getByText("Conectar divisiones y planificar la próxima temporada"));
+    // The drafts survive leaving the tournament; the panel code is the same for both countries, so the (slow) round trip
+    // through the library runs once, with Brazil.
+    if (kind === "brasil") {
+      click("Biblioteca");
+      fireEvent.click(within(container(".tournament-library")).getByRole("button", { name: /Volver al torneo activo/ }));
+      await openSection("Estadísticas");
+      panel = within(await divisionPanel());
+      fireEvent.click(panel.getByText("Conectar divisiones y planificar la próxima temporada"));
+    }
     expect(panel.getByLabelText("Fuente de esos ascensos")).toHaveValue(documentaryUrl);
     expect(panel.getByLabelText("Ascendidos desde categorías inferiores (un club por línea)")).toHaveValue("Nuevo 1\nNuevo 2\nNuevo 3\nNuevo 4");
+    if (kind === "argentina") {
+      // The test season has no 2026 crosses: no clásico can be suggested, so the user writes the 15 pairs.
+      const rivalries = panel.getByLabelText(/Clásicos de la temporada 2027/);
+      expect(rivalries).toHaveValue("");
+      expect(panel.getByRole("list", { name: "Problemas de los clásicos" })).toHaveTextContent("Se necesitan 15 clásicos (hay 0).");
+      expect(panel.getByRole("button", { name: "Revisar nuevas temporadas" })).toBeDisabled();
+      const stored = repository.findAll(), current = stored.find(t => t.id === lower.id)!;
+      const transition = getDivisionTransition(upper, current, stored);
+      const promoted = current.teams.filter(team => transition.promoted.includes(team.id));
+      const participants = [...upper.teams.filter(team => !transition.upperRelegated.includes(team.id)), ...promoted].map(team => team.name);
+      fireEvent.change(rivalries, { target: { value: participants.slice(0, 15).map((name, i) => `${name} vs ${participants[29 - i]}`).join("\n") } });
+      expect(panel.queryByRole("list", { name: "Problemas de los clásicos" })).not.toBeInTheDocument();
+    }
     fireEvent.click(panel.getByRole("button", { name: "Revisar nuevas temporadas" }));
     const review = await panel.findByRole("dialog", { name: "Planificar temporadas 2027" });
     expect(review).toHaveTextContent(`Primera (${upper.teams.length})`); expect(review).toHaveTextContent(`Segunda (${lower.teams.length})`);
@@ -141,8 +160,30 @@ describe("competition journeys through the actual App and persistence", () => {
     await waitFor(() => expect(repository.findAll()).toHaveLength(before.length + 2));
     expect(repository.findAll().filter(t => t.season !== 2027)).toEqual(before);
     const future = repository.findAll().filter(t => t.season === 2027);
-    expect(future.every(t => t.matchdays.length === 0 && t.competitionRules?.verification.placements === "pending")).toBe(true);
+    const [nextUpper, nextLower] = [upper, lower].map(source => future.find(t => t.competitionId === source.competitionId)!);
+    // Primera 2027: local calendar with provisional rules (Série A: 38 rounds, REC 2026; LPF: 30 fechas without zones,
+    // regulation 2026 as a base); the second division stays pending.
+    expect(nextUpper.matchdays).toHaveLength(kind === "brasil" ? 38 : 30);
+    expect(nextUpper.competitionRules?.verification.placements).toBe("provisional");
+    expect(nextLower.matchdays).toEqual([]);
+    expect(nextLower.competitionRules?.verification.placements).toBe("pending");
     expect(future.map(t => t.teams.length).sort((a, b) => a - b)).toEqual([upper.teams.length, lower.teams.length].sort((a, b) => a - b));
+  }, 20000);
+  it("labels the single-table Liga Profesional 2027 as unofficial data in the table", async () => {
+    const teams = Array.from({ length: 30 }, (_, i) => ({ id: `t${i}`, name: `Club ${i}` }));
+    let next = 0;
+    const lpf2027: Tournament = { id: "arg-liga-profesional-2027", competitionId: "arg-liga-profesional", name: "Liga Profesional 2027",
+      season: 2027, teams, legs: 2, format: "staged", tieBreakers: ["goalDifference", "goalsFor", "headToHead"],
+      createdAt: "2026-12-01T00:00:00Z", competitionRules: provisionalLigaProfesionalRules(2027),
+      matchdays: generateArgentinaAnnualCalendar(teams, teams.slice(0, 15).map((team, i) => [team.name, teams[29 - i].name]), () => `f${next++}`) };
+    seed([lpf2027]); await renderApplication(<App />); await openSection("Tabla");
+    const table = container(".board-standings");
+    expect(within(table).getByText("Datos no oficiales.")).toBeInTheDocument();
+    expect(table).toHaveTextContent("se basan en el reglamento 2026 hasta que exista el reglamento 2027");
+    const select = within(table).getByRole("combobox", { name: "Tabla que quieres consultar" });
+    expect(within(select).getAllByRole("option").map(option => option.textContent))
+      .toEqual(["Apertura/Clausura · Tabla del torneo", "Tabla anual acumulada"]);
+    expect(within(table).getByRole("heading", { name: "Torneo Apertura" })).toBeInTheDocument();
   }, 20000);
   it("finishes the published Argentina Apertura final without inventing the missing Clausura", async () => {
     const repository = new LocalStorageTournamentRepository(false);

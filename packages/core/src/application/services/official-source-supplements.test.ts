@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { OfficialLeagueSeason } from "../ports/official-league-source";
-import { applyOfficialSourceSupplements, officialSourceSupplements } from "./official-source-supplements";
+import { applyOfficialSourceSupplements, officialSourceSupplements, type OfficialSourceSupplement } from "./official-source-supplements";
 import { createTournamentArchive, parseTournamentArchive } from "./tournament-archive";
 import { createAscensoWithPublishedSemifinals } from "../../test-utils/chilean-ascenso-fixtures";
 
@@ -48,6 +48,48 @@ describe("applyOfficialSourceSupplements", () => {
       { id: "1", homeTeamName: "Cobreloa", awayTeamName: "Magallanes" },
     ] }] });
     expect(applyOfficialSourceSupplements(without)).toBe(without);
+  });
+
+  describe("official-result: a ruling closes a match the source leaves without a final result", () => {
+    const ruling: OfficialSourceSupplement = {
+      seasonId: "arg-primera-nacional-2026", season: 2026, phaseName: "Reducido · Primera fase", kind: "official-result",
+      match: { id: "77", homeTeamName: "Local", awayTeamName: "Visitante", homeGoals: 3, awayGoals: 1, operationalStatus: "finished",
+        schedule: { date: "2026-11-14" },
+        sourceSupplement: { reference: "Boletín de prueba", documentUrl: "https://assets1.afa.com.ar/prueba.pdf" } },
+    };
+    const nacional = (matches: OfficialLeagueSeason["matchdays"][number]["matches"]): OfficialLeagueSeason => season({
+      id: "arg-primera-nacional-2026", name: "Primera Nacional Argentina",
+      matchdays: [
+        { number: 1, phaseName: "Fase regular", matches: [{ id: "1", homeTeamName: "Local", awayTeamName: "Visitante", homeGoals: 0, awayGoals: 0 }] },
+        { number: 1, phaseName: "Reducido · Primera fase", matches },
+      ],
+    });
+
+    it("completes the published suspended match, keeping its id and schedule", () => {
+      const suspended = { id: "77", homeTeamName: "Local", awayTeamName: "Visitante", operationalStatus: "suspended" as const,
+        schedule: { date: "2026-11-14", time: "19:00" } };
+      const supplemented = applyOfficialSourceSupplements(nacional([suspended]), [ruling]);
+      expect(supplemented.matchdays).toHaveLength(2);
+      expect(supplemented.matchdays[1].matches).toEqual([{ ...suspended, homeGoals: 3, awayGoals: 1, operationalStatus: "finished",
+        sourceSupplement: ruling.match.sourceSupplement }]);
+    });
+
+    it("adds the match when the source drops it, and yields once the source publishes a final result", () => {
+      const other = { id: "78", homeTeamName: "Visitante", awayTeamName: "Local", homeGoals: 1, awayGoals: 0 };
+      const added = applyOfficialSourceSupplements(nacional([other]), [ruling]);
+      expect(added.matchdays.at(-1)).toEqual({ number: 2, phaseName: "Reducido · Primera fase", matches: [ruling.match] });
+      const published = nacional([{ id: "77", homeTeamName: "Local", awayTeamName: "Visitante", homeGoals: 3, awayGoals: 1, operationalStatus: "finished" }]);
+      expect(applyOfficialSourceSupplements(published, [ruling])).toBe(published);
+    });
+
+    it("records the AFA rulings on the two unfinished Primera Nacional 2026 matches with their bulletins", () => {
+      const rulings = officialSourceSupplements.filter(({ seasonId, kind }) => seasonId === "arg-primera-nacional-2026" && kind === "official-result");
+      expect(rulings.map(({ phaseName, match }) => [phaseName, match.homeTeamName, match.awayTeamName, match.homeGoals, match.awayGoals])).toEqual([
+        ["Fase regular", "Güemes", "Tristán Suárez", 1, 3],
+        ["Reducido · Primera fase", "Deportivo Madryn", "Deportivo Maipú", 3, 1],
+      ]);
+      for (const { match } of rulings) expect(new URL(match.sourceSupplement.documentUrl).hostname).toBe("assets1.afa.com.ar");
+    });
   });
 
   it("only lists https publications", () => {

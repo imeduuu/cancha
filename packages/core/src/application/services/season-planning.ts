@@ -7,7 +7,8 @@ import type {ActivityEvent} from "../../domain/entities/activity-event";
 import type {ContinentalCup} from "../../domain/entities/continental-plan";
 import {canonical,isHttpsReference} from "../../domain/services/continental-plan";
 import {getDivisionTransition} from "../../domain/services/division-season-transition";
-import {secondDivisionKind} from "../../domain/services/second-division-rules";
+import {divisionCycleOfLower,divisionCycleOfUpper,nextArgentinaRivalries} from "../../domain/services/division-cycles";
+import {suggestNextRivalries,validateRivalries,type RivalryPair} from "../../domain/services/argentina-league-format";
 import {seasonCompetition} from "../../domain/services/season-preparation";
 import {canStartNewSeason,getTournamentCompletionStatus} from "../../domain/services/tournament-history";
 import {hasUnverifiedCompetitionRules} from "../../domain/services/competition-rules";
@@ -24,6 +25,8 @@ export type PlanningState="Lista para revisión"|"Pendiente de resultados"|"Pend
 export interface SeasonPlanningInput {
  mode:"roster"|"divisions"|"continental"|"national-cup";sourceId:string;targetSeason:number;qualifyingSeason?:number;partnerId?:string;cup?:ContinentalCup;
  regulationId?:string;sourceIds?:readonly string[];selectedKeys?:readonly string[];targetId?:string;incoming?:readonly Team[];sourceUrl?:string;note?:string;carryRoster?:boolean;
+ /** Liga Profesional: «clásicos» of the next season by club name; absent, the suggestion. */
+ rivalries?:readonly RivalryPair[];
  /** Active sports universe: closure confirmations are only valid inside it. */
  universeId?:string|null;
 }
@@ -47,7 +50,24 @@ export function projectSeasonPlanning(input:SeasonPlanningInput,tournaments:read
  const closureOf=(t:Tournament)=>{let c=closures.get(t.id);if(!c){const e=evaluateSeasonClosure(t,tournaments,activity,input.universeId ?? null);c={confirmed:e.confirmed,simulated:e.closureTier==="simulated"};closures.set(t.id,c);}return c;};
  const simulatedClosed=(t:Tournament)=>{const c=closureOf(t);return c.confirmed && c.simulated;};
  let simulatedSources=false;
+ const referenceBlockers=()=>{
+  if(input.sourceUrl?.trim() && !isHttpsReference(input.sourceUrl))block("Pendiente de participantes","La referencia de los participantes inferiores debe ser HTTPS.");
+  else if(!isHttpsReference(input.sourceUrl)){
+   if(simulatedSources)notes.push("Escenario simulado: la referencia HTTPS de los ascendidos desde Segunda es opcional.");
+   else block("Pendiente de participantes","Falta la referencia HTTPS de los participantes inferiores aportados.");
+  }
+ };
  const suggestedIncoming:string[]=[];
+ // Liga Profesional: «clásicos» of the next season (provisional), suggested from the source and editable.
+ let rivalries:{suggested:readonly RivalryPair[];issues:readonly string[];participants:readonly string[]}|undefined;
+ const rivalryBlockers=(upper:Tournament,relegatedIds:readonly string[],promoted:readonly string[])=>{
+  const relegated=relegatedIds.flatMap(id=>upper.teams.filter(team=>team.id===id).map(team=>team.name));
+  const participants=[...upper.teams.filter(team=>!relegatedIds.includes(team.id)).map(team=>team.name),...promoted];
+  const context={relegated,promoted,...(input.rivalries?{rivalries:input.rivalries}:{})};
+  const issues=relegated.length===promoted.length && participants.length%2===0?validateRivalries(nextArgentinaRivalries(upper,context),participants):[];
+  rivalries={suggested:suggestNextRivalries(upper,relegated,promoted),issues,participants};
+  if(issues.length)block("Pendiente de participantes",`Revisa los clásicos de la temporada nueva: ${issues.join(" ")}`);
+ };
  if(!["roster","divisions","continental","national-cup"].includes(input.mode))block("Pendiente de reglamento","El flujo de planificación no está soportado.");
  if(!source)block("Pendiente de participantes","Selecciona una temporada de origen disponible.");
  if(!Number.isSafeInteger(input.targetSeason) || input.targetSeason<1 || input.mode!=="continental" && input.mode!=="national-cup" && source?.season!==undefined && input.targetSeason<=source.season)block("Pendiente de reglamento","Indica expresamente un año/edición de destino posterior; no se deduce una periodicidad.");
@@ -63,17 +83,32 @@ export function projectSeasonPlanning(input:SeasonPlanningInput,tournaments:read
  let continental:ReturnType<typeof continentalProjection>|undefined;
  let nationalCup:ReturnType<typeof projectNationalCup>|undefined;
  if(source && input.mode==="divisions"){
-  const isLower=(t:Tournament)=>!!secondDivisionKind(t) || isChileanAscenso(t);
+  const isLower=(t:Tournament)=>!!divisionCycleOfLower(t);
   lower=isLower(source)?source:partner && isLower(partner)?partner:undefined;
   upper=lower?.id===source.id?partner:source;
-  if(!lower || !upper)block("Pendiente de participantes","Elige expresamente ambas divisiones; no se enlazan por país, año o nombres.");
+  const upperOnly=!partner && !lower && upper?divisionCycleOfUpper(upper)?.upperOnly:undefined;
+  if(upperOnly && upper){
+   // Série A without its Série B: the clubs that come up are written by the user (like Segunda in Chile).
+   const transition=upperOnly.transition(upper,tournaments);
+   simulatedSources=simulatedClosed(upper);
+   if(simulatedSources)notes.push("Escenario simulado: los movimientos salen de un cierre simulado confirmado; no son ascensos ni descensos oficiales.");
+   transition.pending.forEach(message=>block(/desempate|sorteo/i.test(message)?"Pendiente de desempate":/reglamento/i.test(message)?"Pendiente de reglamento":"Pendiente de resultados",message));
+   if(input.targetSeason!==upper.season!+1)block("Pendiente de reglamento","El flujo existente de divisiones solo admite la siguiente temporada anual de sus formatos verificados; no calcula otros destinos.");
+   const {upperName,lowerName}=upperOnly;
+   for(const team of upper.teams){if(transition.upperRelegated.includes(team.id)){movements.push({name:team.name,teamId:team.id,originId:upper.id,role:`Desciende desde ${upperName}`});}else add(upper,team,`Permanece en ${upperName} según movimientos calculados`,transition.pending.length?"pending":"confirmed");}
+   for(const [i,team] of (input.incoming ?? []).entries())participants.push({key:`incoming-${i}`,name:team.name,role:simulatedSources?`Ascendido desde ${lowerName} aportado por el usuario (simulado)`:`Ascendido desde ${lowerName} aportado por el usuario; sin identidad histórica vinculada`,status:"provisional",competitionId:competitionIdentity(upper),scenario:"local",selected:true});
+   if((input.incoming?.length ?? 0)!==upperOnly.promotedCount)block("Pendiente de participantes",`Sin la ${lowerName} importada, escribe los ${upperOnly.promotedCount} clubes que ascienden a la ${upperName}.`);
+   referenceBlockers();
+   if(divisionCycleOfUpper(upper)?.id==="argentina")rivalryBlockers(upper,transition.upperRelegated,(input.incoming ?? []).map(team=>team.name));
+  }else if(!lower || !upper)block("Pendiente de participantes","Elige expresamente ambas divisiones; no se enlazan por país, año o nombres.");
   else{
+   const profile=divisionCycleOfLower(lower)!;
    dependency(partner!.id,"División asociada elegida expresamente para esta planificación (aún no es una relación histórica)",false);
    const transition=getDivisionTransition(upper,lower,tournaments);
-   if(isChileanAscenso(lower)){
-    for(const t of [upper,lower])if(!closureOf(t).confirmed)block("Pendiente de resultados",`Confirma el cierre de ${t.name} en «Revisar y cerrar temporada» antes de planificar la siguiente temporada.`);
-    simulatedSources=[upper,lower].every(simulatedClosed);
-    if(simulatedSources)notes.push("Escenario simulado: los movimientos salen de cierres simulados confirmados; no son ascensos ni descensos oficiales.");
+   if(profile.requiresConfirmedClosure)for(const t of [upper,lower])if(!closureOf(t).confirmed)block("Pendiente de resultados",`Confirma el cierre de ${t.name} en «Revisar y cerrar temporada» antes de planificar la siguiente temporada.`);
+   simulatedSources=[upper,lower].every(simulatedClosed);
+   if(simulatedSources)notes.push("Escenario simulado: los movimientos salen de cierres simulados confirmados; no son ascensos ni descensos oficiales.");
+   if(profile.id==="chile"){
     for(const t of tournaments)if(/^anfp-liga-segunda/.test(competitionIdentity(t)) && t.season===lower.season){
      const id=calculateTournamentStatistics(t).sportingChampionTeamId,name=t.teams.find(team=>team.id===id)?.name;
      if(name && !suggestedIncoming.includes(name))suggestedIncoming.push(name);
@@ -87,11 +122,8 @@ export function projectSeasonPlanning(input:SeasonPlanningInput,tournaments:read
     else if(transition.lowerRelegated.includes(team.id))movements.push({name:team.name,teamId:team.id,originId:lower.id,role:`Salida de ${lowerName} según el cálculo existente`});else add(lower,team,`Permanece en ${lowerName} según movimientos calculados`,transition.pending.length?"pending":"confirmed");}
    for(const [i,team] of (input.incoming ?? []).entries())participants.push({key:`incoming-${i}`,name:team.name,role:simulatedSources?"Ascendido desde Segunda aportado por el usuario (simulado)":"Ascenso inferior aportado por el usuario; sin identidad histórica vinculada",status:"provisional",competitionId:competitionIdentity(lower),scenario:"local",selected:true});
    if((input.incoming?.length ?? 0)!==transition.lowerRelegated.length)block("Pendiente de participantes",`Registra expresamente los ${transition.lowerRelegated.length} ascendidos inferiores exigidos por el flujo existente.`);
-   if(input.sourceUrl?.trim() && !isHttpsReference(input.sourceUrl))block("Pendiente de participantes","La referencia de los participantes inferiores debe ser HTTPS.");
-   else if(!isHttpsReference(input.sourceUrl)){
-    if(simulatedSources)notes.push("Escenario simulado: la referencia HTTPS de los ascendidos desde Segunda es opcional.");
-    else block("Pendiente de participantes","Falta la referencia HTTPS de los participantes inferiores aportados.");
-   }
+   referenceBlockers();
+   if(profile.id==="argentina")rivalryBlockers(upper,transition.upperRelegated,transition.promoted.flatMap(id=>lower!.teams.filter(team=>team.id===id).map(team=>team.name)));
    const upperProfiles=new Set(upper.teams.map(t=>profileMap.get(clubOccurrenceKey(upper!.id,t.id))?.key));
    if(lower.teams.some(t=>upperProfiles.has(profileMap.get(clubOccurrenceKey(lower!.id,t.id))?.key)))block("Conflicto de identidad","Un mismo club registrado aparece en ambas divisiones de origen; no se decide su asignación automáticamente.");
   }
@@ -189,5 +221,5 @@ export function projectSeasonPlanning(input:SeasonPlanningInput,tournaments:read
  if(differences.some(d=>d.unlinkedExpected.length || d.unlinkedRegistered.length))states.add("Pendiente de participantes");
  if(!blockers.length)states.add("Lista para revisión");
  return {input,source,partner,upper,lower,targetCompetitionId,targets,participants,movements,dependencies,states:[...states],blockers:[...new Set(blockers)],notes:[...new Set(notes)],differences,international,canReview:!blockers.length,
-  nationalCup,simulatedSources,suggestedIncoming,continentalEntries:continental?.entries ?? [],continentalConflicts:continental?.conflicts ?? [],overviews,snapshot:planningLibrarySnapshot(tournaments,activity)};
+  nationalCup,simulatedSources,suggestedIncoming,rivalries,continentalEntries:continental?.entries ?? [],continentalConflicts:continental?.conflicts ?? [],overviews,snapshot:planningLibrarySnapshot(tournaments,activity)};
 }

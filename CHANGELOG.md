@@ -1,6 +1,60 @@
 # Changelog
 
-## [Sin publicar]
+## [1.2.0] - 2026-12-08
+
+Versión deportiva y de operación. Llega la temporada siguiente para Argentina y Brasil, se reparten los cupos de Libertadores y Sudamericana 2027, los torneos importados se actualizan con los resultados oficiales y la web desplegada tolera mejor el servidor dormido y las fuentes lentas. El formato de los respaldos sigue siendo JSON v7: lo nuevo son campos opcionales (`Team.continentalSlot`, `sourceSupplement` del partido y un valor más de la resolución de la vuelta), así que los respaldos y bibliotecas anteriores se abren sin migrar nada.
+
+La UEFA Champions League 2026/27 no forma parte de esta versión: su plan está en [docs/uefa-champions-league.md](docs/uefa-champions-league.md) y será la v1.3.
+
+### Preparar la Sudamericana 2027
+
+- «Cerrar temporada» ofrece también «Preparar Sudamericana 2027», con el mismo cálculo y la misma sección que la Libertadores: revisión sin escribir, creación de la edición, cupos «Por definir» asignables a mano y el perdedor del partido por Chile 4. El partido se registra desde cualquiera de las dos copas; si una edición se prepara después del partido, lleva su registro y una corrección actualiza ambas.
+
+### Descargar la tabla como imagen
+
+- En «Tabla», «Descargar imagen» guarda un PNG de la tabla elegida (zona, Apertura/Clausura, tabla anual o cada grupo continental) con posición, club, PJ, DIF, PTS, los colores de zona, el nombre del torneo y la fecha. Usa los colores del tema activo (claro u oscuro) y no agrega dependencias.
+
+### Cupos 2027 de Libertadores y Sudamericana (núcleo)
+
+- Nueva ficha de cupos 2027 con las reglas leídas en los reglamentos oficiales: bases ANFP 2026 (arts. 85–87), reglamento LPF 2026 (arts. 24, 27 y 28) y REC Série A 2026 (arts. 6.º y 7.º). Cada regla indica si está verificada, si es provisional (sólo prensa) o si queda por definir; la tabla está en `docs/continental-qualification.md`.
+- El núcleo reparte los cupos de Chile, Argentina y Brasil a partir de las temporadas 2026 guardadas, con los corrimientos de cada reglamento (campeón que ya clasificó, mismo campeón de dos torneos, descendidos, campeones continentales). Los demás países y lo que los reglamentos no regulan quedan «Por definir».
+- El núcleo prepara la edición desde el reparto: un participante por cupo, con los cupos sin club como «Por definir», sólo con ligas de cierre confirmado y aceptando cupos provisionales con advertencia. Los cupos «Por definir» se asignan a mano con nota y URL opcional, y el partido por Chile 4 se registra a mano (ganador a la Libertadores, perdedor a la Sudamericana). El cupo viaja en el respaldo v7 como campo opcional del equipo.
+- En la web, «Cerrar temporada» ofrece «Preparar Libertadores 2027» al elegir una liga 2026 de origen: revisión con advertencias visibles, creación de la edición, asignación de cupos «Por definir» y registro del partido por Chile 4. Los cupos sin club se muestran con su etiqueta completa («Campeón de la Libertadores 2026 · Por definir») en la tabla, el sorteo y el detalle; el nombre interno del marcador es corto y nunca se corta con «…».
+
+### Actualizar con resultados oficiales
+
+- Un torneo importado (Primera, Série B, Copa Argentina…) ya no queda congelado al día de la importación: **Herramientas → Actualizar con resultados oficiales** vuelve a consultar su fuente y muestra, sin escribir nada, los partidos nuevos, los resultados oficiales nuevos, las reprogramaciones y los resultados simulados o editados que no coinciden con el oficial.
+- Al aplicar, los resultados propios en conflicto se conservan salvo que se elija «Reemplazar por los oficiales»; el aviso indica en cuántos partidos se borran sus goleadores y eventos. Si la fuente publica rondas que sólo encajan con la tabla oficial (playoffs de la Série B), hay que reemplazarlos para aplicar.
+- Funciona con y sin cuenta, y reutiliza la importación «Actualizar y conservar marcadores»: correcciones documentadas y partidos importados se tratan igual. Si la fuente falla o el torneo cambió desde la revisión, no se escribe nada.
+
+### Liga Profesional 2027: 30 fechas sin zonas, clásicos y playoffs
+
+- La Liga Profesional del año siguiente se crea con el formato aprobado por la LPF el 29-10-2026: 30 clubes sin zonas, Apertura y Clausura de 15 fechas, el clásico repetido con la localía invertida y playoffs de los 16 mejores de cada torneo (1.º–16.º, 2.º–15.º…). Como aún no hay reglamento 2027, la tabla y el cuadro muestran «Datos no oficiales» y usan el reglamento 2026 como base.
+- Los clásicos se sugieren a partir de 2026 (cada ascendido toma el lugar del descendido) y se pueden editar en «Ascensos y descensos». Si falta uno o se repite un club, la app pide corregirlo.
+- 2028 se planifica con sólo la Liga Profesional y los 2 ascendidos escritos; repite el fixture de 2027 con la localía invertida.
+- El Reglamento LPF 2026 queda registrado como fuente, con los desempates de zona del art. 10. Los cuartos y semifinales de los playoffs 2026 siguen ahora el cuadro del reglamento (C1 = P1–P8… y semifinales C1–C4 y C2–C3), en cancha del mejor ubicado.
+- Descensos, Campeón de Liga y tabla general reconocen la Liga Profesional por competición y fase, no por el año 2026.
+- Série B 2026: revisado su art. 12; el enfrentamiento directo ya usa el resultado sumado de ida y vuelta, así que no cambia.
+
+### Série A 2027 y ciclo de temporadas por país
+
+- La Série A del año siguiente se crea con un calendario local de 38 fechas listo para simular, los desempates del reglamento 2026 y un formato marcado como provisional (20 clubes, 4 descensos) hasta que la CBF publique el de 2027.
+- Si la Série B no está importada, se puede planificar sólo la Série A escribiendo los 4 clubes que ascienden, como con Segunda en Chile.
+- El reglamento oficial de la Série A 2026 (CBF, 15-12-2025) queda registrado como fuente. Su desempate por enfrentamiento directo ahora compara primero los puntos de ida y vuelta y después la diferencia de goles, y no se usa cuando empatan más de dos clubes (art. 15).
+- Chile, Argentina y Brasil comparten la misma creación de temporadas, con una ficha por país. Chile no cambia.
+
+### Web en producción: archivos públicos, página no encontrada, cabeceras y fuentes
+
+- `/robots.txt`, `/sitemap.xml` y `/favicon.ico` son archivos reales (antes devolvían la página de la aplicación). Nuevo ícono de la web.
+- Una dirección que no existe muestra «Página no encontrada» con un enlace al inicio, y Vercel responde 404 en vez de 200.
+- Cabeceras de seguridad en Vercel: `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` y una política de contenido que sólo admite el mismo origen y la API de ESPN.
+- Las fuentes Inter y Barlow Condensed se sirven desde la propia web, precargadas y con `font-display: swap`: la página ya no espera a Google Fonts para mostrarse.
+
+### Revisión de producción del 4 de diciembre: playoffs de ascenso de Primera Nacional y Série B
+
+- La Série B y la Primera Nacional vuelven a importarse con sus fases de ascenso publicadas por ESPN: playoffs de la Série B, final por el primer ascenso y Reducido (primera fase, cuartos, semifinales y, cuando se publique, la final). Cada partido publicado se comprueba contra los cruces que fija el reglamento 2026 a partir de la tabla; si no coincide, no se importa nada y el mensaje explica qué falta.
+- Dos partidos que ESPN muestra sin terminar se completan con las resoluciones del Tribunal de Disciplina de la AFA (boletines 6930 y 6977), como correcciones documentadas de la fuente: Güemes 1–3 Tristán Suárez y Deportivo Madryn 3–1 Deportivo Maipú.
+- Los errores de importación ya no muestran identificadores técnicos en inglés: el mensaje es legible y el detalle queda en «Más información».
 
 ### Revisión de producción del 3 de diciembre
 
@@ -17,6 +71,27 @@
 - Una final guardada con la regla anterior se sigue abriendo en el navegador, en la cuenta y desde un respaldo: conserva su marcador, queda sin ganador y se puede volver a simular.
 - La importación de Primera B volvió a funcionar con las semifinales publicadas por Campeonato Chileno, y conserva sus partidos oficiales mientras falta registrar la definición del título, que la fuente no publica.
 - La definición del título publicada se reconoce sin importar qué club figure como local.
+
+### Partidos en el celular
+
+- A 375 × 812 el primer partido de «Partidos» se ve sin desplazarse: en pantallas de hasta 560 px las herramientas de la vista se agrupan en el desplegable «Herramientas», la descripción del formato pasa a «Más información» y el aviso de guardado se muestra como aviso breve.
+- La cabecera ya no se desborda a 360 px cuando el sistema usa fuentes más anchas.
+
+### Servidor dormido y fuentes oficiales más tolerantes
+
+- La API gratuita de Render se duerme tras un rato sin uso y tarda cerca de un minuto en despertar. La web ahora espera y reintenta (hasta 90 s) en vez de fallar al primer intento, y muestra «Despertando el servidor, puede tardar hasta un minuto…». Los cambios que todavía no llegaron al servidor se reintentan sin riesgo de duplicarse.
+- El proxy de fuentes oficiales reintenta con espera creciente ante bloqueos temporales (403, 429), errores 5xx y caídas de red, y si la fuente sigue sin responder entrega la última copia válida de hasta un día antes (`OFFICIAL_SOURCE_RETRY_DELAYS_MS` y `OFFICIAL_SOURCE_STALE_IF_ERROR_SECONDS`, documentadas en `docs/official-source-proxy.md`).
+
+### Auditoría de calidad y CI
+
+- Pruebas inestables corregidas: varios recorridos de la web esperaban paneles diferidos o avisos sin `findBy*`, y la prueba GraphQL de «simular campeonato» usaba azar real y a veces terminaba con el primer puesto empatado («Indeterminado»); ahora usa una semilla fija. Detalle en `docs/vitest-stability-audit.md`.
+- El CI agrega el e2e con sesión (web y API reales sobre MongoDB en memoria) en los PR a `main` y en `production`, reintenta las dependencias del sistema de Chromium cuando fallan los espejos de Ubuntu, limita el JS inicial de la web (`npm run check:bundle`, línea base + 10 %) y mide la cobertura de core con umbrales por carpeta (`npm run test:coverage -w @cancha/core`).
+- Dependabot abre actualizaciones semanales de npm y GitHub Actions, con las dependencias que deben moverse juntas en grupos propios; cómo revisarlas en `docs/dependency-updates.md`.
+
+### Para desarrolladores
+
+- Todos los paquetes del monorepo pasan a la versión 1.2.0; `GET /health` la informa en `app.version`.
+- Capturas del README regeneradas con `npm run screenshots`.
 
 ## [1.1.0] - 2026-11-30
 

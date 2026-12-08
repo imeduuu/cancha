@@ -1,5 +1,7 @@
+import { isLigaProfesional } from "./argentina-league-format";
 import {validateNationalCupPlanning} from "./national-cup-planning";
 import { validateContinentalPlans } from "./continental-plan";
+import { validateTeamContinentalSlots } from "./continental-slot-validation";
 import { isSeasonPreparation } from "./season-preparation";
 import type { Fixture, MatchResult, Tournament } from "../entities/tournament";
 import { normalizeTeamName } from "./team-name";
@@ -15,7 +17,7 @@ import { isValidRelegationPlaces } from "./placement-classification";
 import { validateOfficialResolutions } from "./official-resolution-validation";
 
 export function validateTournamentIntegrity(tournament: Tournament): string[] {
-  const issues: string[] = [...validateOfficialResolutions(tournament), ...validateContinentalPlans(tournament), ...validateNationalCupPlanning(tournament)];
+  const issues: string[] = [...validateOfficialResolutions(tournament), ...validateContinentalPlans(tournament), ...validateTeamContinentalSlots(tournament), ...validateNationalCupPlanning(tournament)];
   if (tournament.seasonPreparation !== undefined && !isSeasonPreparation(tournament.seasonPreparation)) issues.push("Preparación de temporada inválida.");
   const teamIds = new Set<string>();
   const competitionNumbers = new Set<number>();
@@ -261,7 +263,8 @@ export function validateTournamentIntegrity(tournament: Tournament): string[] {
     issues.push(...validateContinentalGroupSchedule(tournament, tournament.matchdays));
   }
 
-  const regularArgentinaPhases = tournament.id === "arg-liga-profesional-2026"
+  // Liga Profesional (zones in 2026, one table from 2027): each regular phase is a single round.
+  const regularArgentinaPhases = isLigaProfesional(tournament)
     ? tournament.matchdays
       .map(({ phaseName }) => phaseName)
       .filter((phaseName): phaseName is string =>

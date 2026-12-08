@@ -2,6 +2,7 @@ import { useLibraryWrite } from "../library-write-context";
 import { createWizardCopy } from "../copy";
 import { useRef, useState } from "react";
 import type { Tournament } from "@cancha/core/domain/entities/tournament";
+import { DomainError } from "@cancha/core/domain/domain-error";
 import type {
   OfficialLeagueId,
   OfficialLeagueSeason,
@@ -226,7 +227,7 @@ export function ImportOfficialTournament({
   const selectedCountry = country ?? ownCountry;
   const [loadingLeague, setLoadingLeague] = useState<OfficialLeagueId | null>(null);
   const [choosingZoneFor, setChoosingZoneFor] = useState<OfficialLeagueId | null>(null);
-  const [errors, setErrors] = useState<Partial<Record<OfficialLeagueId, string>>>({});
+  const [errors, setErrors] = useState<Partial<Record<OfficialLeagueId, { message: string; detail?: string }>>>({});
   const [importMessages, setImportMessages] = useState<Partial<Record<OfficialLeagueId, string>>>({});
   const [progress, setProgress] = useState<Partial<Record<OfficialLeagueId, { current: number; total: number; label: string }>>>({});
   const [cancelAvailable, setCancelAvailable] = useState(false);
@@ -295,9 +296,10 @@ export function ImportOfficialTournament({
       }
       setErrors((current) => ({
         ...current,
-        [league.id]: caught instanceof Error
-          ? caught.message
-          : `No se pudo importar ${league.title}.`,
+        [league.id]: {
+          message: caught instanceof Error ? caught.message : `No se pudo importar ${league.title}.`,
+          ...(caught instanceof DomainError && caught.technicalDetail ? { detail: caught.technicalDetail } : {}),
+        },
       }));
     } finally {
       controller.current = null;
@@ -413,7 +415,13 @@ export function ImportOfficialTournament({
           )}
           {errors[league.id] && (
             <>
-              <p className="field-error official-import-error" role="alert">{errors[league.id]}</p>
+              <p className="field-error official-import-error" role="alert">{errors[league.id]!.message}</p>
+              {errors[league.id]!.detail && (
+                <details className="official-import-error-details">
+                  <summary>{createWizardCopy.importErrorDetails}</summary>
+                  <p className="official-import-source">{errors[league.id]!.detail}</p>
+                </details>
+              )}
               <p className="official-import-source">{createWizardCopy.incidentsHint}</p>
             </>
           )}

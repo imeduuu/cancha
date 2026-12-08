@@ -26,6 +26,7 @@ export const toolNames = {
   simulation: "Simular temporadas",
   planning: "Planificar temporadas",
   diagnostics: "Diagnóstico de datos",
+  officialRefresh: "Actualizar con resultados oficiales",
   competitions: "Competiciones y temporadas",
   saveRecovery: "Copias y recuperación",
 } as const;
@@ -51,6 +52,13 @@ export const terms = {
   registerDecision: "Registrar una decisión disponible",
   notInUniverse: "No está incluida en este grupo de torneos",
   regularPhase: "Fase regular",
+} as const;
+
+/** Temporadas con reglas provisionales (Liga Profesional desde 2027): etiqueta visible en la tabla y el cuadro. */
+export const unofficialDataCopy = {
+  label: "Datos no oficiales",
+  provisionalLeague: (season: number | undefined) =>
+    `La tabla y el cuadro se basan en el reglamento 2026 hasta que exista el reglamento ${season ?? "de la temporada"}.`,
 } as const;
 
 /** Selector de tema de la cabecera. */
@@ -144,6 +152,7 @@ export const createWizardCopy = {
   create: "Crear campeonato",
   createError: "No se pudo crear el campeonato.",
   incidentsHint: "Si una liga real trae datos con problemas, puedes revisarlos en Herramientas → Diagnóstico de datos.",
+  importErrorDetails: "Más información",
 } as const;
 
 /** Avisos breves, estados vacíos y confirmaciones que se repiten entre vistas. */
@@ -156,6 +165,16 @@ export const feedbackCopy = {
   overwriteWarning: "Esta acción no se puede deshacer. Si quieres conservar una copia, crea antes un punto de guardado.",
   overwriteConfirm: "Sí, reemplazar resultados",
   goToMatches: "Ir a Partidos",
+  /** Confirmación de guardado dentro de un torneo (permanente en escritorio, aviso breve en móvil). */
+  savedOnDevice: "Cambio guardado en este dispositivo. Cada operación se confirma al escribirla.",
+} as const;
+
+/** Vista del torneo en pantallas angostas: herramientas agrupadas y detalles plegados. */
+export const compactViewCopy = {
+  toolsMenu: "Herramientas",
+  /** Nombre accesible del menú (empieza con el texto visible): lo distingue de la pestaña «Herramientas». */
+  toolsMenuLabel: "Herramientas de esta vista",
+  moreInformation: "Más información",
 } as const;
 
 /** Aviso mientras la API despierta (el servidor gratuito duerme sin uso). */
@@ -189,4 +208,129 @@ export const fixtureCopy = {
   resolutionGroup: (home: string, away: string) => `Desempate de ${home} contra ${away}`,
   penaltiesNeeded: "El empate se define por penales: ingresa la tanda antes de guardar.",
   extraTimeNeeded: "El empate obliga a jugar prórroga: ingresa sus goles y, si siguen igualados, los penales.",
+} as const;
+
+/** Página para rutas desconocidas (main.tsx con `isKnownAppPath`). */
+export const notFoundCopy = {
+  documentTitle: "Página no encontrada · Cancha",
+  eyebrow: "ERROR 404",
+  title: "Página no encontrada",
+  description: "La dirección que abriste no existe o cambió. Tus torneos siguen guardados.",
+  homeAction: "Ir al inicio",
+} as const;
+
+/** «Actualizar con resultados oficiales» (Herramientas): revisar y aplicar una nueva lectura de la fuente. */
+export const officialRefreshCopy = {
+  cardDescription: "Consulta de nuevo la fuente oficial y revisa qué cambió antes de aplicarlo.",
+  intro: (source: string) =>
+    `Vuelve a consultar ${source} y compara con lo guardado. No se cambia nada hasta que apliques los cambios.`,
+  notAvailable: "Este torneo no se importó desde una fuente oficial que se pueda volver a consultar (por ejemplo, es una copia o se creó aquí).",
+  review: "Revisar cambios oficiales",
+  reviewAgain: "Volver a consultar",
+  loading: "Consultando la fuente oficial…",
+  apply: "Aplicar cambios oficiales",
+  applying: "Aplicando cambios…",
+  sourceFailed: "No se pudo leer la fuente oficial. No se cambió nada.",
+  noChanges: "La fuente oficial no publica cambios respecto de lo guardado.",
+  summaryTitle: "Cambios encontrados",
+  newFixtures: "Partidos nuevos",
+  newResults: "Resultados oficiales nuevos",
+  rescheduled: "Partidos reprogramados",
+  conflicts: "Resultados tuyos distintos del oficial",
+  removed: "Partidos que la fuente ya no publica",
+  keptLocalResults: (count: number) =>
+    `Se conservan ${count} ${count === 1 ? "resultado cargado" : "resultados cargados"} aquí para partidos que todavía no se juegan.`,
+  origin: {
+    simulated: "simulado aquí",
+    edited: "editado aquí",
+    "earlier-import": "de una importación anterior",
+    unknown: "cargado aquí",
+  },
+  official: "oficial",
+  status: { postponed: "postergado", suspended: "suspendido", cancelled: "cancelado" },
+  noSchedule: "sin horario",
+  mustReplace: "Estos resultados no se pueden conservar: lo que publicó la fuente depende de los resultados oficiales.",
+  moreInformation: "Más información",
+  dialogTitle: (count: number) =>
+    count === 1 ? "Hay un resultado tuyo distinto del oficial" : `Hay ${count} resultados tuyos distintos de los oficiales`,
+  dialogDescription: "Elige si los reemplazas por los resultados oficiales o si conservas los tuyos. El resto de los cambios se aplica igual.",
+  dialogDescriptionMustReplace: "Para aplicar la actualización hay que reemplazarlos por los resultados oficiales.",
+  dialogWarning: (matches: number) =>
+    `Si los reemplazas, se borran los goleadores y eventos cargados aquí en ${matches} ${matches === 1 ? "partido" : "partidos"}.`,
+  replace: "Reemplazar por los oficiales",
+  keep: "Conservar los míos",
+  applied: "Torneo actualizado con los resultados oficiales.",
+  keptOnly: "Conservaste tus resultados y la fuente no trae otros cambios: el torneo queda igual.",
+} as const;
+
+/** Imagen PNG de la tabla de posiciones («Tabla» → «Descargar imagen»). */
+export const standingsImageCopy = {
+  button: "Descargar imagen",
+  downloaded: "Imagen de la tabla descargada.",
+  failed: "No se pudo crear la imagen de la tabla en este navegador.",
+  defaultHeading: "Tabla de posiciones",
+  date: (formatted: string) => `Actualizada al ${formatted}`,
+  columns: { position: "#", team: "Club", played: "PJ", goalDifference: "DIF", points: "PTS" },
+  zones: {
+    champion: "Campeón",
+    libertadores: "Libertadores",
+    "libertadores-qualifying": "Libertadores · fase previa",
+    sudamericana: "Sudamericana",
+    playoff: "Playoff",
+    "relegation-playoff": "Playoff de descenso",
+    relegation: "Descenso",
+  },
+  footer: "Cancha",
+} as const;
+
+/** Cupos de la Libertadores y la Sudamericana desde «Cerrar temporada» (`continental-slots-panel.tsx`). */
+export const continentalSlotsCopy = {
+  cupName: { libertadores: "Copa Libertadores", sudamericana: "Copa Sudamericana" },
+  shortName: { libertadores: "Libertadores", sudamericana: "Sudamericana" },
+  status: { verified: "Verificado", provisional: "Provisional", pending: "Por definir" },
+  title: (cup: string) => `Cupos de la ${cup}`,
+  intro: (cup: string, closures: number) =>
+    `Arma la ${cup} con los clubes que clasifican según los reglamentos de cada país y los cierres ${closures} confirmados. Los cupos sin club quedan «Por definir» y se completan después.`,
+  prepare: (short: string, edition: number) => `Preparar ${short} ${edition}`,
+  reviewLabel: (cup: string) => `Revisión de cupos de la ${cup}`,
+  counts: (verified: number, provisional: number, pending: number) =>
+    `${verified} verificados · ${provisional} provisionales · ${pending} por definir.`,
+  warnings: "Advertencias de los cupos",
+  reviewTable: (cup: string) => `Cupos revisados de la ${cup}`,
+  moreInformation: "Más información",
+  create: (cup: string) => `Crear ${cup}`,
+  creating: "Creando…",
+  cancelReview: "Cancelar revisión de cupos",
+  reviewFailed: "No se pudo revisar los cupos.",
+  createFailed: "No se pudo crear la edición.",
+  created: (name: string, clubs: number, pending: number) => `Se creó la ${name} con ${clubs} clubes y ${pending} cupos por definir.`,
+  summary: (name: string, assigned: number, pending: number) => `${name}: ${assigned} clubes asignados · ${pending} cupos por definir.`,
+  open: (name: string) => `Abrir ${name}`,
+  participants: (name: string) => `Participantes de la ${name}`,
+  columns: { slot: "Cupo", club: "Club", status: "Estado", phase: "Fase", detail: "Detalle" },
+  pending: "Por definir",
+  manualDetail: (note: string, url?: string) => `Asignado a mano: ${note}${url ? ` (${url})` : ""}`,
+  chile4: {
+    title: "Partido por Chile 4",
+    recorded: { libertadores: (club: string) => `Registrado: ${club} ganó el partido.`,
+      sudamericana: (club: string) => `Registrado: ${club} perdió el partido y juega la Sudamericana.` },
+    winner: "Ganador del partido único (va a la Libertadores; el otro, a la Sudamericana)",
+    note: "Nota del partido por Chile 4",
+    reference: "Referencia del partido (HTTPS, opcional)",
+    submit: "Registrar partido por Chile 4",
+    unknown: "Todavía no se sabe quiénes juegan por Chile 4: confirma el cierre de la Liga de Primera y sus copas.",
+    done: (winner?: string, loser?: string) => `Partido por Chile 4 registrado: ${winner} va a la Libertadores y ${loser} a la Sudamericana.`,
+    failed: "No se pudo registrar el partido.",
+  },
+  assign: {
+    title: "Asignar un cupo por definir",
+    slot: "Cupo",
+    choose: "Selecciona un cupo",
+    club: "Club",
+    note: "Nota de la asignación",
+    reference: "Referencia de la asignación (HTTPS, opcional)",
+    submit: "Asignar cupo",
+    done: (label: string, club: string) => `Cupo ${label} asignado a ${club}.`,
+    failed: "No se pudo asignar el cupo.",
+  },
 } as const;

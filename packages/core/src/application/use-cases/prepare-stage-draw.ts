@@ -1,3 +1,4 @@
+import { pendingContinentalSlots } from "../../domain/services/continental-slot-validation";
 import { DomainError } from "../../domain/domain-error.js";
 import {isSupportedAssociationRestriction} from "../../domain/entities/draw-configuration";
 import {projectTournamentAffiliations} from "../services/club-associations";
@@ -31,6 +32,7 @@ export function reviewStageDraw(input:StageDrawInput,repository:TournamentReposi
 function inspectStageDraw(input:StageDrawInput,repository:TournamentRepository,calendarReplay=false):StageDrawReview {
   const tournaments=repository.findAll(),activity=repository.findActivity?.() ?? [],before=JSON.stringify([tournaments,activity]);
   const t=tournaments.find(t=>t.id===input.tournamentId);if(!t)throw new DomainError("La temporada no está disponible en el universo activo.");
+  const undefinedSlots=pendingContinentalSlots(t);if(undefinedSlots.length)throw new DomainError(`Hay cupos por definir (${undefinedSlots.map(s=>s.label).join(", ")}): asígnalos antes del sorteo.`);
   const inspection=inspectDrawPreparation(t,tournaments,activity,input.universeId),stage=inspection.stages.find(s=>s.key===input.stage);
   if(!stage)throw new DomainError("La etapa no está registrada en este formato. No se crean etapas nuevas desde el Centro.");
   if(stage.blockers.length)throw new DomainError(stage.blockers.join(" "));

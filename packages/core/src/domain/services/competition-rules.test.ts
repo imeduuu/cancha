@@ -6,7 +6,7 @@ describe("getCompetitionRulesConfiguration", () => {
     const rules = getCompetitionRulesConfiguration("arg-liga-profesional-2026");
     expect(rules).toMatchObject({
       season: 2026,
-      verification: { standings: "pending", placements: "provisional" },
+      verification: { standings: "verified", placements: "provisional" },
       conditionalPlacements: [{
         status: "pending",
         description: expect.stringContaining("Copa Argentina"),

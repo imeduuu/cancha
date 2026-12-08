@@ -3,6 +3,7 @@ import { mergeContinentalPlanHistory } from "../../domain/services/continental-p
 import { applySourceCorrections, recordSourceRejection, listSourceIncidents } from "../services/source-incidents";
 import { applyOfficialSourceSupplements } from "../services/official-source-supplements";
 import type {
+  Fixture,
   MatchResult,
   Tournament,
 } from "../../domain/entities/tournament";
@@ -23,7 +24,11 @@ import type {
 import type { TournamentRepository } from "../ports/tournament-repository";
 import { createActivityEvent, saveWithActivity } from "../services/activity-log";
 
-import { secondDivisionKind } from "../../domain/services/second-division-rules";
+import { secondDivisionKind, secondDivisionKnockoutResolution, REGULAR_PHASE } from "../../domain/services/second-division-rules";
+import {
+  describeIncompleteDivisionRegularPhase, findUnplacedPublishedPlayoffFixtures, hasCompleteDivisionLeague,
+  type UnplacedPublishedFixture,
+} from "../../domain/services/second-division-progression";
 
 const officialTieBreakers = [
   "goalDifference",
@@ -237,6 +242,42 @@ function validateOfficialSeason(season: OfficialLeagueSeason): void {
   }
 }
 
+function listNames(names: readonly string[]): string {
+  const shown = names.slice(0, 4);
+  const rest = names.length - shown.length;
+  const text = shown.length > 1 ? `${shown.slice(0, -1).join(", ")} y ${shown.at(-1)}` : shown[0] ?? "";
+  return rest > 0 ? `${text} (y ${rest} más)` : text;
+}
+
+/** Explains why published promotion fixtures cannot be matched with the 2026 regulation. */
+function unplacedPlayoffError(
+  tournament: Tournament,
+  season: OfficialLeagueSeason,
+  unplaced: readonly UnplacedPublishedFixture[],
+): DomainError {
+  const names = new Map(tournament.teams.map(team => [team.id, team.name]));
+  const source = season.sourceName?.replace(/\s*\(.*\)$/, "") ?? "La fuente";
+  const phase = unplaced[0].phaseName;
+  const technicalDetail = unplaced.map(({ phaseName, fixture }) =>
+    `${phaseName}: ${names.get(fixture.homeTeamId)} – ${names.get(fixture.awayTeamId)} (partido ${fixture.id.replace(/^official-\d+-/, "")} en la fuente)`).join("\n");
+  if (!hasCompleteDivisionLeague(tournament)) {
+    const { missingResults, missingMatches, teamsMissingMatches } = describeIncompleteDivisionRegularPhase(tournament);
+    const missing = missingResults.length
+      ? `Falta el resultado oficial de ${listNames(missingResults)}.`
+      : missingMatches.length
+        ? `Falta el resultado oficial de ${listNames(missingMatches)}.`
+        : `Faltan partidos de ${listNames(teamsMissingMatches)}.`;
+    return new DomainError(
+      `No se pudo importar "${tournament.name}": ${source} publicó partidos de «${phase}», pero la fase regular está incompleta y no se pueden comprobar sus cruces con el reglamento. ${missing} No se importaron datos parciales.`,
+      { technicalDetail },
+    );
+  }
+  return new DomainError(
+    `No se pudo importar "${tournament.name}": los cruces que publicó ${source} para «${phase}» no coinciden con los que fija el reglamento a partir de la tabla. Revisa la tabla y los desempates o sorteos oficiales pendientes. No se importaron datos parciales.`,
+    { technicalDetail },
+  );
+}
+
 function createTeamId(teamName: string): string {
   const slug = normalizeTeamName(teamName)
     .replace(/[^a-z0-9]+/g, "-")
@@ -274,6 +315,57 @@ export function importOfficialSeason(
   options: { readonly conflictResolution?: ImportConflictResolution } = {},
   league: OfficialLeagueId = "primera",
 ): Tournament {
+  const { tournament: importedTournament, season, corrected } = buildOfficialSeasonImport(
+    publishedSeason, repository, now, options, league,
+    reason => recordSourceRejection(repository, publishedSeason, reason),
+  );
+  saveWithActivity(repository, importedTournament, createActivityEvent(importedTournament, {
+    action: "tournament-imported",
+    entityType: "tournament",
+    summary: `Se importó la competición "${importedTournament.name}" desde ${season.sourceName ?? "el proveedor consultado"}.`,
+    after: { source: season.sourceName ?? "external-provider", sourceUrl: season.sourceUrl, season: importedTournament.season ?? null,
+      ...(corrected ? { sourceIncidentRevisions: correctedIncidentRevisions(repository, season) } : {}) },
+  }));
+  return importedTournament;
+}
+
+export function correctedIncidentRevisions(repository: TournamentRepository, season: OfficialLeagueSeason) {
+  return listSourceIncidents(repository)
+    .filter(i => i.status === "verified" && i.competitionId === season.id && i.season === season.season)
+    .map(i => ({ id: i.id, revision: i.revision }));
+}
+
+export interface OfficialSeasonImportBuild {
+  readonly tournament: Tournament;
+  /** Season after documented corrections and supplements. */
+  readonly season: OfficialLeagueSeason;
+  readonly corrected: boolean;
+  /** Fixtures as the source publishes them, before keeping local data. */
+  readonly officialFixtures: readonly Fixture[];
+  readonly existing?: Tournament;
+}
+
+export interface OfficialSeasonBuildOptions {
+  readonly conflictResolution?: ImportConflictResolution;
+  /**
+   * Only with "update-preserving-results": fixtures whose local result gives way to the
+   * official one. Their local scorers and events are dropped, since they no longer match.
+   */
+  readonly officialResultsFor?: ReadonlySet<string>;
+}
+
+/**
+ * Builds the tournament an official import would save, without saving it. `reject` is
+ * called with the reason before any error caused by the source data is thrown.
+ */
+export function buildOfficialSeasonImport(
+  publishedSeason: OfficialLeagueSeason,
+  repository: TournamentRepository,
+  now: () => Date,
+  options: OfficialSeasonBuildOptions,
+  league: OfficialLeagueId,
+  reject: (reason: string) => void,
+): OfficialSeasonImportBuild {
   let season = publishedSeason;
   let corrected = false;
   try {
@@ -282,7 +374,7 @@ export function importOfficialSeason(
     season = applyOfficialSourceSupplements(correctedSeason);
     validateOfficialSeason(season);
   } catch (error) {
-    recordSourceRejection(repository, publishedSeason, error instanceof Error ? error.message : String(error));
+    reject(error instanceof Error ? error.message : String(error));
     throw error;
   }
   const existing = repository.findAll().find(({ id }) => id === season.id);
@@ -407,6 +499,9 @@ export function importOfficialSeason(
   ))];
   const phaseIndexes = new Map(phases.map((phaseName, index) => [phaseName, index + 1]));
   const timestamp = now().toISOString();
+  const secondDivisionCompetition = Boolean(secondDivisionKind({
+    id: season.id, competitionId: getTournamentCompetitionId(season.id), season: season.season,
+  }));
   const matchdays = normalizedMatchdays.map((matchday) => ({
     number: matchday.number,
     leg: matchday.phaseName
@@ -429,6 +524,11 @@ export function importOfficialSeason(
       const isTwoLegReturn = stage?.legs === 2
         && matchday.phaseName?.toLocaleLowerCase("es").endsWith(" · vuelta");
 
+      // Second divisions follow their 2026 regulation, whatever the provider reports.
+      const knockoutResolution = secondDivisionCompetition
+        ? secondDivisionKnockoutResolution(matchday.phaseName)
+        : match.knockoutResolution
+          ?? (stage?.legs === 1 ? "penalties" : isTwoLegReturn ? "aggregate-then-penalties" : undefined);
       const hasHomeGoals = match.homeGoals !== undefined;
       const hasAwayGoals = match.awayGoals !== undefined;
       if (hasHomeGoals !== hasAwayGoals) {
@@ -455,17 +555,7 @@ export function importOfficialSeason(
           ? { operationalState: { status: match.operationalStatus, updatedAt: timestamp } }
           : {}),
         ...(match.schedule ? { schedule: { ...match.schedule, provenance: "official-import" as const } } : {}),
-        ...((match.knockoutResolution
-          ?? (stage?.legs === 1
-            ? "penalties"
-            : isTwoLegReturn ? "aggregate-then-penalties" : undefined))
-          ? {
-            knockoutResolution: match.knockoutResolution
-              ?? (stage?.legs === 1
-                ? "penalties"
-                : isTwoLegReturn ? "aggregate-then-penalties" : undefined),
-          }
-          : {}),
+        ...(knockoutResolution ? { knockoutResolution } : {}),
         ...(result ? { result } : {}),
       };
     }),
@@ -510,6 +600,14 @@ export function importOfficialSeason(
           && candidate.homeTeamId === fixture.homeTeamId
           && candidate.awayTeamId === fixture.awayTeamId,
         );
+      if (previous && fixture.result && options.officialResultsFor?.has(fixture.id)) {
+        return {
+          ...fixture,
+          ...(previous.lineups ? { lineups: previous.lineups } : {}),
+          ...(previous.substitutions ? { substitutions: previous.substitutions } : {}),
+          ...(!fixture.schedule && previous.schedule ? { schedule: previous.schedule } : {}),
+        };
+      }
       return previous
         ? {
           ...fixture,
@@ -589,29 +687,31 @@ export function importOfficialSeason(
   const integrityIssues = validateTournamentIntegrity(tournament);
   if (integrityIssues.length > 0) {
     const reason = `No se pudo importar "${tournament.name}": ${integrityIssues[0]}`;
-    recordSourceRejection(repository, publishedSeason, reason);
+    reject(reason);
     throw new DomainError(reason);
   }
+  // A promotion phase the source publishes replaces the locally generated one: official fixtures win.
+  const publishedPhases = new Set(tournament.matchdays.map(day => day.phaseName));
   const retainedPlayoffs = existing && options.conflictResolution === "update-preserving-results"
     && secondDivisionKind(tournament)
-    ? existing.matchdays.filter(day => day.phaseName !== "Fase regular") : [];
+    ? existing.matchdays.filter(day => day.phaseName !== REGULAR_PHASE && !publishedPhases.has(day.phaseName)) : [];
   const importedTournament = advanceTournamentProgress(retainedPlayoffs.length
     ? { ...tournament, legs: Math.max(tournament.legs, existing!.legs), matchdays: [...tournament.matchdays, ...retainedPlayoffs] }
     : tournament);
+  const unplaced = findUnplacedPublishedPlayoffFixtures(tournament, importedTournament);
+  if (unplaced.length > 0) {
+    const error = unplacedPlayoffError(tournament, season, unplaced);
+    reject(error.message);
+    throw error;
+  }
   const progressedIssues = validateTournamentIntegrity(importedTournament);
   if (progressedIssues.length > 0) {
     const reason = `No se pudo importar "${tournament.name}": ${progressedIssues[0]}`;
-    recordSourceRejection(repository, publishedSeason, reason);
+    reject(reason);
     throw new DomainError(reason);
   }
-  saveWithActivity(repository, importedTournament, createActivityEvent(importedTournament, {
-    action: "tournament-imported",
-    entityType: "tournament",
-    summary: `Se importó la competición "${importedTournament.name}" desde ${season.sourceName ?? "el proveedor consultado"}.`,
-    after: { source: season.sourceName ?? "external-provider", sourceUrl: season.sourceUrl, season: importedTournament.season ?? null,
-      ...(corrected ? { sourceIncidentRevisions: listSourceIncidents(repository)
-        .filter(i => i.status === "verified" && i.competitionId === season.id && i.season === season.season)
-        .map(i => ({ id: i.id, revision: i.revision })) } : {}) },
-  }));
-  return importedTournament;
+  return {
+    tournament: importedTournament, season, corrected, ...(existing ? { existing } : {}),
+    officialFixtures: matchdays.flatMap(day => day.fixtures),
+  };
 }

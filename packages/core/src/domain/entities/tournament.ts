@@ -222,8 +222,9 @@ export interface MatchOperationalState {
 }
 
 /**
- * A match the official fixture omits, added on import from a documented official publication
- * (e.g. a news note on the organiser's site). Optional JSON v7 field.
+ * A match the official fixture omits, or publishes without the final result a ruling gave it,
+ * added or completed on import from a documented official publication (e.g. a note on the
+ * organiser's site or a disciplinary bulletin). Optional JSON v7 field.
  */
 export interface FixtureSourceSupplement {
   readonly reference: string;

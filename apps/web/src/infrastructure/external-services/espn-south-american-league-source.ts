@@ -8,8 +8,11 @@ import type {
 import { getArgentina2026TeamGroup } from "@cancha/core/domain/services/argentina-2026-team-groups";
 import { parseEspnMatchOperationalStatus } from "./espn-match-status";
 import { parseEspnSchedule } from "./espn-match-schedule";
-
-import { REGULAR_PHASE } from "@cancha/core/domain/services/second-division-rules";
+import { DomainError } from "@cancha/core/domain/domain-error";
+import {
+  REGULAR_PHASE, FIRST_PROMOTION_FINAL_PHASE, REDUCIDO_FIRST_ROUND_PHASE, REDUCIDO_QUARTERFINALS_PHASE,
+  REDUCIDO_SEMIFINALS_PHASE, REDUCIDO_FINAL_PHASE, SERIE_B_PROMOTION_PLAYOFF_PHASE, twoLegPhaseName,
+} from "@cancha/core/domain/services/second-division-rules";
 const seasonYear = 2026;
 const apiBaseUrl = "https://site.api.espn.com/apis/site/v2/sports/soccer";
 const espnBaseUrl = "https://www.espn.com/soccer/fixtures/_/league/";
@@ -41,6 +44,38 @@ const leagues = {
 } as const;
 
 type JsonRecord = Record<string, unknown>;
+type SecondDivisionLeague = "argentina-nacional" | "brasil-serie-b";
+
+/**
+ * ESPN season slugs of each second-division phase and the 2026 regulation phase they correspond
+ * to. Two-legged phases take their leg from `competitions[0].leg`. Any other slug is rejected.
+ */
+const secondDivisionPhases: Readonly<Record<SecondDivisionLeague, Readonly<Record<string, { readonly name: string; readonly legs: 1 | 2 }>>>> = {
+  "argentina-nacional": {
+    "regular-season": { name: REGULAR_PHASE, legs: 1 },
+    "championship-final": { name: FIRST_PROMOTION_FINAL_PHASE, legs: 1 },
+    "torneo-reducido---first-round": { name: REDUCIDO_FIRST_ROUND_PHASE, legs: 1 },
+    "torneo-reducido---quarterfinals": { name: REDUCIDO_QUARTERFINALS_PHASE, legs: 2 },
+    "torneo-reducido---semifinals": { name: REDUCIDO_SEMIFINALS_PHASE, legs: 2 },
+    // Not published yet when mapped (4-12-2026); same pattern as the other Reducido rounds.
+    "torneo-reducido---final": { name: REDUCIDO_FINAL_PHASE, legs: 2 },
+  },
+  "brasil-serie-b": {
+    "2026-brasileiro-serie-b": { name: REGULAR_PHASE, legs: 1 },
+    "promotion-playoffs": { name: SERIE_B_PROMOTION_PLAYOFF_PHASE, legs: 2 },
+  },
+};
+
+function isSecondDivisionLeague(league: OfficialLeagueId): league is SecondDivisionLeague {
+  return league === "argentina-nacional" || league === "brasil-serie-b";
+}
+
+function unknownPhaseError(competitionName: string, slug: string): DomainError {
+  return new DomainError(
+    `ESPN publicó una fase de ${competitionName} que la app todavía no reconoce. No se importaron datos parciales.`,
+    { technicalDetail: `Fase en ESPN: ${slug}` },
+  );
+}
 
 interface ParsedEspnMatch extends OfficialMatch {
   readonly date: string;
@@ -81,7 +116,7 @@ function getArgentinaPhase(slug: string): string {
 
   const phase = slug.match(/^(apertura|clausura)---(.+)$/);
   if (!phase) {
-    throw new Error(`La API de ESPN publicó una etapa argentina desconocida: ${slug}.`);
+    throw unknownPhaseError(leagues["argentina-primera"].name, slug);
   }
   const stageNames: Readonly<Record<string, string>> = {
     "round-of-16": "Octavos de final",
@@ -91,7 +126,7 @@ function getArgentinaPhase(slug: string): string {
   };
   const stageName = stageNames[phase[2]];
   if (!stageName) {
-    throw new Error(`La API de ESPN publicó una ronda argentina desconocida: ${phase[2]}.`);
+    throw unknownPhaseError(leagues["argentina-primera"].name, slug);
   }
   const tournamentName = phase[1] === "apertura" ? "Apertura" : "Clausura";
   return `Torneo ${tournamentName} · ${stageName}`;
@@ -105,13 +140,22 @@ function getPhaseName(league: OfficialLeagueId, event: JsonRecord, year = 2026):
     if (season.year !== year) throw new Error("ESPN devolvió partidos de otra temporada.");
     return requireString(season, "slug", "la fase publicada");
   }
-  if (league === "argentina-nacional" || league === "brasil-serie-b") {
+  if (isSecondDivisionLeague(league)) {
     const season = getNestedRecord(event, "season", "la temporada del partido");
     if (season.year !== 2026) throw new Error("ESPN devolvió partidos de otra temporada.");
     const slug = requireString(season, "slug", "la fase del partido");
-    if ((league === "argentina-nacional" && slug === "regular-season")
-      || (league === "brasil-serie-b" && slug === "2026-brasileiro-serie-b")) return REGULAR_PHASE;
-    throw new Error(`La fase ${slug} de ESPN requiere verificar su correspondencia reglamentaria. No se importaron datos parciales.`);
+    const phase = Object.prototype.hasOwnProperty.call(secondDivisionPhases[league], slug) ? secondDivisionPhases[league][slug] : undefined;
+    if (!phase) throw unknownPhaseError(leagues[league].name, slug);
+    if (phase.legs === 1) return phase.name;
+    const competition = Array.isArray(event.competitions) && isRecord(event.competitions[0]) ? event.competitions[0] : {};
+    const leg = isRecord(competition.leg) ? competition.leg.value : undefined;
+    if (leg !== 1 && leg !== 2) {
+      throw new DomainError(
+        `ESPN publicó un partido de «${phase.name}» sin indicar si es la ida o la vuelta. No se importaron datos parciales.`,
+        { technicalDetail: `Partido en ESPN: ${typeof event.id === "string" ? event.id : "sin identificador"} · fase ${slug}` },
+      );
+    }
+    return twoLegPhaseName(phase.name, leg);
   }
   if (league === "brasil-primera") {
     return "Brasileirão Série A";
@@ -234,6 +278,7 @@ function parseEvent(
   const phaseName = getPhaseName(league, event, year);
   const isArgentinaKnockout = year === 2026 && league === "argentina-primera"
     && !phaseName.endsWith("Fase regular");
+  const isSecondDivisionKnockout = year === 2026 && isSecondDivisionLeague(league) && phaseName !== REGULAR_PHASE;
   let homeTeamName: string | undefined;
   let awayTeamName: string | undefined;
   let homeTeamId: string | undefined;
@@ -245,7 +290,7 @@ function parseEvent(
     const side = requireString(competitor, "homeAway", `un equipo del partido ${id}`);
     const team = getNestedRecord(competitor, "team", `un equipo del partido ${id}`);
     const teamName = requireString(team, "displayName", `un equipo del partido ${id}`);
-    if ((league === "argentina-nacional" || league === "brasil-serie-b")
+    if (isSecondDivisionLeague(league)
       && /^(?:TBD(?: Home| Away)?|To Be Determined)$/i.test(teamName)) return undefined;
     const teamId = requireString(team, "id", `un equipo del partido ${id}`);
     if (side === "home") {
@@ -272,7 +317,7 @@ function parseEvent(
   let penalties: ParsedEspnMatch["penalties"];
   let knockoutResolution: ParsedEspnMatch["knockoutResolution"];
   const isAfterExtraTime = /FINAL_AET|FINAL_PEN/i.test(statusName);
-  if (operationalStatus === "finished" && isArgentinaKnockout && isAfterExtraTime) {
+  if (operationalStatus === "finished" && (isArgentinaKnockout || isSecondDivisionKnockout) && isAfterExtraTime) {
     const finalHomeGoals = homeGoals;
     const finalAwayGoals = awayGoals;
     if (finalHomeGoals === undefined || finalAwayGoals === undefined) {
@@ -290,10 +335,13 @@ function parseEvent(
     awayGoals = extendedScore.awayGoals;
     extraTime = extendedScore.extraTime;
     penalties = extendedScore.penalties;
-    knockoutResolution = statusName.includes("FINAL_AET")
-      || (penalties && (extraTime?.homeGoals || extraTime?.awayGoals))
-      ? "extra-time-then-penalties"
-      : "penalties";
+    // Second divisions take the resolution of their 2026 regulation in core, not from the status.
+    if (isArgentinaKnockout) {
+      knockoutResolution = statusName.includes("FINAL_AET")
+        || (penalties && (extraTime?.homeGoals || extraTime?.awayGoals))
+        ? "extra-time-then-penalties"
+        : "penalties";
+    }
   }
   if (isArgentinaKnockout && !knockoutResolution) {
     knockoutResolution = "extra-time-then-penalties";
@@ -563,8 +611,14 @@ export class EspnSouthAmericanLeagueSource implements OfficialLeagueSource {
           throw new Error("El calendario y las zonas de ESPN no coinciden.");
         teams = teamNames.map(name => ({ name, groupName: membership.get(name)! }));
       }
+      // Only the regular phase is rebuilt as a double round robin; each promotion phase is one round.
+      const regularMatches = matches.filter(match => match.phaseName === REGULAR_PHASE);
+      const playoffMatches = matches.filter(match => match.phaseName !== REGULAR_PHASE);
       const matchdays = league === "brasil-serie-b"
-        ? createBrazilianMatchdays(matches).map(day => ({ ...day, phaseName: REGULAR_PHASE }))
+        ? [
+          ...createBrazilianMatchdays(regularMatches).map(day => ({ ...day, phaseName: REGULAR_PHASE })),
+          ...groupMatchdays(league, playoffMatches, 10),
+        ]
         : groupMatchdays(league, matches, 18);
       return {
         id: config.id, name: config.name, season: 2026, sourceUrl: config.sourceUrl,

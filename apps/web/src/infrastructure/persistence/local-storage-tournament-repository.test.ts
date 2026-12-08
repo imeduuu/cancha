@@ -643,7 +643,7 @@ describe("LocalStorageTournamentRepository", () => {
       sudamericanaPlaces: { from: 4, to: 9 },
       relegationPlaces: 1,
     });
-    expect(tournament.competitionRules?.verification.standings).toBe("pending");
+    expect(tournament.competitionRules?.verification.standings).toBe("verified");
   });
 
   it("repairs legacy Copa do Brasil penalty fields that conflict with the match score", () => {

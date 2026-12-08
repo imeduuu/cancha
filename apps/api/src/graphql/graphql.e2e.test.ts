@@ -1,5 +1,5 @@
 import request from "supertest";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from "vitest";
 import { replicaSetStartupTimeoutMs } from "../test-utils/mongo-replica-set.js";
 import { startGraphqlApp, type GraphqlTestApp } from "../test-utils/graphql-app.js";
 
@@ -36,6 +36,16 @@ async function createLeague(name: string, teamNames = ["Club Uno", "Club Dos", "
 
 describe("API GraphQL (supertest + replica set en memoria)", () => {
   it("flujo crear -> simular fecha -> simular campeonato -> consultar tabla", async () => {
+    // Simulación determinista: con Math.random real, a veces el 1.º quedaba empatado en todos los desempates
+    // y el estado era «Indeterminado» (CI #48139856989). La API corre en este mismo proceso.
+    let seed = 20261208;
+    const random = vi.spyOn(Math, "random").mockImplementation(() => {
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    });
+    onTestFinished(() => random.mockRestore());
     const created = await createLeague("Liga GraphQL");
     expect(created.errors).toBeUndefined();
     const tournament = created.data!.createTournament;

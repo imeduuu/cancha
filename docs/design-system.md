@@ -25,7 +25,7 @@ Estilos de `apps/web`. Todo valor visual sale de tokens; las pantallas sólo com
 - **Estados**: `--danger-*`, `--warning-*` e `--info-*` (`-fg`, `-bg`, `-line`).
 - **Tabla**: `--thead-*`, `--row-alt`, `--row-hover`, `--points-*`.
 - **Zonas** (una por cada valor de `PlacementClassification`): `--zone-<zona>` (barra lateral y leyenda), `--zone-<zona>-tint` (fila) y `--zone-<zona>-fg` (número de puesto). Zonas: `champion`, `libertadores`, `libertadores-qualifying`, `sudamericana`, `playoff`, `relegation-playoff`, `relegation`.
-- **Tipografía**: `--font-display` / `--font-num` (Barlow Condensed) para títulos y cifras; `--font-body` / `--font-label` (Inter). Escala `--fs-2xs` (12 px) a `--fs-4xl` (40 px); no hay texto por debajo de 12 px. Títulos: `--fs-h1` (32–48 px, adaptable), `--fs-h2` (26 px), `--fs-h3` (21 px), `--lh-heading` y `--fw-heading`.
+- **Tipografía**: `--font-display` / `--font-num` (Barlow Condensed) para títulos y cifras; `--font-body` / `--font-label` (Inter). Ambas se sirven desde el mismo origen (`apps/web/public/fonts`, `src/styles/fonts.css`, `font-display: swap`, subconjuntos latin y latin-ext; `index.html` precarga Inter latin y Barlow Condensed 700 latin). No uses Google Fonts: la CSP de producción lo bloquea. Escala `--fs-2xs` (12 px) a `--fs-4xl` (40 px); no hay texto por debajo de 12 px. Títulos: `--fs-h1` (32–48 px, adaptable), `--fs-h2` (26 px), `--fs-h3` (21 px), `--lh-heading` y `--fw-heading`.
 - **Medidas**: `--space-1…12` (escala de 4 px), `--section-gap` (40 px, entre secciones de una pantalla), `--stack-gap` (20 px, entre bloques de una sección), `--radius-sm|md|lg|pill`, `--control-height` (40 px), `--control-height-sm` (34 px), `--page-max` (1680 px), `--measure` (72ch).
 - **Botones**: `--btn-radius`, `--btn-font-size(-sm)` y `--btn-padding(-sm)`.
 - **Foco**: `--focus` (anillo) y `--focus-gap` (separación entre el control y el anillo), en los tres bloques de tema.
@@ -97,6 +97,8 @@ Tres niveles. Cada pantalla tiene **como máximo un primario**.
 | `--highlight-fg` sobre `--surface-3` (tinte verde) | 9,5:1 | 5,9:1 | Cumple |
 
 - El foco es doble (`base.css`): una sombra de 2 px en `--focus-gap` y, por fuera, el anillo de 2 px en `--focus`, así se ve también sobre los botones verdes. Las pantallas ya no redefinen el foco.
+- **Vista del torneo en móvil (≤ 560 px, `useCompactViewport`)**: para que el primer partido de «Partidos» se vea sin desplazarse a 375 × 812, la confirmación «Cambio guardado en este dispositivo…» no ocupa espacio fijo (es un aviso breve, salvo que la acción ya haya dado el suyo), «Ver calendario», «Programar calendario», «Pendientes de la temporada» e «Historial de actividad» van en el desplegable «Herramientas» (`.view-tools-menu`, se cierra al elegir o con Escape; flecha dibujada con bordes para no entrar en el nombre accesible), la descripción del formato queda en «Más información» y «Acceso rápido» se reduce a una fila sin la etiqueta. El quiebre es el mismo que el de las pestañas en grilla: si cambias uno, cambia el otro.
+- «Ver fuente ↗» (`.official-source-link a`) tiene un área táctil de al menos 24 px (WCAG 2.5.8) sin cambiar el tamaño del texto.
 - «Ir al partido» dejó el relleno amarillo (`--highlight`) porque competía con el primario verde; ahora es secundario. El amarillo queda para marcar (barra de «Acceso rápido» y de «Próximo paso», columna de puntos, zona de campeón), no para acciones.
 
 ## Inicio
@@ -105,7 +107,7 @@ Tres niveles. Cada pantalla tiene **como máximo un primario**.
 
 ## Layout del torneo
 
-La ruta inicial del torneo es «Resumen»: muestra el título, datos básicos, el próximo paso, avance, una tabla compacta y los últimos resultados y próximos partidos. La tabla completa vive en «Tabla». Los controles de simulación y los editores de partidos viven en «Partidos»; «Herramientas → Ver calendario» mantiene la vista de calendario.
+La ruta inicial del torneo es «Resumen»: muestra el título, datos básicos, el próximo paso, avance, una tabla compacta y los últimos resultados y próximos partidos. La tabla completa vive en «Tabla». Cada tabla de «Tabla» (la elegida en «Tabla que quieres consultar» y cada grupo continental) tiene «Descargar imagen» (botón secundario, texto en `standingsImageCopy` de `copy.ts`): `presentation/standings-image.ts`, cargado al pulsar, arma los datos con `buildStandingsImageData` (posición, club, PJ, DIF, PTS y zona con `classifyPosition`, como la tabla) y los dibuja en un canvas con los tokens del tema vigente; el PNG se llama `tabla-<torneo>-<tabla>-AAAA-MM-DD.png`. Los controles de simulación y los editores de partidos viven en «Partidos»; «Herramientas → Ver calendario» mantiene la vista de calendario.
 
 `app.tsx` agrupa las secciones de tabla, partidos y herramientas en `.tournament-board` (`.board-controls`, `.board-extra`, `.board-standings` y `.board-fixtures`, sólo `div` con clase). Cada sección ocupa el ancho disponible; la vista inicial de resumen usa `.tournament-summary` y su grilla adaptable.
 
