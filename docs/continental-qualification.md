@@ -64,6 +64,17 @@ Consultado el 7 de diciembre de 2026. «Verificada»: leída en el documento ofi
 
 La ficha 2028 (temporada 2027) no está registrada: no hay reglamento LPF 2027, REC 2027 ni bases ANFP 2027.
 
+### Edición preparada desde la ficha (núcleo)
+
+`application/use-cases/prepare-continental-slots.ts`, en dos pasos como el resto de las ediciones continentales:
+
+- `reviewContinentalSlotEdition({ cup, edition, universeId }, repo)` reparte los cupos con `projectContinentalSlots` y **sólo usa las ligas 2026 con el cierre confirmado** en el universo (`requireClosure`); las demás dejan sus cupos «Por definir» con el motivo. Devuelve una fila por cupo, los conteos (verificados, provisionales, por definir) y las advertencias visibles: los cupos provisionales se aceptan, pero se avisan. Sin ningún club asignado, o si la edición ya existe, rechaza.
+- `confirmContinentalSlotEdition(review, repo, true)` vuelve a revisar (una revisión obsoleta se rechaza) y crea la edición con **un participante por cupo** (47 en la Libertadores 2027). Cada equipo lleva `continentalSlot` (campo opcional de v7 en `Team`): cupo, etiqueta, país, fase si se conoce, estado y procedencia (`origin`: torneo y equipo de origen). Los cupos sin club son marcadores «Por definir · <cupo>» (el nombre se acorta a 40 caracteres; la etiqueta completa queda en el cupo). También guarda el plan continental (entradas, dependencias y motivos pendientes) y el evento `season-created`.
+- `assignContinentalSlot` asigna a mano un cupo «Por definir» (o corrige uno ya asignado a mano) con una nota obligatoria y una referencia HTTPS opcional; queda provisional y se registra como `roster-updated`. Los cupos que salen del reglamento no se cambian a mano: se corrige la temporada de origen.
+- **Partido por Chile 4** (art. 85.4): no está en la biblioteca. `chile4MatchContenders` dice quiénes lo juegan y `recordChile4Match` registra el ganador con nota y URL opcional: el ganador ocupa Chile 4 de la Libertadores y el perdedor Chile 4 de la Sudamericana, en todas las ediciones de ese año ya preparadas (un solo evento). El resultado queda en `continentalSlot.match` y alimenta los repartos siguientes (por ejemplo, la Sudamericana preparada después).
+- Mientras haya cupos por definir, el sorteo de la edición se rechaza.
+- Integridad: `domain/services/continental-slot-validation.ts` valida la forma del cupo, que no se repita y que sólo aparezca en una copa continental; lo usan la integridad del torneo y el parseo del respaldo.
+
 ## Uso desde el centro
 
 En **Biblioteca → Competiciones y temporadas**, selecciona una competición y abre **Clasificación internacional y ediciones continentales** en su temporada.

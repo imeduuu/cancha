@@ -1,5 +1,7 @@
 import { DomainError } from "../../domain/domain-error.js";
 import { isOfficialResolution } from "../../domain/services/official-resolution-validation";
+import { isTeamContinentalSlot } from "../../domain/services/continental-slot-validation";
+import type { Team } from "../../domain/entities/team";
 import type {
   CompetitionRulesConfiguration,
   Fixture,
@@ -317,7 +319,8 @@ function isTournamentShape(value: unknown): value is Tournament {
       && (team.groupName === undefined || typeof team.groupName === "string")
       && (team.averageIdentity === undefined || typeof team.averageIdentity === "string")
       && (team.competitionNumber === undefined
-        || (Number.isSafeInteger(team.competitionNumber) && Number(team.competitionNumber) > 0)))
+        || (Number.isSafeInteger(team.competitionNumber) && Number(team.competitionNumber) > 0))
+      && (team.continentalSlot === undefined || isTeamContinentalSlot(team.continentalSlot)))
     || !Number.isSafeInteger(value.legs)
     || !isTieBreakers(value.tieBreakers)
     || !Array.isArray(value.matchdays)
@@ -402,6 +405,7 @@ function tournamentSnapshot(tournament: Tournament): Tournament {
       ...(team.groupName !== undefined ? { groupName: team.groupName } : {}),
       ...(team.averageIdentity !== undefined ? { averageIdentity: team.averageIdentity } : {}),
       ...(team.competitionNumber !== undefined ? { competitionNumber: team.competitionNumber } : {}),
+      ...(team.continentalSlot !== undefined ? { continentalSlot: JSON.parse(JSON.stringify(team.continentalSlot)) as Team["continentalSlot"] } : {}),
     })),
     legs: tournament.legs,
     tieBreakers: [...tournament.tieBreakers],

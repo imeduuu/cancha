@@ -46,6 +46,29 @@ export interface CountrySlotRegulation {
   readonly openQuestions?: readonly string[];
 }
 
+/** A club appearance in a source tournament (where a slot holder came from). */
+export interface ContinentalSlotOrigin {
+  readonly tournamentId: string;
+  readonly teamId: string;
+}
+
+/**
+ * Slot held by a participant of a continental edition (optional JSON v7 extension of `Team`).
+ * `pending` marks a «Por definir» placeholder: it has no origin and no club yet.
+ */
+export interface TeamContinentalSlot {
+  readonly slotId: string;
+  readonly label: string;
+  readonly country: SlotCountry;
+  readonly phase?: ContinentalEntryPhase;
+  readonly status: "verified" | "provisional" | "pending";
+  readonly origin?: ContinentalSlotOrigin;
+  /** Assigned by hand: the user's note and an optional HTTPS reference. */
+  readonly manual?: { readonly note: string; readonly sourceUrl?: string; readonly at: string };
+  /** Chile 4: single match recorded by hand (winner to the Libertadores, loser to the Sudamericana). */
+  readonly match?: { readonly winner: ContinentalSlotOrigin; readonly loser: ContinentalSlotOrigin };
+}
+
 export interface ContinentalSlotRegulation {
   readonly edition: number;
   readonly qualifyingSeason: number;

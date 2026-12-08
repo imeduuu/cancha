@@ -18,6 +18,8 @@ export interface SlotAssignment {
   readonly reasons: readonly string[];
   /** The club received a slot vacated by another club (corrimiento). */
   readonly reassigned?: boolean;
+  /** Chile 4: the two clubs of the single match, once known. */
+  readonly contenders?: readonly [string, string];
 }
 
 export interface CupFinal { readonly champion: string; readonly runnerUp: string }
@@ -81,7 +83,7 @@ function ruleStatus(slot: ContinentalSlot): SlotAssignmentStatus {
 }
 
 class Assignments {
-  private readonly items = new Map<string, { club?: string; status: SlotAssignmentStatus; reasons: string[]; reassigned?: boolean }>();
+  private readonly items = new Map<string, { club?: string; status: SlotAssignmentStatus; reasons: string[]; reassigned?: boolean; contenders?: readonly [string, string] }>();
   constructor(private readonly regulation: CountrySlotRegulation) {}
   slot(cup: ContinentalSlot["cup"], label: string): ContinentalSlot {
     const found = this.regulation.slots.find(s => s.cup === cup && s.label === label);
@@ -93,7 +95,12 @@ class Assignments {
     const id = this.slot(cup, label).id;
     const previous = this.items.get(id);
     this.items.set(id, { club, status: club === undefined ? "pending" : status,
-      reasons: [...(previous?.reasons ?? []), ...(reason ? [reason] : [])], ...(reassigned ? { reassigned } : {}) });
+      reasons: [...(previous?.reasons ?? []), ...(reason ? [reason] : [])], ...(reassigned ? { reassigned } : {}),
+      ...(previous?.contenders ? { contenders: previous.contenders } : {}) });
+  }
+  setContenders(cup: ContinentalSlot["cup"], label: string, contenders: readonly [string, string]) {
+    const item = this.items.get(this.slot(cup, label).id);
+    if (item) item.contenders = contenders;
   }
   noteAll(reason: string, status: SlotAssignmentStatus) {
     for (const item of this.items.values()) { item.reasons.push(reason); item.status = worst(item.status, status); }
@@ -108,7 +115,8 @@ class Assignments {
       if (!item) return { slot, status: "pending", reasons: ["Por definir."] };
       const status = item.club === undefined ? "pending" : worst(item.status, ruleStatus(slot));
       return { slot, ...(item.club !== undefined ? { club: item.club } : {}), status,
-        reasons: [...new Set(item.reasons)], ...(item.reassigned ? { reassigned: true } : {}) };
+        reasons: [...new Set(item.reasons)], ...(item.reassigned ? { reassigned: true } : {}),
+        ...(item.contenders ? { contenders: item.contenders } : {}) };
     });
   }
 }
@@ -198,6 +206,8 @@ export function allocateChile(regulation: CountrySlotRegulation, input: ChileSlo
       a.set("libertadores", "Chile 4", match.winner, matchReason || undefined, matchStatus);
       a.set("sudamericana", "Chile 4", match.loser, matchReason || undefined, matchStatus);
     }
+    a.setContenders("libertadores", "Chile 4", [tableSide!, cupSide!]);
+    a.setContenders("sudamericana", "Chile 4", [tableSide!, cupSide!]);
     // Arts. 86 and 87: clubs already qualified or in the Chile 4 match are not counted.
     const excluded = new Set([...lib, ...contenders]);
     for (const n of [1, 2, 3]) {

@@ -17,6 +17,8 @@ import { getArgentinaRelegations } from "../../domain/services/argentina-divisio
 import { normalizeTeamName } from "../../domain/services/team-name";
 import { buildClubProfiles, clubOccurrenceKey } from "./club-history";
 import { competitionIdentity } from "./competition-center";
+import { evaluateSeasonClosure } from "./season-closure";
+import type { ActivityEvent } from "../../domain/entities/activity-event";
 
 /** Competitions read for each qualifying season (by competition identity, never by tournament id or year). */
 export const continentalSourceCompetitions = {
@@ -67,7 +69,23 @@ function finalTable(t: Tournament, table: readonly TeamStanding[], decisive: num
  * applies the registered slot sheet. Club identity across tournaments follows the club profiles
  * (stable ids and explicit identity tokens); clubs with the same name but no shared identity are flagged.
  */
-export function projectContinentalSlots(edition: number, tournaments: readonly Tournament[]): ContinentalSlotProjection | undefined {
+export interface ContinentalSlotProjectionOptions {
+  /** Only leagues whose 2026 closure is confirmed in this universe feed the allocation. */
+  readonly requireClosure?: { readonly activity: readonly ActivityEvent[]; readonly universeId: string | null };
+}
+
+/** Chile 4 match recorded by hand in a prepared edition of the same year (`Team.continentalSlot.match`). */
+export function recordedChile4Match(edition: number, tournaments: readonly Tournament[]) {
+  for (const t of tournaments) {
+    if (!competitionIdentity(t).startsWith("conmebol-") || t.season !== edition) continue;
+    const match = t.teams.find(team => team.continentalSlot?.slotId.endsWith("-chile-4") && team.continentalSlot.match)?.continentalSlot?.match;
+    if (match) return match;
+  }
+  return undefined;
+}
+
+export function projectContinentalSlots(edition: number, tournaments: readonly Tournament[],
+  options: ContinentalSlotProjectionOptions = {}): ContinentalSlotProjection | undefined {
   const regulation = continentalSlotRegulationFor(edition);
   if (!regulation) return undefined;
   const season = regulation.qualifyingSeason;
@@ -89,6 +107,16 @@ export function projectContinentalSlots(edition: number, tournaments: readonly T
     sources[scope].push(found[0].id);
     return found[0];
   };
+  /** A league feeds its country only once its closure is confirmed (when required). */
+  const closedLeague = (scope: ContinentalSourceCountry, competitionId: string, label: string) => {
+    const league = find(scope, competitionId, label);
+    const closure = options.requireClosure;
+    if (league && closure && !evaluateSeasonClosure(league, tournaments, closure.activity, closure.universeId).confirmed) {
+      reasons[scope].push(`${label} ${season}: confirma su cierre en el Centro de cierre; mientras tanto sus cupos quedan por definir.`);
+      return undefined;
+    }
+    return league;
+  };
   const club = (t: Tournament, teamId: string) => {
     const key = keyOf.get(clubOccurrenceKey(t.id, teamId)) ?? clubOccurrenceKey(t.id, teamId);
     const name = t.teams.find(team => team.id === teamId)?.name ?? teamId;
@@ -109,18 +137,26 @@ export function projectContinentalSlots(edition: number, tournaments: readonly T
 
   // Chile: Liga de Primera, Copa de la Liga and Copa Chile 2026.
   const chile = continentalSourceCompetitions.chile;
-  const primera = find("chile", chile.league, "Liga de Primera");
+  const primera = closedLeague("chile", chile.league, "Liga de Primera");
   const chileTable = primera && finalTable(primera, calculateStandings(primera), 10, `Liga de Primera ${season}`, reasons.chile);
   inputs.chile = {
     ...(chileTable ? { table: chileTable.map(id => club(primera!, id)) } : {}),
     ...withFinal("copaDeLaLiga", cupFinal("chile", find("chile", chile.copaDeLaLiga, "Copa de la Liga"), "Copa de la Liga")),
     ...withFinal("copaChile", cupFinal("chile", find("chile", chile.copaChile, "Copa Chile"), "Copa Chile")),
   };
-  if (chileTable) reasons.chile.push("El partido único por Chile 4 no se registra en la biblioteca: asigna el resultado a mano en la edición.");
+  const chile4 = recordedChile4Match(edition, tournaments);
+  const occurrenceClub = (o: { tournamentId: string; teamId: string }) => {
+    const t = tournaments.find(x => x.id === o.tournamentId);
+    return t && t.teams.some(team => team.id === o.teamId) ? club(t, o.teamId) : undefined;
+  };
+  const winner = chile4 && occurrenceClub(chile4.winner), loser = chile4 && occurrenceClub(chile4.loser);
+  if (winner && loser) inputs.chile = { ...inputs.chile, chile4: { winner, loser } };
+  else if (chile4) reasons.chile.push("El partido por Chile 4 registrado nombra clubes que ya no están en la biblioteca.");
+  else if (chileTable) reasons.chile.push("El partido único por Chile 4 no está en la biblioteca: regístralo a mano en la edición.");
 
   // Argentina: Liga Profesional (Apertura, Clausura, Tabla General) and Copa Argentina 2026.
   const arg = continentalSourceCompetitions.argentina;
-  const lpf = find("argentina", arg.league, "Liga Profesional");
+  const lpf = closedLeague("argentina", arg.league, "Liga Profesional");
   if (lpf && !isArgentinaAnnualLeague(lpf)) reasons.argentina.push(`Liga Profesional ${season}: no tiene Apertura y Clausura registrados.`);
   else if (lpf) {
     const general = argentinaGeneralTableTournament(lpf);
@@ -145,7 +181,7 @@ export function projectContinentalSlots(edition: number, tournaments: readonly T
 
   // Brasil: Série A and Copa do Brasil 2026.
   const br = continentalSourceCompetitions.brasil;
-  const serieA = find("brasil", br.league, "Série A");
+  const serieA = closedLeague("brasil", br.league, "Série A");
   const brTable = serieA && finalTable(serieA, calculateStandings(serieA), 14, `Série A ${season}`, reasons.brasil);
   inputs.brasil = {
     ...(brTable ? { table: brTable.map(id => club(serieA!, id)) } : {}),
