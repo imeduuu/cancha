@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it } from "vitest";
-import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within, type BoundFunctions, type queries } from "@testing-library/react";
 import type { Tournament } from "@cancha/core/domain/entities/tournament";
 import { LocalStorageTournamentRepository } from "../infrastructure/persistence/local-storage-tournament-repository";
 import { renderApplication } from "../test-utils/render-application";
@@ -60,7 +60,7 @@ function currentMatch() {
  * Escribe un valor y espera a que quede en el input. Si la fila se montó de nuevo
  * entre la consulta y el evento, el cambio se perdió y se repite sobre la fila vigente.
  */
-async function typeNumber(scope: () => ReturnType<typeof within>, name: string, value: string) {
+async function typeNumber(scope: () => BoundFunctions<typeof queries>, name: string, value: string) {
   await waitFor(() => {
     const input = scope().getByRole<HTMLInputElement>("spinbutton", { name });
     if (input.value !== value) fireEvent.change(input, { target: { value } });
