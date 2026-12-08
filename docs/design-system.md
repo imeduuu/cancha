@@ -107,7 +107,7 @@ Tres niveles. Cada pantalla tiene **como máximo un primario**.
 
 ## Layout del torneo
 
-La ruta inicial del torneo es «Resumen»: muestra el título, datos básicos, el próximo paso, avance, una tabla compacta y los últimos resultados y próximos partidos. La tabla completa vive en «Tabla». Los controles de simulación y los editores de partidos viven en «Partidos»; «Herramientas → Ver calendario» mantiene la vista de calendario.
+La ruta inicial del torneo es «Resumen»: muestra el título, datos básicos, el próximo paso, avance, una tabla compacta y los últimos resultados y próximos partidos. La tabla completa vive en «Tabla». Cada tabla de «Tabla» (la elegida en «Tabla que quieres consultar» y cada grupo continental) tiene «Descargar imagen» (botón secundario, texto en `standingsImageCopy` de `copy.ts`): `presentation/standings-image.ts`, cargado al pulsar, arma los datos con `buildStandingsImageData` (posición, club, PJ, DIF, PTS y zona con `classifyPosition`, como la tabla) y los dibuja en un canvas con los tokens del tema vigente; el PNG se llama `tabla-<torneo>-<tabla>-AAAA-MM-DD.png`. Los controles de simulación y los editores de partidos viven en «Partidos»; «Herramientas → Ver calendario» mantiene la vista de calendario.
 
 `app.tsx` agrupa las secciones de tabla, partidos y herramientas en `.tournament-board` (`.board-controls`, `.board-extra`, `.board-standings` y `.board-fixtures`, sólo `div` con clase). Cada sección ocupa el ancho disponible; la vista inicial de resumen usa `.tournament-summary` y su grilla adaptable.
 

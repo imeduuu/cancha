@@ -2,6 +2,10 @@
 
 ## [Sin publicar]
 
+### Descargar la tabla como imagen
+
+- En «Tabla», «Descargar imagen» guarda un PNG de la tabla elegida (zona, Apertura/Clausura, tabla anual o cada grupo continental) con posición, club, PJ, DIF, PTS, los colores de zona, el nombre del torneo y la fecha. Usa los colores del tema activo (claro u oscuro) y no agrega dependencias.
+
 ### Cupos 2027 de Libertadores y Sudamericana (núcleo)
 
 - Nueva ficha de cupos 2027 con las reglas leídas en los reglamentos oficiales: bases ANFP 2026 (arts. 85–87), reglamento LPF 2026 (arts. 24, 27 y 28) y REC Série A 2026 (arts. 6.º y 7.º). Cada regla indica si está verificada, si es provisional (sólo prensa) o si queda por definir; la tabla está en `docs/continental-qualification.md`.

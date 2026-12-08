@@ -610,6 +610,49 @@ test("Argentina conserva la simulación de una mitad con sus playoffs", async ({
   }).toBe(true);
 });
 
+/** Ancho y alto del PNG (cabecera IHDR) tras comprobar la firma. */
+function pngSize(bytes: Buffer) {
+  expect([...bytes.subarray(0, 8)]).toEqual([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
+}
+
+test("«Descargar imagen» genera un PNG de la tabla elegida, también con el teclado", async ({ page }, info) => {
+  const original = argentinaUpper();
+  const argentina: Tournament = {
+    ...original,
+    teams: original.teams.map((team, index) => ({ ...team, groupName: index < 15 ? "Zona A" : "Zona B" })),
+    matchdays: original.matchdays.filter((matchday) => matchday.phaseName === "Torneo Apertura · Fase regular"),
+  };
+  await seed(page, [argentina]);
+  await openSection(page, "Tabla");
+  const table = page.getByRole("region", { name: "Tabla de posiciones", exact: true });
+  await expect(table).toBeVisible();
+  const button = table.getByRole("button", { name: "Descargar imagen", exact: true });
+  await expect(button).toBeVisible();
+  await layout(page, info, "standings-image-button");
+
+  const firstEvent = page.waitForEvent("download");
+  await button.click();
+  const first = await firstEvent;
+  expect(first.suggestedFilename()).toMatch(/^tabla-.*-zona-a-.*\d{4}-\d{2}-\d{2}\.png$/);
+  const firstSize = pngSize(await readFile((await first.path())!));
+  expect(firstSize.width).toBe(1280);
+  // Título, encabezado, 15 filas de la zona y la leyenda.
+  expect(firstSize.height).toBeGreaterThan(15 * 60);
+  await expect(page.getByRole("status").filter({ hasText: "Imagen de la tabla descargada." })).toBeVisible();
+
+  // Con otra tabla elegida se descarga esa, y el botón responde al teclado.
+  await page.getByRole("combobox", { name: "Tabla que quieres consultar", exact: true }).selectOption("annual");
+  await expect(table.getByRole("heading", { name: "Tabla anual acumulada", exact: true })).toBeVisible();
+  const annualEvent = page.waitForEvent("download");
+  await button.focus();
+  await page.keyboard.press("Enter");
+  const annual = await annualEvent;
+  expect(annual.suggestedFilename()).toMatch(/^tabla-.*-tabla-anual-acumulada-\d{4}-\d{2}-\d{2}\.png$/);
+  const annualSize = pngSize(await readFile((await annual.path())!));
+  expect(annualSize.height).toBeGreaterThan(firstSize.height);
+});
+
 test("borradores entre resumen, calendario y biblioteca; separación y recarga real", async ({ page }, info) => {
   const a = league(), other = league("other", "Otra competición");
   const b: Tournament = { ...other, teams: other.teams.map(t => ({ ...t, name: `Otro ${t.name}` })) };

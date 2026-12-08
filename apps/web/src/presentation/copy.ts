@@ -262,3 +262,23 @@ export const officialRefreshCopy = {
   applied: "Torneo actualizado con los resultados oficiales.",
   keptOnly: "Conservaste tus resultados y la fuente no trae otros cambios: el torneo queda igual.",
 } as const;
+
+/** Imagen PNG de la tabla de posiciones («Tabla» → «Descargar imagen»). */
+export const standingsImageCopy = {
+  button: "Descargar imagen",
+  downloaded: "Imagen de la tabla descargada.",
+  failed: "No se pudo crear la imagen de la tabla en este navegador.",
+  defaultHeading: "Tabla de posiciones",
+  date: (formatted: string) => `Actualizada al ${formatted}`,
+  columns: { position: "#", team: "Club", played: "PJ", goalDifference: "DIF", points: "PTS" },
+  zones: {
+    champion: "Campeón",
+    libertadores: "Libertadores",
+    "libertadores-qualifying": "Libertadores · fase previa",
+    sudamericana: "Sudamericana",
+    playoff: "Playoff",
+    "relegation-playoff": "Playoff de descenso",
+    relegation: "Descenso",
+  },
+  footer: "Cancha",
+} as const;

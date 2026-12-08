@@ -52,4 +52,13 @@ describe("StandingsTable", () => {
     const { container } = render(<StandingsTable standings={standings} tieBreakers={[]} />);
     expect(container.querySelector(".standings-tie-info")).toBeNull();
   });
+
+  it("ofrece «Descargar imagen» sólo con el nombre del torneo y lo asocia al título de la tabla", () => {
+    const { rerender } = render(<StandingsTable standings={standings} tieBreakers={[]} />);
+    expect(screen.queryByRole("button", { name: "Descargar imagen" })).toBeNull();
+    rerender(<StandingsTable standings={standings} tieBreakers={[]} heading="Zona A · Apertura" imageTitle="Liga" />);
+    const button = screen.getByRole("button", { name: "Descargar imagen" });
+    expect(button).toBeEnabled();
+    expect(button).toHaveAccessibleDescription("Zona A · Apertura");
+  });
 });

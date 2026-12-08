@@ -9,7 +9,10 @@ import { tieBreakerOptions } from "@cancha/core/domain/value-objects/tie-breaker
 import type { InternationalQualificationResult } from "@cancha/core/domain/services/international-qualification";
 import type { RelegationAverageResult } from "@cancha/core/domain/services/relegation-averages";
 import { userFacingLabels } from "@cancha/core/application/services/user-facing-labels";
+import { useId, useRef, useState } from "react";
+import { standingsImageCopy } from "../copy";
 import { CompactDisclosure } from "./compact-disclosure";
+import { useToast } from "./toast-region";
 import { ScrollArea } from "./scroll-area";
 
 interface StandingsTableProps {
@@ -25,6 +28,8 @@ interface StandingsTableProps {
   internationalQualifications?: InternationalQualificationResult;
   relegationAverages?: RelegationAverageResult;
   unresolvedTies?: readonly UnresolvedStandingsTieDetail[];
+  /** Nombre del torneo para la imagen PNG; sin él no se ofrece «Descargar imagen». */
+  imageTitle?: string;
 }
 
 export function StandingsTable({
@@ -40,7 +45,28 @@ export function StandingsTable({
   internationalQualifications,
   relegationAverages,
   unresolvedTies = [],
+  imageTitle,
 }: StandingsTableProps) {
+  const headingId = useId();
+  const sectionRef = useRef<HTMLElement>(null);
+  const [creatingImage, setCreatingImage] = useState(false);
+  const notify = useToast();
+  const downloadImage = async () => {
+    if (!imageTitle || !sectionRef.current || creatingImage) return;
+    setCreatingImage(true);
+    try {
+      const { buildStandingsImageData, downloadStandingsImage } = await import("../standings-image");
+      await downloadStandingsImage(
+        buildStandingsImageData({ tournamentName: imageTitle, heading, standings, placementRules }),
+        sectionRef.current,
+      );
+      notify?.(standingsImageCopy.downloaded);
+    } catch {
+      notify?.(standingsImageCopy.failed, "error");
+    } finally {
+      setCreatingImage(false);
+    }
+  };
   const tiebreakerLabels = tieBreakers.flatMap((tieBreaker) => {
     const label = tieBreakerOptions.find((option) => option.value === tieBreaker)?.label;
     return label ? [label] : [];
@@ -56,12 +82,12 @@ export function StandingsTable({
     : new Map<string, "confirmed" | "provisional">();
   const tiedTeamIds = new Set(unresolvedTies.flatMap(({ teams }) => teams.map(({ teamId }) => teamId)));
   return (
-    <section className="standings-section" aria-label="Tabla de posiciones">
+    <section className="standings-section" aria-label="Tabla de posiciones" ref={sectionRef}>
       <div className="standings-heading">
         <div>
           <span className="eyebrow">CLASIFICACIÓN EN VIVO</span>
           <div className="standings-title-row">
-            <h3>{heading ?? "Tabla de posiciones"}</h3>
+            <h3 id={headingId}>{heading ?? "Tabla de posiciones"}</h3>
             {unresolvedTies.length > 0 && (
               <details className="standings-tie-info">
                 <summary title="Orden provisional: hay empates sin resolver">
@@ -82,7 +108,21 @@ export function StandingsTable({
             )}
           </div>
         </div>
-        <span className="standings-updated">Se actualiza con cada resultado</span>
+        <div className="standings-heading-actions">
+          <span className="standings-updated">Se actualiza con cada resultado</span>
+          {imageTitle && (
+            <button
+              type="button"
+              className="btn-secondary"
+              aria-describedby={headingId}
+              aria-busy={creatingImage || undefined}
+              disabled={standings.length === 0}
+              onClick={() => { void downloadImage(); }}
+            >
+              {standingsImageCopy.button}
+            </button>
+          )}
+        </div>
       </div>
       {competitionRules && (
         <CompactDisclosure className="standings-verification-note">

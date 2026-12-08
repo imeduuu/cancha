@@ -2129,6 +2129,7 @@ function Application({ libraryBackend }: AppProps) {
               )}
               {!isCupKnockoutPhase && !isContinentalGroupPhase && !isChileanAscensoPlayoffPhase && !isSecondDivisionPlayoffPhase && secondKind !== "argentina" && <StandingsTable
                 standings={standings}
+                imageTitle={tournament.name}
                 unresolvedTies={unresolvedStandingTies}
                 tieBreakers={tournament.competitionRules?.tieBreakers ?? tournament.tieBreakers}
                 competitionRules={isArgentinaTournament && argentinaTableView !== "annual"
@@ -2163,6 +2164,7 @@ function Application({ libraryBackend }: AppProps) {
               {continentalGroupStandings.map(({ groupName, standings, standingsTournament: groupTournament }) => (
                 <StandingsTable
                   key={groupName}
+                  imageTitle={tournament.name}
                   standings={standings}
                   unresolvedTies={getUnresolvedStandingsTieDetails(groupTournament, standings)}
                   tieBreakers={tournament.competitionRules?.tieBreakers ?? tournament.tieBreakers}
