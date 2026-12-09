@@ -17,8 +17,7 @@ import { getArgentinaRelegations } from "../../domain/services/argentina-divisio
 import { normalizeTeamName } from "../../domain/services/team-name";
 import { buildClubProfiles, clubOccurrenceKey } from "./club-history";
 import { competitionIdentity } from "./competition-center";
-import { evaluateSeasonClosure } from "./season-closure";
-import type { ActivityEvent } from "../../domain/entities/activity-event";
+import { coverageReason } from "./club-honours";
 
 /** Competitions read for each qualifying season (by competition identity, never by tournament id or year). */
 export const continentalSourceCompetitions = {
@@ -52,16 +51,41 @@ function isComplete(t: Tournament): boolean {
   return fixtures.length > 0 && fixtures.every(({ day, fixture }) => isValidFixtureResult(t, day, fixture));
 }
 
-/** A table is usable only when complete and without unresolved ties among the positions that grant slots. */
-function finalTable(t: Tournament, table: readonly TeamStanding[], decisive: number, label: string, reasons: string[]): string[] | undefined {
+interface FinalTable {
+  readonly teamIds: string[];
+  /** Unresolved ties (team ids, best first): they block only the slots they change. */
+  readonly ties: readonly (readonly string[])[];
+  readonly label: string;
+}
+
+/** A table is usable once complete; its unresolved ties are kept to scope them against the allocation. */
+function finalTable(t: Tournament, table: readonly TeamStanding[], label: string, reasons: string[]): FinalTable | undefined {
   if (!isComplete(t)) { reasons.push(`${label}: hay partidos sin resultado.`); return undefined; }
-  const tied = getUnresolvedStandingsTieGroups(t, table)
-    .filter(group => group.some(row => table.indexOf(row) < decisive));
-  if (tied.length) {
-    reasons.push(`${label}: empate sin resolver entre ${tied.map(g => g.map(r => r.teamName).join(", ")).join("; ")}.`);
-    return undefined;
+  const ties = getUnresolvedStandingsTieGroups(t, table)
+    .map(group => [...group].sort((x, y) => table.indexOf(x) - table.indexOf(y)).map(row => row.teamId));
+  return { teamIds: table.map(row => row.teamId), ties, label };
+}
+
+/** Orders a tie could end in: every permutation up to five clubs, otherwise rotations and their reverse. */
+function tieOrders(group: readonly string[]): string[][] {
+  if (group.length <= 5) {
+    const permute = (rest: readonly string[]): string[][] => rest.length <= 1 ? [[...rest]]
+      : rest.flatMap((club, i) => permute([...rest.slice(0, i), ...rest.slice(i + 1)]).map(tail => [club, ...tail]));
+    return permute(group);
   }
-  return table.map(row => row.teamId);
+  const rotations = group.map((_, i) => [...group.slice(i), ...group.slice(0, i)]);
+  return [...rotations, ...rotations.map(order => [...order].reverse())];
+}
+
+/**
+ * What the slots need from a league's closure. The caller evaluates it (`evaluateSeasonClosure`): the closure
+ * itself reads these slots for its international section, so this module cannot import it.
+ */
+export interface ClosureVerdict {
+  readonly confirmed: boolean;
+  readonly closureTier?: string;
+  readonly sportingBlockers: readonly string[];
+  readonly accreditationBlockers: readonly string[];
 }
 
 /**
@@ -71,7 +95,7 @@ function finalTable(t: Tournament, table: readonly TeamStanding[], decisive: num
  */
 export interface ContinentalSlotProjectionOptions {
   /** Only leagues whose 2026 closure is confirmed in this universe feed the allocation. */
-  readonly requireClosure?: { readonly activity: readonly ActivityEvent[]; readonly universeId: string | null };
+  readonly requireClosure?: { readonly evaluate: (league: Tournament) => ClosureVerdict };
 }
 
 /** Chile 4 match recorded by hand in a prepared edition of the same year (`Team.continentalSlot.match`). */
@@ -107,15 +131,25 @@ export function projectContinentalSlots(edition: number, tournaments: readonly T
     sources[scope].push(found[0].id);
     return found[0];
   };
-  /** A league feeds its country only once its closure is confirmed (when required). */
+  /** Countries whose league feeds the slots without an accredited closure: their slots are at most provisional. */
+  const unaccredited = new Map<ContinentalSourceCountry, string>();
+  /**
+   * A league feeds its country once its closure is confirmed (when required). A league whose sporting
+   * outcome is settled and only lacks accreditation (rules or coverage not verified) also feeds it,
+   * but its slots stay provisional; a real sporting blocker leaves them «Por definir».
+   */
   const closedLeague = (scope: ContinentalSourceCountry, competitionId: string, label: string) => {
     const league = find(scope, competitionId, label);
     const closure = options.requireClosure;
-    if (league && closure && !evaluateSeasonClosure(league, tournaments, closure.activity, closure.universeId).confirmed) {
-      reasons[scope].push(`${label} ${season}: confirma su cierre en el Centro de cierre; mientras tanto sus cupos quedan por definir.`);
-      return undefined;
+    if (!league || !closure) return league;
+    const evaluation = closure.evaluate(league);
+    if (evaluation.confirmed) return league;
+    if (evaluation.closureTier === "calculated" && !evaluation.sportingBlockers.length && evaluation.accreditationBlockers.length) {
+      unaccredited.set(scope, `${label} ${season}: cierre no acreditado (${accreditationGaps(league, evaluation.accreditationBlockers)}); sus cupos son provisionales.`);
+      return league;
     }
-    return league;
+    reasons[scope].push(`${label} ${season}: confirma su cierre en el Centro de cierre; mientras tanto sus cupos quedan por definir.`);
+    return undefined;
   };
   const club = (t: Tournament, teamId: string) => {
     const key = keyOf.get(clubOccurrenceKey(t.id, teamId)) ?? clubOccurrenceKey(t.id, teamId);
@@ -134,13 +168,22 @@ export function projectContinentalSlots(edition: number, tournaments: readonly T
   };
 
   const inputs: { -readonly [K in keyof ContinentalSlotInputs]: ContinentalSlotInputs[K] } = {};
+  /** Tables with unresolved ties, in club keys: scoped against the allocation below. */
+  const tiedTables: TiedTable[] = [];
+  const keyed = (t: Tournament, table: FinalTable | undefined, country: ContinentalSourceCountry) => {
+    if (!table) return undefined;
+    const keys = table.teamIds.map(id => club(t, id));
+    if (table.ties.length) tiedTables.push({ country, label: table.label,
+      ties: table.ties.map(group => group.map(id => club(t, id))), names: new Map(t.teams.map(team => [club(t, team.id), team.name])) });
+    return keys;
+  };
 
   // Chile: Liga de Primera, Copa de la Liga and Copa Chile 2026.
   const chile = continentalSourceCompetitions.chile;
   const primera = closedLeague("chile", chile.league, "Liga de Primera");
-  const chileTable = primera && finalTable(primera, calculateStandings(primera), 10, `Liga de Primera ${season}`, reasons.chile);
+  const chileTable = primera && keyed(primera, finalTable(primera, calculateStandings(primera), `Liga de Primera ${season}`, reasons.chile), "chile");
   inputs.chile = {
-    ...(chileTable ? { table: chileTable.map(id => club(primera!, id)) } : {}),
+    ...(chileTable ? { table: chileTable } : {}),
     ...withFinal("copaDeLaLiga", cupFinal("chile", find("chile", chile.copaDeLaLiga, "Copa de la Liga"), "Copa de la Liga")),
     ...withFinal("copaChile", cupFinal("chile", find("chile", chile.copaChile, "Copa Chile"), "Copa Chile")),
   };
@@ -160,20 +203,25 @@ export function projectContinentalSlots(edition: number, tournaments: readonly T
   if (lpf && !isArgentinaAnnualLeague(lpf)) reasons.argentina.push(`Liga Profesional ${season}: no tiene Apertura y Clausura registrados.`);
   else if (lpf) {
     const general = argentinaGeneralTableTournament(lpf);
-    const table = finalTable(general, calculateStandings(general), 16, `Tabla General ${season}`, reasons.argentina);
+    const tablePending: string[] = [];
+    const table = keyed(lpf, finalTable(general, calculateStandings(general), `Tabla General ${season}`, tablePending), "argentina");
+    reasons.argentina.push(...tablePending);
     const halves = getArgentinaHalfChampions(lpf);
     if (!halves.Apertura) reasons.argentina.push("Falta el campeón del Apertura.");
     if (!halves.Clausura) reasons.argentina.push("Falta el campeón del Clausura.");
     const relegations = getArgentinaRelegations(lpf, tournaments);
     if (relegations.pending.length) reasons.argentina.push(...relegations.pending.map(r => `Descensos: ${r}`));
+    else if (relegations.documented) reasons.argentina.push(`Descensos ${season}: según la resolución registrada (${relegations.documented.reference}).`);
     const copa = find("argentina", arg.copaArgentina, "Copa Argentina");
     const copaRounds = copa && getKnockoutRounds(copa);
     if (copa && !copaRounds) reasons.argentina.push(`Copa Argentina ${season}: falta resolver la final.`);
     inputs.argentina = {
-      ...(table ? { generalTable: table.map(id => club(lpf, id)) } : {}),
+      clubs: lpf.teams.map(team => club(lpf, team.id)),
+      ...(table ? { generalTable: table } : { generalTablePending: tablePending }),
       ...(halves.Apertura ? { apertura: club(lpf, halves.Apertura) } : {}),
       ...(halves.Clausura ? { clausura: club(lpf, halves.Clausura) } : {}),
-      ...(relegations.pending.length ? {} : { relegated: relegations.relegated.map(id => club(lpf, id)) }),
+      ...(relegations.pending.length ? { relegationPending: relegations.pending }
+        : { relegated: relegations.relegated.map(id => club(lpf, id)) }),
       ...(copa && copaRounds ? { copaArgentina: { champion: club(copa, copaRounds.champion),
         rounds: copaRounds.rounds.map(round => round.map(id => club(copa, id))) } } : {}),
     };
@@ -182,9 +230,9 @@ export function projectContinentalSlots(edition: number, tournaments: readonly T
   // Brasil: Série A and Copa do Brasil 2026.
   const br = continentalSourceCompetitions.brasil;
   const serieA = closedLeague("brasil", br.league, "Série A");
-  const brTable = serieA && finalTable(serieA, calculateStandings(serieA), 14, `Série A ${season}`, reasons.brasil);
+  const brTable = serieA && keyed(serieA, finalTable(serieA, calculateStandings(serieA), `Série A ${season}`, reasons.brasil), "brasil");
   inputs.brasil = {
-    ...(brTable ? { table: brTable.map(id => club(serieA!, id)) } : {}),
+    ...(brTable ? { table: brTable } : {}),
     ...withFinal("copaDoBrasil", cupFinal("brasil", find("brasil", br.copaDoBrasil, "Copa do Brasil"), "Copa do Brasil")),
   };
 
@@ -197,8 +245,76 @@ export function projectContinentalSlots(edition: number, tournaments: readonly T
     ...(sudamericana ? { sudamericana: sudamericana.champion } : {}),
   };
 
-  const allocation = allocateContinentalSlots(regulation, inputs);
+  const allocation = markUnaccredited(scopeTies(regulation, inputs, allocateContinentalSlots(regulation, inputs), tiedTables, reasons), unaccredited);
+  for (const [scope, reason] of unaccredited) reasons[scope].push(reason);
   return { regulation, allocation: flagIdentity(allocation, clubs, ambiguous), clubs, sources, reasons };
+}
+
+interface TiedTable {
+  readonly country: ContinentalSourceCountry;
+  readonly label: string;
+  readonly ties: readonly (readonly string[])[];
+  readonly names: ReadonlyMap<string, string>;
+}
+
+const tableKey = { chile: "table", argentina: "generalTable", brasil: "table" } as const;
+
+/**
+ * An unresolved tie blocks only the slots it can change: the allocation is recomputed with every order the tied
+ * clubs could end in, and a slot whose club differs between them stays «Por definir» with the tie as the reason.
+ */
+function scopeTies(regulation: ContinentalSlotRegulation, inputs: ContinentalSlotInputs, base: ContinentalSlotAllocation,
+  tiedTables: readonly TiedTable[], reasons: Record<ContinentalSourceCountry | "defending", string[]>): ContinentalSlotAllocation {
+  if (!tiedTables.length) return base;
+  const open = new Map<string, string[]>();
+  for (const tied of tiedTables) {
+    const countryInput = inputs[tied.country] as Record<string, unknown> | undefined;
+    const table = countryInput?.[tableKey[tied.country]] as readonly string[] | undefined;
+    if (!countryInput || !table) continue;
+    for (const group of tied.ties) {
+      const positions = group.map(key => table.indexOf(key)).sort((x, y) => x - y);
+      const between = `${group.map(key => tied.names.get(key) ?? key).join(", ")} (${positions.map(p => `${p + 1}.º`).join("–")})`;
+      const changed = new Set<string>();
+      for (const order of tieOrders(group)) {
+        const reordered = [...table];
+        positions.forEach((position, i) => { reordered[position] = order[i]; });
+        const alternative = allocateContinentalSlots(regulation, { ...inputs, [tied.country]: { ...countryInput, [tableKey[tied.country]]: reordered } });
+        for (const [cup, rows] of [["libertadores", base.libertadores], ["sudamericana", base.sudamericana]] as const)
+          rows.forEach((row, i) => { if (row.club !== alternative[cup][i].club) changed.add(row.slot.id); });
+      }
+      if (!changed.size) { reasons[tied.country].push(`${tied.label}: orden provisional entre ${between}; el empate no cambia ningún cupo.`); continue; }
+      const reason = `${tied.label}: empate sin resolver entre ${between}, que define este cupo. Resuélvelo en las decisiones deportivas de la temporada o asigna el cupo a mano con la decisión oficial.`;
+      reasons[tied.country].push(`${tied.label}: empate sin resolver entre ${between}.`);
+      for (const id of changed) open.set(id, [...(open.get(id) ?? []), reason]);
+    }
+  }
+  const settle = (row: SlotAssignment): SlotAssignment => {
+    const why = open.get(row.slot.id);
+    if (!why) return row;
+    const { club: _club, contenders: _contenders, reassigned: _reassigned, ...rest } = row;
+    return { ...rest, status: "pending", reasons: [...row.reasons, ...why] };
+  };
+  return { ...base, libertadores: base.libertadores.map(settle), sudamericana: base.sudamericana.map(settle) };
+}
+
+/** Plain words for what the closure still needs: «cobertura de ESPN sin verificar», «reglamento sin verificar». */
+function accreditationGaps(league: Tournament, blockers: readonly string[]): string {
+  const provider = league.sourceName?.split(" (")[0]?.trim();
+  const gaps = new Set(blockers.map(reason => reason === coverageReason
+    ? `cobertura de ${provider || "la fuente"} sin verificar` : "reglamento sin verificar"));
+  return [...gaps].join(" y ");
+}
+
+/** Slots of a country fed by an unaccredited league: assigned ones become provisional, with the reason. */
+function markUnaccredited(allocation: ContinentalSlotAllocation,
+  unaccredited: ReadonlyMap<ContinentalSourceCountry, string>): ContinentalSlotAllocation {
+  if (!unaccredited.size) return allocation;
+  const mark = (a: SlotAssignment): SlotAssignment => {
+    const reason = unaccredited.get(a.slot.country as ContinentalSourceCountry);
+    if (!reason) return a;
+    return { ...a, status: a.status === "verified" ? "provisional" : a.status, reasons: [...a.reasons, reason] };
+  };
+  return { ...allocation, libertadores: allocation.libertadores.map(mark), sudamericana: allocation.sudamericana.map(mark) };
 }
 
 function withFinal<K extends string>(key: K, final: CupFinal | undefined): Partial<Record<K, CupFinal>> {

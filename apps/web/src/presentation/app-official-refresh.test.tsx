@@ -41,10 +41,10 @@ async function seed(repository: TournamentRepository, editFirstUnplayed: boolean
 }
 
 /** ESPN answers with the later reading; anything else goes to `fallback` (the account server). */
-function stubFetch(fallback?: typeof fetch) {
+function stubFetch(fallback?: typeof fetch, reading: Sample = later) {
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input instanceof Request ? input.url : input);
-    if (url.includes("site.api.espn.com")) return espnResponse(later);
+    if (url.includes("site.api.espn.com")) return espnResponse(reading);
     if (fallback) return fallback(input, init);
     throw new Error(`Petición inesperada: ${url}`);
   });
@@ -76,7 +76,53 @@ afterEach(() => {
   }
 });
 
+/** A Série B saved before its REC tie-breakers: the generic ones of the app. */
+async function seedWithOldRules(repository: TournamentRepository) {
+  await seed(repository, false);
+  const saved = repository.findAll()[0]!;
+  repository.save({ ...saved, tieBreakers: ["goalDifference", "goalsFor", "wins", "headToHead"] });
+  return repository.findAll()[0]!;
+}
+
+async function updateOldRules(user: ReturnType<typeof userEvent.setup>) {
+  const panel = await openRefreshTool(user);
+  expect(await within(panel).findByRole("heading", { name: officialRefreshCopy.rules.title }, { timeout: 8000 })).toBeInTheDocument();
+  expect(within(panel).getByText(/^Desempates: Diferencia de goles, Goles a favor, Partidos ganados/)).toBeInTheDocument();
+  await user.click(within(panel).getByRole("button", { name: officialRefreshCopy.rules.applyRules }));
+  const dialog = within(await screen.findByRole("dialog"));
+  await user.click(dialog.getByRole("button", { name: officialRefreshCopy.rules.confirm }));
+  expect(await screen.findByText(officialRefreshCopy.rules.applied)).toBeInTheDocument();
+}
+
+const results = (tournament: { matchdays: readonly { fixtures: readonly { id: string; result?: unknown }[] }[] }) =>
+  tournament.matchdays.flatMap(day => day.fixtures.map(f => [f.id, f.result ?? null]));
+
 describe("App · Actualizar con resultados oficiales", () => {
+  it("sin sesión: actualiza las reglas viejas a la ficha vigente sin tocar resultados", async () => {
+    const before = await seedWithOldRules(new LocalStorageTournamentRepository(false));
+    stubFetch(undefined, earlier);
+    await renderApplication(<App />);
+    await updateOldRules(userEvent.setup());
+    const saved = new LocalStorageTournamentRepository(false).findAll()[0]!;
+    expect(saved.tieBreakers).toEqual(["wins", "goalDifference", "goalsFor", "headToHeadGoalDifference", "redCards", "yellowCards"]);
+    expect(results(saved)).toEqual(results(before));
+  });
+
+  it("con sesión: el servidor recibe las reglas actualizadas y el evento", async () => {
+    const seedRepository = new InMemoryTournamentRepository();
+    const before = await seedWithOldRules(seedRepository);
+    const server = createFakeLibraryServer({ tournaments: seedRepository.findAll(), activity: seedRepository.findActivity(), libraryVersion: 1 });
+    localStorage.setItem(sessionHintKey, "1");
+    stubFetch(server.fetch, earlier);
+    await renderApplication(<App />);
+    await updateOldRules(userEvent.setup());
+    const saved = server.state.tournaments[0]!;
+    expect(saved.tieBreakers).toEqual(["wins", "goalDifference", "goalsFor", "headToHeadGoalDifference", "redCards", "yellowCards"]);
+    expect(results(saved)).toEqual(results(before));
+    expect(server.state.activity.at(-1)?.after).toMatchObject({ mode: "official-refresh", rulesUpdated: { kinds: ["tie-breakers"] } });
+    expect(localStorage.getItem("cancha.tournaments")).toBeNull();
+  });
+
   it("sin sesión: revisa la nueva lectura y la aplica en este navegador", async () => {
     await seed(new LocalStorageTournamentRepository(false), false);
     stubFetch();

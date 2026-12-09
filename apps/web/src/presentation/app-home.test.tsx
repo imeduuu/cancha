@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createTournament } from "@cancha/core/application/use-cases/create-tournament";
 import { samplePlayedMatchdays, sampleTournamentInput } from "@cancha/core/application/use-cases/create-sample-tournament";
 import { LocalStorageTournamentRepository } from "../infrastructure/persistence/local-storage-tournament-repository";
@@ -115,5 +115,43 @@ describe("inicio con torneos guardados", () => {
     window.dispatchEvent(new PopStateEvent("popstate"));
     expect(await screen.findByRole("button", { name: homeCopy.continueAction("Liga única") })).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Torneo activo" })).not.toBeInTheDocument();
+  });
+});
+
+describe("rutas directas", () => {
+  async function openAt(path: string) {
+    window.history.replaceState(null, "", path);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    const headings: string[] = [];
+    // Records every h1 painted while the library loads.
+    const observer = new MutationObserver(() => {
+      document.querySelectorAll("h1").forEach(heading => headings.push(heading.textContent ?? ""));
+    });
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+    const view = render(<App />);
+    await waitFor(() => {
+      if (view.container.querySelector("main")?.getAttribute("aria-busy") !== "false") throw new Error("pending");
+    });
+    return { headings, stop: () => observer.disconnect() };
+  }
+
+  it("/torneos/ (con barra final) muestra la biblioteca, igual que /torneos", async () => {
+    seedLeague("Liga guardada");
+    const { headings, stop } = await openAt("/torneos/");
+    expect(await screen.findByRole("heading", { level: 1, name: "Mis torneos" })).toBeInTheDocument();
+    expect(window.location.pathname).toBe("/torneos");
+    stop();
+    expect(headings).not.toContain("Liga guardada");
+  });
+
+  it("un enlace directo abre su torneo sin pintar antes el encabezado del torneo activo", async () => {
+    const linked = seedLeague("Liga enlazada");
+    await new Promise(resolve => setTimeout(resolve, 2));
+    seedLeague("Liga activa");
+    const { headings, stop } = await openAt(`/torneos/${encodeURIComponent(linked.id)}/resumen`);
+    expect(await screen.findByRole("heading", { level: 1, name: "Liga enlazada" })).toBeInTheDocument();
+    stop();
+    expect(headings).not.toContain("Liga activa");
+    expect(screen.queryByText("Liga activa", { selector: "h1, h2" })).toBeNull();
   });
 });

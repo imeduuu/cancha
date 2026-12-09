@@ -1,4 +1,4 @@
-import type { KnockoutResolution, Tournament } from "../entities/tournament";
+import type { KnockoutResolution, Tournament, TournamentPlacementRules } from "../entities/tournament";
 
 export const NACIONAL_ID = "arg-primera-nacional-2026";
 export const SERIE_B_ID = "brasileirao-serie-b-2026";
@@ -46,10 +46,24 @@ export function secondDivisionKind(tournament: Pick<Tournament, "id" | "competit
 }
 
 export const SERIE_A_IDENTITY = "brasileirao-serie-a";
+/** Single phase under which ESPN publishes the 38 Série A rounds. */
+export const SERIE_A_REGULAR_PHASE = "Brasileirão Série A";
 /** REC Série A 2026 art. 3, 14 and 8: 20 clubs, home and away (38 rounds), the last 4 go down to Série B. */
 export const SERIE_A_CLUBS = 20;
 export const SERIE_A_ROUNDS = 38;
 export const SERIE_A_RELEGATION_PLACES = 4;
+/**
+ * Base places of the Série A 2026 table (REC art. 6.º a–e, art. 7.º and art. 8.º): 1.º–4.º Libertadores,
+ * 5.º its preliminary phase, 6.º–11.º Sudamericana and the last four relegated. Shifts for cup champions
+ * are computed when the continental edition is prepared, not in the table.
+ */
+export const serieA2026PlacementRules: TournamentPlacementRules = {
+  championPlaces: 1,
+  libertadoresPlaces: { from: 1, to: 4 },
+  libertadoresQualifyingPlaces: { from: 5, to: 5 },
+  sudamericanaPlaces: { from: 6, to: 11 },
+  relegationPlaces: 4,
+};
 /**
  * REC Série A 2026 art. 15: wins, goal difference, goals for, head-to-head (§1: points of both legs,
  * then their goal difference; §2: skipped when more than two clubs are tied), fewer red cards, fewer

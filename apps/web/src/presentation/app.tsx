@@ -12,7 +12,7 @@ import { IndexedDbSaveCheckpointStore } from "../infrastructure/persistence/inde
 import { SeasonSimulationNavigation } from "./components/season-simulation-access";
 import { SeasonSimulationCenter } from "./components/season-simulation-center";
 import {registerNationalCupRegulation} from "@cancha/core/application/use-cases/register-national-cup-regulation";
-import {reviewSeasonPlanning,confirmSeasonPlanning} from "@cancha/core/application/use-cases/plan-season";
+import { planSeason } from "./plan-season-module";
 import {HeadToHeadAccess} from "./components/head-to-head-access";
 import {clubOccurrenceKey} from "@cancha/core/application/services/club-history";
 import { reviewContinentalEdition, confirmContinentalEdition } from "@cancha/core/application/use-cases/prepare-continental-edition";
@@ -22,7 +22,7 @@ import { AccountAccess } from "./components/account-access";
 import { ThemeSelect } from "./components/theme-select";
 import { localLibraryNeedsMigration } from "../infrastructure/persistence/local-library-migration";
 import { DeferredPanel } from "./components/deferred-panel";
-import { navigate, tournamentPath, usePathname } from "./client-routing";
+import { canonicalPath, navigate, routeTournamentId, tournamentPath, usePathname } from "./client-routing";
 import { publishedSeasonSource } from "../infrastructure/external-services/load-official-league-source";
 import { groupCompetitions } from "@cancha/core/application/services/competition-center";
 import { lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -708,8 +708,11 @@ function Application({ libraryBackend }: AppProps) {
       }
       const activeId = repository.getActiveTournamentId();
       const inUniverse = tournamentsInUniverse(recoveryReport.tournaments, savedUniverseLibrary);
-      const savedTournament = inUniverse.find(({ id }) => id === activeId)
-        ?? inUniverse[0];
+      // Un enlace directo abre su torneo desde el primer cuadro: nunca se pinta antes el activo.
+      const routeId = routeTournamentId(window.location.pathname);
+      const routeTournament = routeId === undefined ? undefined : inUniverse.find(({ id }) => id === routeId);
+      const savedTournament = routeTournament
+        ?? (routeId === undefined ? inUniverse.find(({ id }) => id === activeId) ?? inUniverse[0] : undefined);
       if (savedTournament) {
         const loadingScopedRepository = createScopedTournamentRepository(
           repository,
@@ -721,9 +724,11 @@ function Application({ libraryBackend }: AppProps) {
         setTournament(preparedTournament);
         setSavedTournaments(repository.findAll());
         setSelectedLeg(getInitialTournamentLeg(preparedTournament));
-        // En el inicio se ofrece «Continuar con…»; las demás rutas abren el torneo.
-        if (window.location.pathname !== "/") setScreen("tournament");
-      } else {
+        // En el inicio se ofrece «Continuar con…»; «Mis torneos» y «Crear torneo» los pone la ruta;
+        // las demás rutas abren el torneo.
+        const path = canonicalPath(window.location.pathname);
+        if (path !== "/" && path !== "/torneos" && path !== "/torneos/nuevo") setScreen("tournament");
+      } else if (!inUniverse.length) {
         repository.setActiveTournamentId(null);
       }
     } catch (error) {
@@ -914,11 +919,11 @@ function Application({ libraryBackend }: AppProps) {
     }
   }
 
-  function handleOfficialRefreshApplied(updatedTournament: Tournament) {
+  function handleOfficialRefreshApplied(updatedTournament: Tournament, message: string = officialRefreshCopy.applied) {
     setTournament(updatedTournament);
     setSavedTournaments(repository.findAll());
     refreshSourceActivity();
-    notify(officialRefreshCopy.applied);
+    notify(message);
     setPersistenceStatus("saved");
   }
 
@@ -1671,8 +1676,8 @@ function Application({ libraryBackend }: AppProps) {
         onDuplicate={handleDuplicate}
         onCreateSeason={handleCreateSeason}
         onRegisterCupRegulation={(sourceId,input)=>{const saved=registerNationalCupRegulation(sourceId,input,scopedRepository,true);setSavedTournaments(repository.findAll());refreshSourceActivity();return saved;}}
-        onReviewPlanning={input=>reviewSeasonPlanning(input,scopedRepository)}
-        onConfirmPlanning={review=>{try{const created=confirmSeasonPlanning(review,scopedRepository,true);assignNewTournaments(created.map(({id})=>id));setSavedTournaments(repository.findAll());refreshSourceActivity();setPersistenceStatus("saved");return created;}catch(e){setPersistenceStatus("error");throw e;}}}
+        onReviewPlanning={input=>planSeason().reviewSeasonPlanning(input,scopedRepository)}
+        onConfirmPlanning={review=>{try{const created=planSeason().confirmSeasonPlanning(review,scopedRepository,true);assignNewTournaments(created.map(({id})=>id));setSavedTournaments(repository.findAll());refreshSourceActivity();setPersistenceStatus("saved");return created;}catch(e){setPersistenceStatus("error");throw e;}}}
         onSetArchived={handleSetArchived}
         onRename={handleRename}
         onDelete={handleDelete}

@@ -16,7 +16,9 @@ import { validateTournamentIntegrity } from "../../domain/services/tournament-in
 import { reviewStageDraw } from "./prepare-stage-draw";
 import { participantDisplayName } from "../../domain/services/continental-slot-validation";
 import { continentalSlotRegulations } from "../../domain/services/continental-slot-regulations";
-import { clubNames, knockoutCup, rankedLeague } from "../../test-utils/continental-slot-fixtures";
+import { clubId, clubNames, knockoutCup, rankedLeague } from "../../test-utils/continental-slot-fixtures";
+import { projectContinentalSlots } from "../services/continental-slot-inputs";
+import { evaluateSeasonClosure } from "../services/season-closure";
 
 const league = (id: string, competitionId: string, names: readonly string[]): Tournament => ({
   ...rankedLeague(id, competitionId, names), format: "round-robin", competitionType: "league",
@@ -68,6 +70,38 @@ describe("preparar la Libertadores 2027 desde la ficha de cupos", () => {
     expect(review.reasons.join(" ")).toContain("Série A 2026: confirma su cierre");
     expect(review.counts).toEqual({ verified: 3, provisional: 0, pending: 44 });
     expect(review.warnings.join(" ")).toContain("44 cupos quedan «Por definir»");
+  });
+
+  it("una Série A importada sin cierre acreditado da cupos provisionales con el motivo, no «Por definir»", () => {
+    const imported: Tournament = { ...league("serie-a-2026", "brasileirao-serie-a", clubNames("Brasil", 20)),
+      importCoverage: "unknown", sourceName: "ESPN (proveedor externo, API pública)" };
+    const cup = knockoutCup("copa-do-brasil-2026", "cbf-copa-do-brasil", ["Brasil 10", "Brasil 12", "Brasil 15", "Brasil 16"]);
+    const repository = new InMemoryTournamentRepository({ tournaments: [imported, cup], activity: [], activeTournamentId: null });
+    const closure = reviewSeasonClosure("serie-a-2026", null, repository).evaluation;
+    expect(closure.confirmed).toBe(false);
+    expect(closure.sportingBlockers).toEqual([]);
+    expect(closure.accreditationBlockers).toEqual(["Cobertura incompleta o no acreditada."]);
+    const review = reviewContinentalSlotEdition(input, repository);
+    const brasil = review.rows.filter(r => r.slot.country === "brasil");
+    expect(brasil.map(r => r.club?.name)).toEqual(["Brasil 1", "Brasil 2", "Brasil 3", "Brasil 4", "Brasil 5", "Brasil 10", "Brasil 12"]);
+    expect(brasil.every(r => r.status === "provisional")).toBe(true);
+    expect(brasil[0].reasons.join(" ")).toContain("Série A 2026: cierre no acreditado (cobertura de ESPN sin verificar); sus cupos son provisionales.");
+    expect(review.reasons).toContain("Série A 2026: cierre no acreditado (cobertura de ESPN sin verificar); sus cupos son provisionales.");
+  });
+
+  it("un empate sin resolver que cruza el límite de un cupo deja esos cupos «Por definir»", () => {
+    // Brasil 4 and Brasil 5 draw: both end on 46 points and no configured criterion separates them (4.º group stage, 5.º preliminary).
+    const base = league("serie-a-2026", "brasileirao-serie-a", clubNames("Brasil", 20));
+    const drawn: Tournament = { ...base, importCoverage: "unknown", tieBreakers: [],
+      matchdays: base.matchdays.map(day => ({ ...day, fixtures: day.fixtures.map(f =>
+        [f.homeTeamId, f.awayTeamId].sort().join() === [clubId("Brasil 4"), clubId("Brasil 5")].sort().join()
+          ? { ...f, result: { homeGoals: 1, awayGoals: 1 } } : f) })) };
+    const projection = projectContinentalSlots(2027, [drawn], { requireClosure: { evaluate: league => evaluateSeasonClosure(league, [drawn], [], null) } })!;
+    const brasil = projection.allocation.libertadores.filter(a => a.slot.country === "brasil");
+    // Only the slots the tie can change wait for it: Brasil 1–3 keep their clubs.
+    expect(brasil.map(a => a.club && projection.clubs.get(a.club)?.name)).toEqual(["Brasil 1", "Brasil 2", "Brasil 3", undefined, undefined, undefined, undefined]);
+    expect(brasil[3].reasons.join(" ")).toContain("Série A 2026: empate sin resolver entre Brasil 4, Brasil 5 (4.º–5.º), que define este cupo.");
+    expect(projection.reasons.brasil.join(" ")).toContain("empate sin resolver entre Brasil 4, Brasil 5");
   });
 
   it("acepta cupos provisionales con una advertencia visible", () => {

@@ -261,9 +261,65 @@ export const officialRefreshCopy = {
   keep: "Conservar los míos",
   applied: "Torneo actualizado con los resultados oficiales.",
   keptOnly: "Conservaste tus resultados y la fuente no trae otros cambios: el torneo queda igual.",
+  rules: {
+    title: "Reglas desactualizadas",
+    intro: "Este torneo se guardó con reglas anteriores a la ficha vigente. Puedes actualizarlas sin cambiar ningún resultado.",
+    kinds: {
+      "tie-breakers": "Desempates",
+      points: "Puntos por partido",
+      zones: "Zonas de la tabla",
+      verification: "Verificación del reglamento",
+      notes: "Notas y fuentes del reglamento",
+    },
+    none: "ninguno",
+    noZones: "sin zonas",
+    verification: { verified: "verificado", provisional: "provisional", pending: "pendiente" },
+    standings: "tabla",
+    placements: "cupos y descensos",
+    points: (win: number, draw: number, loss: number) => `${win}, ${draw} y ${loss}`,
+    zone: {
+      championPlaces: "Campeón",
+      libertadoresPlaces: "Copa Libertadores",
+      libertadoresQualifyingPlaces: "Fase previa de la Libertadores",
+      sudamericanaPlaces: "Copa Sudamericana",
+      playoffPlaces: "Liguilla",
+      relegationPlayoffPlaces: "Promoción",
+      relegationPlaces: "Descenso",
+    },
+    places: (from: number, to: number) => from === to ? `${from}.º` : `${from}.º–${to}.º`,
+    firstPlaces: (count: number) => count === 1 ? "1.º" : `1.º–${count}.º`,
+    lastPlaces: (count: number) => count === 1 ? "último" : `${count} últimos`,
+    standingsChange: "La tabla puede reordenarse o cambiar de zona algún equipo.",
+    update: "Actualizar también las reglas a la ficha vigente",
+    applyRules: "Actualizar reglas",
+    dialogTitle: "Actualizar las reglas a la ficha vigente",
+    dialogDescription: "Se cambian sólo las reglas; los resultados quedan como están.",
+    dependents: {
+      closure: () => "El cierre confirmado deberá revisarse de nuevo",
+      continental: (name: string) => `la ${name} quedará marcada como desactualizada`,
+      "national-cup": (name: string) => `la ${name} quedará marcada como desactualizada`,
+      "next-season": (name: string) => `los participantes de ${name} deberán revisarse`,
+    },
+    confirm: "Actualizar reglas",
+    applied: "Reglas actualizadas a la ficha vigente. Los resultados no cambiaron.",
+  },
+} as const;
+
+/** Temporada preparada cuyo origen cambió sus reglas después («Calendario y reglamento»). */
+export const seasonPreparationReviewCopy = {
+  sourceRulesChanged: (source: string, date: string) =>
+    `Las reglas de ${source} cambiaron el ${date} y su tabla cambió: revisa los participantes planificados de esta temporada.`,
 } as const;
 
 /** Imagen PNG de la tabla de posiciones («Tabla» → «Descargar imagen»). */
+/** Aviso «Orden provisional» de la tabla: los partidos que faltan se listan con nombres, nunca con identificadores. */
+export const standingsTieCopy = {
+  moreInformation: "Más información",
+  missingFixtures: "Partidos sin los datos que necesita el desempate:",
+  fixture: (home: string, away: string, when: string) => `${home}–${away}, ${when}`,
+  matchday: (number: number) => `fecha ${number}`,
+} as const;
+
 export const standingsImageCopy = {
   button: "Descargar imagen",
   downloaded: "Imagen de la tabla descargada.",
@@ -284,6 +340,29 @@ export const standingsImageCopy = {
 } as const;
 
 /** Cupos de la Libertadores y la Sudamericana desde «Cerrar temporada» (`continental-slots-panel.tsx`). */
+/** Liga Profesional: official relegations recorded from the AFA/LPF document when the averages are missing. */
+export const lpfRelegationsCopy = {
+  title: (season: number) => `Descensos oficiales ${season}`,
+  intro: "Si la app no puede calcular los promedios, registra los dos descensos que publicó la AFA o la Liga Profesional, con el documento.",
+  missing: "Por qué no se calculan los descensos",
+  recorded: (average: string, annual: string) => `Descensos registrados: ${average} (promedios) y ${annual} (tabla anual).`,
+  computed: "Los descensos se calculan con los promedios y la tabla anual; no hace falta registrarlos.",
+  byAverage: "Desciende por promedios",
+  byAnnualTable: "Desciende por la tabla anual",
+  choose: "Selecciona un club",
+  url: "Enlace al documento (HTTPS, afa.com.ar o ligaprofesional.ar)",
+  reference: "Referencia del documento",
+  verified: "Comprobé los dos clubes en el documento oficial",
+  submit: "Registrar descensos oficiales",
+  replace: "Reemplazar descensos registrados",
+  saved: "Descensos oficiales registrados. Vuelve a revisar y confirmar el cierre para usarlos.",
+  failed: "No se pudieron registrar los descensos.",
+  revokeReason: "Motivo para revocar el registro",
+  revoke: "Revocar descensos registrados",
+  revoked: "Registro de descensos revocado; el historial se conserva.",
+  revokeFailed: "No se pudo revocar el registro.",
+} as const;
+
 export const continentalSlotsCopy = {
   cupName: { libertadores: "Copa Libertadores", sudamericana: "Copa Sudamericana" },
   shortName: { libertadores: "Libertadores", sudamericana: "Sudamericana" },

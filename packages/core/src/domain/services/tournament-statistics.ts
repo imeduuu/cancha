@@ -17,6 +17,7 @@ import {
 } from "./standings";
 
 import { secondDivisionKind } from "./second-division-rules";
+import { singleTableLeague } from "./single-table-league";
 import { getArgentinaLeagueChampion, isArgentinaAnnualLeague } from "./argentina-league-champion";
 import { isChileanAscenso } from "./chilean-ascenso-playoff-progression";
 import { getChileanAscensoOutcome } from "./chilean-division-outcome";
@@ -421,11 +422,12 @@ function getSportingChampionFrom(
     return hasUniqueStandingsLeader(regular, table) ? table[0]?.teamId : undefined;
   }
   if (!allFixturesPlayed || standings.length === 0) return undefined;
+  const league = singleTableLeague(tournament);
   if (
-    tournament.competitionType !== "cup"
-    && tournament.format !== "staged"
-    && !tournament.teams.some((team) => team.groupName)
-    && hasCompleteRoundRobinSchedule(tournament)
+    league.competitionType !== "cup"
+    && league.format !== "staged"
+    && !league.teams.some((team) => team.groupName)
+    && hasCompleteRoundRobinSchedule(league)
     && hasUniqueStandingsLeader(tournament, standings)
   ) {
     return standings[0].teamId;

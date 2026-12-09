@@ -293,8 +293,8 @@ describe("EspnSouthAmericanLeagueSource", () => {
       placementRules: {
         championPlaces: 1,
         libertadoresPlaces: { from: 1, to: 4 },
-        libertadoresQualifyingPlaces: { from: 5, to: 6 },
-        sudamericanaPlaces: { from: 7, to: 12 },
+        libertadoresQualifyingPlaces: { from: 5, to: 5 },
+        sudamericanaPlaces: { from: 6, to: 11 },
         relegationPlaces: 4,
       },
     });

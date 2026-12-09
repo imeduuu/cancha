@@ -7,7 +7,8 @@ import { tournamentsInUniverse, activityInUniverse } from "./sports-universes";
 import { competitionIdentity, groupCompetitions, seasonOrigins, recordedSeasonMovements } from "./competition-center";
 import { buildClubProfiles, clubOccurrenceKey } from "./club-history";
 import { evaluateSeasonClosure } from "./season-closure";
-import { sourceScenario, nationalContinentalProjection } from "./continental-projection";
+import { sourceScenario } from "./continental-projection";
+import { nationalQualification } from "./national-qualification";
 import { compareTournamentSeasons } from "../../domain/services/tournament-history";
 
 export interface ArchiveFilters {
@@ -31,7 +32,7 @@ export function projectHistoricalArchive(all: readonly Tournament[], allActivity
     const group = groups.find(g => g.seasons.some(s => s.id === t.id))!;
     const closure = evaluateSeasonClosure(t, tournaments, activity, library.activeUniverseId);
     const type = group.category === "Continental" || t.continentalPlans?.length ? "Continental" : t.competitionType === "cup" ? group.territory === "Sin país registrado" ? "Tipo no registrado" : "Copa nacional" : t.competitionType === "league" || t.format === "round-robin" ? "Liga" : "Tipo no registrado";
-    const qualification = closure.international ?? (t.placementRules?.libertadoresQualifyingPlaces ? nationalContinentalProjection(t,tournaments,activity) : undefined);
+    const qualification = closure.international ?? (t.placementRules?.libertadoresQualifyingPlaces ? nationalQualification(t,tournaments,activity) : undefined);
     const confederation = ["Argentina", "Brasil", "Chile", "CONMEBOL"].includes(group.territory) ? "CONMEBOL" : "Sin confederación registrada";
     const champion = closure.honours.awards.find(a => a.label === "Campeón");
     const runner = closure.honours.awards.find(a => a.label === "Subcampeón");

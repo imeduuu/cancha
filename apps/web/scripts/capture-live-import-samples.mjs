@@ -1,10 +1,10 @@
 import {JSDOM} from "jsdom";
 import {writeFile} from "node:fs/promises";
-// Uso: node scripts/capture-live-import-samples.mjs [anfa] [cbf] [espn] [espn-divisions] [primera-b] [primera-b-decider]
+// Uso: node scripts/capture-live-import-samples.mjs [anfa] [cbf] [espn] [espn-divisions] [espn-serie-a] [primera-b] [primera-b-decider]
 // Sin argumentos captura todas las muestras; con argumentos, sólo las fuentes indicadas.
 const base="src/test-utils/fixtures/live/";
 const only=new Set(process.argv.slice(2));
-const known=new Set(["anfa","cbf","espn","espn-divisions","primera-b","primera-b-decider"]);
+const known=new Set(["anfa","cbf","espn","espn-divisions","espn-serie-a","primera-b","primera-b-decider"]);
 for(const name of only)if(!known.has(name))throw new Error(`Fuente desconocida: ${name}`);
 const want=name=>only.size===0||only.has(name);
 function arrayAfter(body,index){const marker=body.lastIndexOf('"data":',index);const start=body.indexOf("[",marker);let depth=0,string=false,escaped=false;
@@ -69,15 +69,18 @@ await writeFile(base+"espn-continental-schedule.json",JSON.stringify({sourceUrl:
 console.log(JSON.stringify({continentalEvents:events.length}));
 }
 
+// Temporadas de ESPN reducidas a fecha, fase, ida/vuelta, estado, clubes, marcador y, sólo con prórroga o penales, los goles con su minuto.
+const espnApi="https://site.api.espn.com/apis/site/v2/sports/soccer/";
+const getEspnJson=async url=>{const r=await fetch(url,{signal:AbortSignal.timeout(25000)});if(!r.ok)throw new Error(`ESPN HTTP ${r.status} ${url}`);return r.json();};
+const espnGoal=d=>({scoringPlay:d.scoringPlay,scoreValue:d.scoreValue,...(d.shootout?{shootout:true}:{}),team:{id:d.team?.id},clock:{displayValue:d.clock?.displayValue}});
+const slimEspnEvent=e=>{const c=e.competitions[0];const extended=/FINAL_AET|FINAL_PEN/i.test(c.status?.type?.name??"");
+ return {id:e.id,date:e.date,season:{year:e.season?.year,slug:e.season?.slug},competitions:[{status:{type:{name:c.status?.type?.name,state:c.status?.type?.state,completed:c.status?.type?.completed}},
+ ...(c.leg?{leg:{value:c.leg.value}}:{}),...(extended&&Array.isArray(c.details)?{details:c.details.filter(d=>d.scoringPlay).map(espnGoal)}:{}),
+ competitors:c.competitors.map(t=>({homeAway:t.homeAway,team:{id:t.team.id,displayName:t.team.displayName},...(t.score!==undefined?{score:t.score}:{})}))}]};};
+
 if(want("espn-divisions")){
 // Temporada completa de Primera Nacional y Série B: los cruces de ascenso sólo se comprueban contra la tabla entera.
-const api="https://site.api.espn.com/apis/site/v2/sports/soccer/";
-const getJson=async url=>{const r=await fetch(url,{signal:AbortSignal.timeout(25000)});if(!r.ok)throw new Error(`ESPN HTTP ${r.status} ${url}`);return r.json();};
-const goal=d=>({scoringPlay:d.scoringPlay,scoreValue:d.scoreValue,...(d.shootout?{shootout:true}:{}),team:{id:d.team?.id},clock:{displayValue:d.clock?.displayValue}});
-const slim=e=>{const c=e.competitions[0];const extended=/FINAL_AET|FINAL_PEN/i.test(c.status?.type?.name??"");
- return {id:e.id,date:e.date,season:{year:e.season?.year,slug:e.season?.slug},competitions:[{status:{type:{name:c.status?.type?.name,state:c.status?.type?.state,completed:c.status?.type?.completed}},
- ...(c.leg?{leg:{value:c.leg.value}}:{}),...(extended&&Array.isArray(c.details)?{details:c.details.filter(d=>d.scoringPlay).map(goal)}:{}),
- competitors:c.competitors.map(t=>({homeAway:t.homeAway,team:{id:t.team.id,displayName:t.team.displayName},...(t.score!==undefined?{score:t.score}:{})}))}]};};
+const api=espnApi,getJson=getEspnJson,slim=slimEspnEvent;
 for(const [slug,file,phases] of [["arg.2","espn-primera-nacional-2026.json",["championship-final","torneo-reducido---first-round","torneo-reducido---quarterfinals","torneo-reducido---semifinals"]],
  ["bra.2","espn-serie-b-2026.json",["promotion-playoffs"]]]){
  const sourceUrl=`${api}${slug}/scoreboard?dates=2026&limit=1000`;const scoreboard=await getJson(sourceUrl);
@@ -89,6 +92,16 @@ for(const [slug,file,phases] of [["arg.2","espn-primera-nacional-2026.json",["ch
  await writeFile(base+file,JSON.stringify(sample)+"\n");
  console.log(JSON.stringify({file,events:sample.events.length,phases:[...published]}));
 }
+}
+
+if(want("espn-serie-a")){
+// Série A 2026 completa (bra.1): 380 partidos de una sola fase. Sin tarjetas: ESPN no acredita la cobertura de eventos.
+const sourceUrl=`${espnApi}bra.1/scoreboard?dates=2026&limit=1000`;const scoreboard=await getEspnJson(sourceUrl);
+const finished=scoreboard.events.filter(e=>e.competitions[0]?.status?.type?.completed);
+if(finished.length<380)throw new Error(`ESPN publica ${finished.length} partidos terminados de la Série A 2026; se esperaban 380.`);
+const sample={sourceUrl,capturedAt:new Date().toISOString(),events:scoreboard.events.map(slimEspnEvent)};
+await writeFile(base+"espn-serie-a-2026.json",JSON.stringify(sample)+"\n");
+console.log(JSON.stringify({file:"espn-serie-a-2026.json",events:sample.events.length,finished:finished.length}));
 }
 
 if(want("primera-b")){

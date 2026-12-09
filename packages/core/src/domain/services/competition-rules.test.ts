@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { getCompetitionRulesConfiguration } from "./competition-rules";
+import type { Tournament } from "../entities/tournament";
+import { applyCompetitionRulesConfiguration, getCompetitionRulesConfiguration } from "./competition-rules";
+import { SERIE_A_RULES_URL } from "./second-division-rules";
 
 describe("getCompetitionRulesConfiguration", () => {
   it("keeps Argentina's cup-dependent qualification places provisional and explicitly unresolved", () => {
@@ -48,11 +50,25 @@ describe("getCompetitionRulesConfiguration", () => {
     expect(getCompetitionRulesConfiguration("anfp-copa-de-la-liga-2025")).toBeUndefined();
   });
 
-  it("marks base Brazilian cup-qualified places as conditional instead of final allocations", () => {
+  it("verifies the Série A 2026 slots and relegation (REC arts. 6.º, 7.º and 8.º) and keeps cup shifts conditional", () => {
     const rules = getCompetitionRulesConfiguration("brasileirao-serie-a-2026");
-    expect(rules?.verification.placements).toBe("provisional");
+    expect(rules?.verification.placements).toBe("verified");
+    expect(rules?.sourceUrls).toEqual([SERIE_A_RULES_URL]);
+    expect(rules?.placementsNote).toMatch(/art\. 6\.º a–e.*art\. 7\.º.*art\. 8\.º/);
+    expect(rules?.placementsNote).toContain("Provisional: el REC no precisa");
     expect(rules?.conditionalPlacements?.[0].status).toBe("pending");
     expect(rules?.conditionalPlacements?.[0].description).toContain("campeón de copa");
-    expect(rules?.conditionalPlacements?.[0].description).toContain("campeón de copa");
+  });
+
+  it("a stored copy of the previous Série A 2026 preset takes the verified one; an edited copy is kept", () => {
+    const current = getCompetitionRulesConfiguration("brasileirao-serie-a-2026")!;
+    const stored = { ...current, verification: { ...current.verification, placements: "provisional" as const },
+      placementsNote: "20 clubes, 38 fechas (arts. 3 y 14). Los 4 últimos descienden a la Série B 2027 (art. 8). Los cupos internacionales (arts. 6 y 7) pueden correrse por campeones de copa; esos corrimientos no se calculan aquí." };
+    const base = { id: "brasileirao-serie-a-2026", name: "Série A", season: 2026, teams: [], matchdays: [], legs: 2,
+      tieBreakers: [], createdAt: "2026-01-01T00:00:00Z" } satisfies Tournament;
+    expect(applyCompetitionRulesConfiguration({ ...base, competitionRules: stored }).competitionRules)
+      .toMatchObject({ verification: { placements: "verified" }, placementsNote: current.placementsNote });
+    const edited = { ...stored, placementsNote: "Nota propia." };
+    expect(applyCompetitionRulesConfiguration({ ...base, competitionRules: edited }).competitionRules).toEqual(edited);
   });
 });

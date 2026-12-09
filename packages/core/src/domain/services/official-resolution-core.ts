@@ -35,14 +35,16 @@ export function verifiedDrawOrder(tournament: Tournament, context: OfficialResol
   return record?.verification === "verified" && record.orderedTeamIds
     && sameParticipants(record.orderedTeamIds, context.participantIds) ? record.orderedTeamIds : undefined;
 }
-export function isOfficialReference(value: unknown, country: "argentina" | "brasil"): value is OfficialReference {
+/** `lpf`: AFA documents plus the Liga Profesional's own site (ligaprofesional.ar), which publishes its relegations. */
+export function isOfficialReference(value: unknown, country: "argentina" | "brasil" | "lpf"): value is OfficialReference {
   if (!value || typeof value !== "object") return false;
   const ref = value as OfficialReference;
   if (typeof ref.reference !== "string" || !ref.reference.trim() || ref.reference.length > 1000 || typeof ref.url !== "string") return false;
   try {
     const url = new URL(ref.url);
-    return url.protocol === "https:" && (country === "argentina"
-      ? url.hostname === "afa.com.ar" || url.hostname.endsWith(".afa.com.ar")
+    const afa = url.hostname === "afa.com.ar" || url.hostname.endsWith(".afa.com.ar");
+    return url.protocol === "https:" && (country === "argentina" ? afa
+      : country === "lpf" ? afa || url.hostname === "ligaprofesional.ar" || url.hostname.endsWith(".ligaprofesional.ar")
       : url.hostname === "cbf.com.br" || url.hostname.endsWith(".cbf.com.br") || url.hostname === "stcbfsiteprdimgbrs.blob.core.windows.net");
   } catch { return false; }
 }

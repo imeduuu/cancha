@@ -1,6 +1,10 @@
 import type { MatchResult, KnockoutResolution, RulesVerificationStatus } from "./tournament";
 
-export type OfficialResolutionScope = "brasil-table" | "argentina-seeding" | "argentina-relegation";
+/**
+ * `lpf-relegations`: the two Liga Profesional relegations of a season as published by the AFA or the LPF
+ * (orderedTeamIds = [peor promedio, último de la tabla anual]); used when the app cannot compute the averages.
+ */
+export type OfficialResolutionScope = "brasil-table" | "argentina-seeding" | "argentina-relegation" | "lpf-relegations";
 export interface OfficialReference {
   readonly url: string;
   readonly reference: string;

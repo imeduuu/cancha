@@ -6,6 +6,7 @@ import { officialRefreshTarget } from "../services/official-refresh-target";
 import { createTournament } from "./create-tournament";
 import { importOfficialSeason } from "./import-official-tournament";
 import { applyOfficialRefresh, previewOfficialRefresh, tournamentFingerprint } from "./refresh-official-tournament";
+import { seasonPreparationRulesReviews } from "../services/official-rules-drift";
 import { updateMatchResult } from "./update-match-result";
 import { updateMatchGoalScorers } from "./update-match-goal-scorers";
 import { simulateFixtures } from "./simulate-fixtures";
@@ -210,5 +211,86 @@ describe("applyOfficialRefresh", () => {
     const activity = repository.findActivity().length;
     expect(applyOfficialRefresh(v1.id, v1, repository, { expectedBasis: basis, replaceConflicts: true }).applied).toBe(false);
     expect(repository.findActivity()).toHaveLength(activity);
+  });
+});
+
+describe("reglas desactualizadas al actualizar con resultados oficiales", () => {
+  // The current sheet: the source publishes the zones and the preset gives the verification.
+  const current: OfficialLeagueSeason = { ...v1, placementRules: { championPlaces: 1, relegationPlaces: 1 } };
+
+  /** A copy saved with an earlier sheet: no relegation zone and an older verification. */
+  function savedWithOldRules() {
+    const { tournament } = imported(current);
+    const old: Tournament = { ...tournament, placementRules: { championPlaces: 1 },
+      competitionRules: { ...tournament.competitionRules!, verification: { standings: "pending", placements: "pending" } } };
+    const next: Tournament = { ...createTournament({ name: "Liga de Primera 2027", teamNames: ["Alfa", "Beta", "Gama", "Delta"], legs: 1,
+      tieBreakers: ["goalDifference"] }, new InMemoryTournamentRepository(), at("2026-12-01T12:00:00Z")), id: "anfp-liga-primera-2027-local",
+      season: 2027, seasonPreparation: { schemaVersion: 1, sourceTournamentIds: [old.id], plannedParticipants: ["Alfa", "Beta", "Gama", "Delta"], calendarReviews: [] } };
+    const repository = new InMemoryTournamentRepository({ tournaments: [old, next], activeTournamentId: old.id, activity: [] });
+    return { repository, old };
+  }
+
+  it("la vista previa detecta las reglas viejas y lo que deberá revisarse, sin escribir", () => {
+    const { repository, old } = savedWithOldRules();
+    const preview = previewOfficialRefresh(v1.id, current, repository);
+    expect(preview.hasChanges).toBe(false);
+    expect(preview.rulesUpdate?.kinds).toEqual(["zones", "verification"]);
+    expect(preview.rulesUpdate?.before.placementRules).toEqual({ championPlaces: 1 });
+    expect(preview.rulesUpdate?.after.placementRules).toMatchObject({ championPlaces: 1, relegationPlaces: 1 });
+    expect(preview.rulesUpdate?.after.verification).toMatchObject({ standings: "pending", placements: "provisional" });
+    expect(preview.rulesUpdate?.standingsChange).toBe(true);
+    expect(preview.rulesUpdate?.dependents).toEqual([
+      { kind: "next-season", tournamentId: "anfp-liga-primera-2027-local", tournamentName: "Liga de Primera 2027" },
+    ]);
+    expect(find(repository)).toEqual(old);
+  });
+
+  it("actualiza sólo las reglas, sin tocar resultados, con un evento de actividad", () => {
+    const { repository, old } = savedWithOldRules();
+    const { basis } = previewOfficialRefresh(v1.id, current, repository);
+    const outcome = applyOfficialRefresh(v1.id, current, repository, { expectedBasis: basis, replaceConflicts: false, updateRules: true },
+      at("2026-12-09T10:00:00Z"));
+    expect(outcome.applied).toBe(true);
+    const saved = find(repository);
+    expect(saved.placementRules).toMatchObject({ championPlaces: 1, relegationPlaces: 1 });
+    expect(saved.competitionRules?.verification).toEqual({ standings: "pending", placements: "provisional" });
+    expect(saved.matchdays).toEqual(old.matchdays);
+    const event = repository.findActivity().at(-1)!;
+    expect(event).toMatchObject({ action: "tournament-imported", tournamentId: v1.id });
+    expect(event.summary).toContain("reglas actualizadas a la ficha vigente");
+    expect(event.after).toMatchObject({ mode: "official-refresh", rulesUpdated: { kinds: ["zones", "verification"],
+      standingsChange: true, dependents: [{ kind: "next-season", tournamentId: "anfp-liga-primera-2027-local" }] } });
+    // The planned season is not rewritten: the history marks it for review.
+    const next = repository.findAll().find(t => t.id === "anfp-liga-primera-2027-local")!;
+    expect(next.teams.map(t => t.name)).toEqual(["Alfa", "Beta", "Gama", "Delta"]);
+    expect(seasonPreparationRulesReviews(next, repository.findAll(), repository.findActivity())).toEqual([
+      { sourceTournamentId: v1.id, sourceName: "Liga de Primera 2026", at: "2026-12-09T10:00:00.000Z" },
+    ]);
+    expect(previewOfficialRefresh(v1.id, current, repository).rulesUpdate).toBeUndefined();
+  });
+
+  it("si no se aceptan, las reglas guardadas se conservan y no se escribe nada", () => {
+    const { repository, old } = savedWithOldRules();
+    const { basis } = previewOfficialRefresh(v1.id, current, repository);
+    const outcome = applyOfficialRefresh(v1.id, current, repository, { expectedBasis: basis, replaceConflicts: false, updateRules: false });
+    expect(outcome.applied).toBe(false);
+    expect(find(repository)).toEqual(old);
+    expect(repository.findActivity()).toHaveLength(0);
+  });
+
+  it("con partidos nuevos y las reglas rechazadas, conserva las franjas guardadas", () => {
+    const { repository } = savedWithOldRules();
+    const v2Current = { ...v2, placementRules: current.placementRules };
+    const { basis } = previewOfficialRefresh(v1.id, v2Current, repository);
+    applyOfficialRefresh(v1.id, v2Current, repository, { expectedBasis: basis, replaceConflicts: false });
+    const saved = find(repository);
+    expect(saved.placementRules).toEqual({ championPlaces: 1 });
+    expect(saved.competitionRules?.verification).toEqual({ standings: "pending", placements: "pending" });
+    expect(fixture(saved, "5")).toBeDefined();
+  });
+
+  it("los torneos importados con la ficha vigente no ofrecen actualizar reglas", () => {
+    const { repository } = imported(current);
+    expect(previewOfficialRefresh(v1.id, current, repository).rulesUpdate).toBeUndefined();
   });
 });

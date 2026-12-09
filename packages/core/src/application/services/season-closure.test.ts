@@ -10,6 +10,7 @@ import { createTournamentBackup, parseTournamentBackupWithActivity } from "./tou
 import { updateMatchResult } from "../use-cases/update-match-result";
 import { isActivityEvent } from "../../domain/entities/activity-event";
 import type { Tournament } from "../../domain/entities/tournament";
+import { generateRoundRobinSchedule } from "../../domain/services/round-robin-scheduler";
 import { continentalSourceSnapshot } from "./continental-projection";
 
 afterEach(() => vi.restoreAllMocks());
@@ -183,5 +184,37 @@ describe("season closure aggregation and confirmation", () => {
     const restored = parseTournamentBackupWithActivity(JSON.stringify(backup));
     expect(evaluateSeasonClosure(restored.tournaments[0],restored.tournaments,restored.activity,null).confirmed).toBe(true);
     expect(isActivityEvent({...state.activity[0],after:{schemaVersion:1}})).toBe(false);
+  });
+});
+
+describe("unresolved ties only block the decisions they touch", () => {
+  /** Six clubs, one round: the better-ranked club wins 1–0 except the drawn pair, which no criterion separates. */
+  const tiedLeague = (pair: readonly [number, number]): Tournament => {
+    const teams = Array.from({ length: 6 }, (_, i) => ({ id: `t${i + 1}`, name: `Club ${i + 1}` }));
+    const rank = (id: string) => Number(id.slice(1));
+    const t = closureLeague("ties");
+    return { ...t, teams, legs: 1, tieBreakers: [], importCoverage: "complete",
+      competitionRules: { season: t.season!, verification: { standings: "verified", placements: "verified" } },
+      placementRules: { championPlaces: 1, libertadoresPlaces: { from: 1, to: 2 }, sudamericanaPlaces: { from: 3, to: 3 }, relegationPlaces: 2 },
+      matchdays: generateRoundRobinSchedule(teams, 1).map(day => ({ ...day, fixtures: day.fixtures.map(f => ({ ...f,
+        result: [rank(f.homeTeamId), rank(f.awayTeamId)].sort().join() === [...pair].sort().join() ? { homeGoals: 1, awayGoals: 1 }
+          : rank(f.homeTeamId) < rank(f.awayTeamId) ? { homeGoals: 1, awayGoals: 0 } : { homeGoals: 0, awayGoals: 1 } })) })) };
+  };
+
+  it("a tie that crosses no boundary is a warning: champion, relegations and confirmation stay available", () => {
+    const view = evaluate(tiedLeague([5, 6]));
+    expect(view.blockers).toEqual([]);
+    expect(view.warnings).toContain("Orden provisional entre Club 5, Club 6 (5.º–6.º): el empate no cambia el título, los cupos ni los descensos.");
+    expect(view.honours.awards.find(a => a.label === "Campeón")?.teamId).toBe("t1");
+    expect(view.relegated.map(row => row.teamId)).toEqual(["t5", "t6"]);
+    expect(view.canConfirm).toBe(true);
+  });
+
+  it("a tie across the relegation cut blocks only that decision and withholds the relegations", () => {
+    const view = evaluate(tiedLeague([4, 5]));
+    expect(view.blockers).toEqual(["Desempate sin resolver entre Club 4, Club 5 (4.º–5.º): define el descenso; revisa las decisiones deportivas."]);
+    expect(view.sportingBlockers).toEqual(view.blockers);
+    expect(view.honours.awards.find(a => a.label === "Campeón")?.teamId).toBe("t1");
+    expect(view.relegated).toEqual([]);
   });
 });

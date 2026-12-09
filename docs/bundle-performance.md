@@ -45,6 +45,8 @@ Los nombres llevan hashes que pueden variar con cambios posteriores. Vite decide
 
 `React.lazy` se declara fuera de `App` para conservar la identidad de los componentes. Cada panel tiene su propio `Suspense`, con un estado de carga accesible. El calendario conserva el montaje una vez abierto y se oculta al volver al resumen; una prueba comprueba que una edición sin guardar sobrevive a ese recorrido. Se conservaron las condiciones y claves anteriores de los demás paneles.
 
+Los casos de uso de planificación (`plan-season`, que arrastra el cierre y las fichas de cupos) se cargan con el panel «Planificación de temporadas»: `SeasonPlanningAccess` espera a `loadPlanSeason()` (`presentation/plan-season-module.ts`) junto con el panel, y `app.tsx` los usa con `planSeason()`. Así salieron de la carga inicial (de 234,82 kB a 214,24 kB gzip al agregar las fichas al cierre).
+
 ## Límite del JS inicial
 
 `npm run check:bundle` (paso «Tamaño del JS inicial» del job `checks` del CI, después del build) mide el JS inicial con la misma lógica que `npm run analyze:bundle` (`apps/web/scripts/bundle-size.mjs`: entradas más sus importaciones estáticas, gzip de `node:zlib`) y falla si supera `maxInitialGzipBytes` de [`apps/web/bundle-budget.json`](../apps/web/bundle-budget.json). El mensaje de error dice cuánto creció respecto de la línea base (kB y %), por cuánto supera el límite y los valores sugeridos para una línea base nueva.

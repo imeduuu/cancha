@@ -5,6 +5,7 @@ import type { OfficialLeagueSeason } from "../ports/official-league-source";
 import type { TournamentRepository } from "../ports/tournament-repository";
 import { createActivityEvent, saveWithActivity } from "../services/activity-log";
 import { officialRefreshTarget } from "../services/official-refresh-target";
+import { describeRulesDrift, rulesUpdateImpact, type RulesDrift, type RulesUpdateImpact } from "../services/official-rules-drift";
 import { recordSourceRejection } from "../services/source-incidents";
 import {
   buildOfficialSeasonImport, correctedIncidentRevisions, type OfficialSeasonBuildOptions, type OfficialSeasonImportBuild,
@@ -66,12 +67,21 @@ export interface OfficialRefreshPreview {
    * only fit the official table); then applying requires replacing them.
    */
   readonly conflictsMustBeReplaced?: string;
+  /**
+   * The saved rules differ from the current sheet. They are only updated if the person
+   * chooses so; results never change because of it.
+   */
+  readonly rulesUpdate?: OfficialRulesUpdate;
 }
+
+export interface OfficialRulesUpdate extends RulesDrift, RulesUpdateImpact {}
 
 export interface ApplyOfficialRefreshOptions {
   readonly expectedBasis: string;
   /** Replace the conflicting local results with the official ones. */
   readonly replaceConflicts: boolean;
+  /** Update the rules to the current sheet (only if the preview offers it). */
+  readonly updateRules?: boolean;
 }
 
 export interface OfficialRefreshOutcome {
@@ -233,15 +243,50 @@ export function previewOfficialRefresh(
   // The source's own view decides which local results it contradicts.
   const officialFixtures = build({ conflictResolution: "replace" }).officialFixtures;
   const activity = view.findActivity?.() ?? [];
+  let described: { preview: OfficialRefreshPreview; officialResultsFor?: ReadonlySet<string> };
   try {
-    return describe(build({ conflictResolution: "update-preserving-results" }), officialFixtures, existing, activity);
+    described = { preview: describe(build({ conflictResolution: "update-preserving-results", rules: "keep" }), officialFixtures, existing, activity) };
   } catch (keepingError) {
     const conflicts = conflictingFixtureIds(existing, officialFixtures);
     if (!conflicts.length) throw keepingError;
-    const replacing = build({ conflictResolution: "update-preserving-results", officialResultsFor: new Set(conflicts) });
-    return describe(replacing, officialFixtures, existing, activity,
-      keepingError instanceof Error ? keepingError.message : String(keepingError));
+    const officialResultsFor = new Set(conflicts);
+    const replacing = build({ conflictResolution: "update-preserving-results", rules: "keep", officialResultsFor });
+    described = { officialResultsFor, preview: describe(replacing, officialFixtures, existing, activity,
+      keepingError instanceof Error ? keepingError.message : String(keepingError)) };
   }
+  const rulesUpdate = describeRulesUpdate(existing, view, activity, () => build({
+    conflictResolution: "update-preserving-results", rules: "refresh",
+    ...(described.officialResultsFor ? { officialResultsFor: described.officialResultsFor } : {}),
+  }).tournament);
+  return rulesUpdate ? { ...described.preview, rulesUpdate } : described.preview;
+}
+
+/**
+ * Compares the saved rules with the current sheet. Only the rules of the updated build
+ * are taken: the results of the saved tournament stay, so the impact is the rules' own.
+ */
+function describeRulesUpdate(
+  existing: Tournament, view: TournamentRepository, activity: readonly ActivityEvent[], refreshed: () => Tournament,
+): OfficialRulesUpdate | undefined {
+  let current: Tournament;
+  try { current = refreshed(); } catch { return undefined; }
+  const drift = describeRulesDrift(existing, current);
+  if (!drift) return undefined;
+  const updated = withRulesOf(existing, current);
+  return { ...drift, ...rulesUpdateImpact(existing, updated, view.findAll(), activity) };
+}
+
+/** `tournament` with the rule fields of `source`. */
+function withRulesOf(tournament: Tournament, source: Tournament): Tournament {
+  const { placementRules: _zones, rulesNote: _note, competitionRules: _rules, pointsSystem: _points, ...rest } = tournament;
+  return {
+    ...rest,
+    tieBreakers: source.tieBreakers,
+    ...(source.pointsSystem ? { pointsSystem: source.pointsSystem } : {}),
+    ...(source.competitionRules ? { competitionRules: source.competitionRules } : {}),
+    ...(source.placementRules ? { placementRules: source.placementRules } : {}),
+    ...(source.rulesNote !== undefined ? { rulesNote: source.rulesNote } : {}),
+  };
 }
 
 function conflictingFixtureIds(existing: Tournament, officialFixtures: readonly Fixture[]): string[] {
@@ -266,17 +311,20 @@ export function applyOfficialRefresh(
     throw new DomainError("El torneo cambió después de la revisión. Vuelve a revisar los cambios oficiales antes de aplicarlos.");
   }
   const preview = previewOfficialRefresh(tournamentId, publishedSeason, repository, now);
-  if (!preview.hasChanges) return { tournament: existing, applied: false, preview };
+  const rulesUpdate = options.updateRules ? preview.rulesUpdate : undefined;
+  if (!preview.hasChanges && !rulesUpdate) return { tournament: existing, applied: false, preview };
   if (preview.conflictsMustBeReplaced && !options.replaceConflicts) {
     throw new DomainError(`${preview.conflictsMustBeReplaced} Para aplicar la actualización hay que reemplazar los resultados propios en conflicto.`);
   }
   const target = assertRefreshable(existing, publishedSeason);
-  const otherChanges = preview.newFixtures.length + preview.newResults.length + preview.rescheduled.length + preview.removed.length;
+  const otherChanges = preview.newFixtures.length + preview.newResults.length + preview.rescheduled.length + preview.removed.length
+    + (rulesUpdate ? 1 : 0);
   // Keeping every conflicting local result with nothing else new leaves the tournament as it is.
   if (!options.replaceConflicts && otherChanges === 0) return { tournament: existing, applied: false, preview };
   const replaced = options.replaceConflicts ? preview.conflicts.map(conflict => conflict.fixtureId) : [];
   const build = buildOfficialSeasonImport(publishedSeason, repository, now, {
     conflictResolution: "update-preserving-results",
+    rules: rulesUpdate ? "refresh" : "keep",
     ...(replaced.length ? { officialResultsFor: new Set(replaced) } : {}),
   }, target.league, reason => recordSourceRejection(repository, publishedSeason, reason));
   const kept = options.replaceConflicts ? [] : preview.conflicts.map(conflict => conflict.fixtureId);
@@ -288,6 +336,7 @@ export function applyOfficialRefresh(
     replaced.length && `${replaced.length} resultados propios reemplazados`,
     kept.length && `${kept.length} resultados propios conservados`,
     preview.removed.length && `${preview.removed.length} partidos retirados`,
+    rulesUpdate && "reglas actualizadas a la ficha vigente",
   ].filter(Boolean);
   saveWithActivity(repository, build.tournament, createActivityEvent(build.tournament, {
     action: "tournament-imported",
@@ -304,6 +353,7 @@ export function applyOfficialRefresh(
       removed: preview.removed.length,
       conflictsReplaced: replaced,
       conflictsKept: kept,
+      ...(rulesUpdate ? { rulesUpdated: JSON.parse(JSON.stringify(rulesUpdate)) as OfficialRulesUpdate } : {}),
       ...(build.corrected ? { sourceIncidentRevisions: correctedIncidentRevisions(repository, build.season) } : {}),
     },
   }, now));

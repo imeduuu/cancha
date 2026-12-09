@@ -11,7 +11,7 @@ import { normalizeTeamName } from "../../domain/services/team-name";
 import { isValidMatchResult } from "../../domain/services/match-result-validation";
 import { validateTournamentIntegrity } from "../../domain/services/tournament-integrity";
 import { advanceTournamentProgress } from "./advance-tournament-progress";
-import { applyCompetitionRulesConfiguration } from "../../domain/services/competition-rules";
+import { applyCompetitionRulesConfiguration, getCompetitionRulesConfiguration } from "../../domain/services/competition-rules";
 import { getTournamentCompetitionId } from "../../domain/services/tournament-history";
 import { validateFixturePairings } from "../../domain/services/fixture-pairing-validation";
 import type {
@@ -36,6 +36,39 @@ const officialTieBreakers = [
   "wins",
   "headToHead",
 ] as const;
+
+/**
+ * The rules a preserving update keeps. Without a choice (the import tool): the saved
+ * configuration, points and tie-breakers, with the zones the source publishes.
+ */
+function preservedRules(preserving: Tournament, fresh: Tournament, choice: OfficialSeasonBuildOptions["rules"]): Partial<Tournament> {
+  const saved = {
+    ...(preserving.competitionRules ? { competitionRules: preserving.competitionRules } : {}),
+    ...(preserving.pointsSystem ? { pointsSystem: preserving.pointsSystem } : {}),
+    tieBreakers: preserving.tieBreakers,
+  };
+  if (choice === "keep") {
+    return {
+      ...saved,
+      placementRules: preserving.placementRules,
+      rulesNote: preserving.rulesNote,
+    };
+  }
+  if (choice !== "refresh") return saved;
+  const preset = getCompetitionRulesConfiguration(preserving.id);
+  if (!preset) return saved;
+  return {
+    competitionRules: { ...preserving.competitionRules, ...fresh.competitionRules! },
+    ...(fresh.pointsSystem ? { pointsSystem: fresh.pointsSystem } : saved.pointsSystem ? { pointsSystem: saved.pointsSystem } : {}),
+    tieBreakers: preset.tieBreakers ? fresh.tieBreakers : preserving.tieBreakers,
+  };
+}
+
+/** «Keep» may carry absent zones or note: they stay absent, not as undefined fields. */
+function withoutUndefinedRules(tournament: Tournament): Tournament {
+  const { placementRules, rulesNote, ...rest } = tournament;
+  return { ...rest, ...(placementRules ? { placementRules } : {}), ...(rulesNote !== undefined ? { rulesNote } : {}) };
+}
 
 export type ImportConflictResolution = "copy" | "update-preserving-results" | "replace";
 
@@ -352,6 +385,14 @@ export interface OfficialSeasonBuildOptions {
    * official one. Their local scorers and events are dropped, since they no longer match.
    */
   readonly officialResultsFor?: ReadonlySet<string>;
+  /**
+   * Only with "update-preserving-results", for «Actualizar con resultados oficiales».
+   * "keep": the saved rules stay as they are (tie-breakers, points, configuration, zones and note).
+   * "refresh": the rules take the current sheet (the rule preset and the zones the source
+   * publishes), as a new import would; what the person documented beyond the preset is kept.
+   * Without it, the import keeps the saved configuration and takes the published zones.
+   */
+  readonly rules?: "keep" | "refresh";
 }
 
 /**
@@ -626,8 +667,7 @@ export function buildOfficialSeasonImport(
         : fixture;
     }),
   }));
-  const tournament: Tournament = {
-    ...applyCompetitionRulesConfiguration({
+  const freshRules = applyCompetitionRulesConfiguration({
     id: season.id,
     competitionId: getTournamentCompetitionId(season.id),
     name: `${season.name} ${season.season}`,
@@ -658,16 +698,16 @@ export function buildOfficialSeasonImport(
         },
       }
       : {}),
-    }),
+    });
+  const built: Tournament = {
+    ...freshRules,
     ...(preserving ? {
       ...(preserving.players ? { players: preserving.players } : {}),
+      ...preservedRules(preserving, freshRules, options.rules),
       ...(preserving.playerRegistrations ? { playerRegistrations: preserving.playerRegistrations } : {}),
       ...(preserving.lineupRules ? { lineupRules: preserving.lineupRules } : {}),
       ...(preserving.matchRegulations ? { matchRegulations: preserving.matchRegulations } : {}),
       ...(preserving.seasonPreparation ? { seasonPreparation: preserving.seasonPreparation } : {}),
-      ...(preserving.competitionRules ? { competitionRules: preserving.competitionRules } : {}),
-      ...(preserving.pointsSystem ? { pointsSystem: preserving.pointsSystem } : {}),
-      tieBreakers: preserving.tieBreakers,
       ...(preserving.archived !== undefined ? { archived: preserving.archived } : {}),
     } : {}),
     id: tournamentId,
@@ -678,6 +718,7 @@ export function buildOfficialSeasonImport(
       record.participantIds.some(id => !teams.some(team => team.id === id)) && !record.invalidation
         ? { ...record, invalidation: { at: timestamp, reason: "La fuente cambió los participantes de la competición; se conserva el antecedente oficial." } } : record) } : {}),
   };
+  const tournament = preserving && options.rules === "keep" ? withoutUndefinedRules(built) : built;
 
   if (tournament.competitionRules && tournament.competitionRules.season !== season.season) {
     throw new DomainError(

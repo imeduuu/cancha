@@ -1,11 +1,13 @@
 import { useRef, useState } from "react";
 import { DomainError } from "@cancha/core/domain/domain-error";
-import type { MatchResult, MatchSchedule, Tournament } from "@cancha/core/domain/entities/tournament";
+import type { MatchResult, MatchSchedule, Tournament, TournamentPlacementRules } from "@cancha/core/domain/entities/tournament";
+import type { RulesDependent, RulesSnapshot, RulesDriftKind } from "@cancha/core/application/services/official-rules-drift";
+import { tieBreakerOptions } from "@cancha/core/domain/value-objects/tie-breaker";
 import type { OfficialLeagueSeason, OfficialLeagueSource, OfficialLeagueId } from "@cancha/core/application/ports/official-league-source";
 import type { TournamentRepository } from "@cancha/core/application/ports/tournament-repository";
 import { officialRefreshTarget } from "@cancha/core/application/services/official-refresh-target";
 import {
-  applyOfficialRefresh, previewOfficialRefresh, type OfficialRefreshFixture, type OfficialRefreshPreview,
+  applyOfficialRefresh, previewOfficialRefresh, type OfficialRefreshFixture, type OfficialRefreshPreview, type OfficialRulesUpdate,
 } from "@cancha/core/application/use-cases/refresh-official-tournament";
 import { loadOfficialLeagueSource } from "../../infrastructure/external-services/load-official-league-source";
 import { useLibraryWrite } from "../library-write-context";
@@ -46,6 +48,55 @@ function errorState(caught: unknown): State {
   };
 }
 
+const rulesCopy = copy.rules;
+
+function tieBreakers(snapshot: RulesSnapshot): string {
+  return snapshot.tieBreakers.map(value => tieBreakerOptions.find(option => option.value === value)?.label ?? value)
+    .join(", ") || rulesCopy.none;
+}
+
+function zones(rules: TournamentPlacementRules | undefined): string {
+  if (!rules) return rulesCopy.noZones;
+  const parts: string[] = [];
+  if (rules.championPlaces) parts.push(`${rulesCopy.zone.championPlaces} ${rulesCopy.firstPlaces(rules.championPlaces)}`);
+  for (const key of ["libertadoresPlaces", "libertadoresQualifyingPlaces", "sudamericanaPlaces", "playoffPlaces", "relegationPlayoffPlaces"] as const) {
+    const range = rules[key];
+    if (range) parts.push(`${rulesCopy.zone[key]} ${rulesCopy.places(range.from, range.to)}`);
+  }
+  if (rules.relegationPlaces) parts.push(`${rulesCopy.zone.relegationPlaces} ${rulesCopy.lastPlaces(rules.relegationPlaces)}`);
+  return parts.join(", ") || rulesCopy.noZones;
+}
+
+function verification(snapshot: RulesSnapshot): string {
+  const value = snapshot.verification;
+  if (!value) return rulesCopy.none;
+  return `${rulesCopy.standings} ${rulesCopy.verification[value.standings]}, ${rulesCopy.placements} ${rulesCopy.verification[value.placements]}`;
+}
+
+function points(snapshot: RulesSnapshot): string {
+  const value = snapshot.pointsSystem;
+  return value ? rulesCopy.points(value.win, value.draw, value.loss) : rulesCopy.none;
+}
+
+/** «Desempates: antes → después», in plain words; notes and sources only by name. */
+function ruleChanges(update: OfficialRulesUpdate): string[] {
+  const describe: Record<RulesDriftKind, (snapshot: RulesSnapshot) => string | undefined> = {
+    "tie-breakers": tieBreakers, points, zones: snapshot => zones(snapshot.placementRules), verification, notes: () => undefined,
+  };
+  return update.kinds.map(kind => {
+    const before = describe[kind](update.before);
+    const after = describe[kind](update.after);
+    return before === undefined || after === undefined ? rulesCopy.kinds[kind] : `${rulesCopy.kinds[kind]}: ${before} → ${after}`;
+  });
+}
+
+/** «El cierre confirmado deberá revisarse de nuevo; la Copa Libertadores 2027 quedará marcada como desactualizada». */
+function dependentsSentence(dependents: readonly RulesDependent[]): string | undefined {
+  if (!dependents.length) return undefined;
+  const text = dependents.map(d => rulesCopy.dependents[d.kind](d.tournamentName)).join("; ");
+  return `${text.charAt(0).toLocaleUpperCase("es")}${text.slice(1)}.`;
+}
+
 function Section({ title, items }: { title: string; items: readonly string[] }) {
   if (!items.length) return null;
   return (
@@ -59,13 +110,17 @@ function Section({ title, items }: { title: string; items: readonly string[] }) 
 export function OfficialRefreshPanel({ tournament, repository, onApplied, loadSource = loadOfficialLeagueSource }: {
   tournament: Tournament;
   repository: TournamentRepository;
-  onApplied: (tournament: Tournament) => void;
+  /** `message`: the confirmation to show; without it, the default one. */
+  onApplied: (tournament: Tournament, message?: string) => void;
   /** Tests inject a source; the app loads the importer of the tournament's league. */
   loadSource?: (league: OfficialLeagueId) => Promise<OfficialLeagueSource>;
 }) {
   const runWrite = useLibraryWrite();
   const [state, setState] = useState<State>({ kind: "idle" });
-  const [confirming, setConfirming] = useState(false);
+  const [confirming, setConfirming] = useState<null | "rules" | "conflicts">(null);
+  const [updateRules, setUpdateRules] = useState(true);
+  /** Chosen in the rules dialog, carried to the conflicts one. */
+  const [rulesChosen, setRulesChosen] = useState(false);
   const [applying, setApplying] = useState(false);
   const request = useRef(0);
   const target = officialRefreshTarget(tournament);
@@ -94,22 +149,23 @@ export function OfficialRefreshPanel({ tournament, repository, onApplied, loadSo
     }
   }
 
-  async function apply(replaceConflicts: boolean) {
+  async function apply(replaceConflicts: boolean, withRules: boolean) {
     if (state.kind !== "preview" || applying) return;
-    setConfirming(false);
+    setConfirming(null);
     setApplying(true);
     try {
       const outcome = await runWrite(() => {
         try {
           const result = applyOfficialRefresh(tournament.id, state.season, repository,
-            { expectedBasis: state.preview.basis, replaceConflicts });
+            { expectedBasis: state.preview.basis, replaceConflicts, updateRules: withRules });
           return { ok: true as const, result };
         } catch (error) { return { ok: false as const, error }; }
       });
       if (!outcome.ok) throw outcome.error;
       // Only once the write is confirmed (with an account, by the server).
       if (outcome.result.applied) {
-        onApplied(outcome.result.tournament);
+        const rulesOnly = withRules && !state.preview.hasChanges;
+        onApplied(outcome.result.tournament, rulesOnly ? rulesCopy.applied : undefined);
         setState({ kind: "idle" });
       } else {
         setState({ kind: "notice", message: copy.keptOnly });
@@ -124,6 +180,22 @@ export function OfficialRefreshPanel({ tournament, repository, onApplied, loadSo
   const preview = state.kind === "preview" ? state.preview : undefined;
   const conflicts = preview?.conflicts ?? [];
   const mustReplace = Boolean(preview?.conflictsMustBeReplaced);
+  const rulesUpdate = preview?.rulesUpdate;
+  const offersChanges = Boolean(preview?.hasChanges || rulesUpdate);
+
+  function start() {
+    if (!preview) return;
+    const withRules = Boolean(rulesUpdate && (updateRules || !preview.hasChanges));
+    setRulesChosen(withRules);
+    if (withRules) setConfirming("rules");
+    else if (conflicts.length) setConfirming("conflicts");
+    else void apply(false, false);
+  }
+
+  function confirmRules() {
+    if (conflicts.length) setConfirming("conflicts");
+    else void apply(false, true);
+  }
 
   return (
     <section className="preview-panel official-refresh-panel" aria-label={toolNames.officialRefresh}>
@@ -143,7 +215,7 @@ export function OfficialRefreshPanel({ tournament, repository, onApplied, loadSo
           )}
         </div>
       )}
-      {preview && !preview.hasChanges && <p role="status">{copy.noChanges}</p>}
+      {preview && !offersChanges && <p role="status">{copy.noChanges}</p>}
       {preview?.hasChanges && (
         <div className="official-refresh-summary">
           <h3>{copy.summaryTitle}</h3>
@@ -166,12 +238,26 @@ export function OfficialRefreshPanel({ tournament, repository, onApplied, loadSo
           )}
         </div>
       )}
+      {rulesUpdate && (
+        <div className="official-refresh-summary official-refresh-rules">
+          <h3>{rulesCopy.title}</h3>
+          <p>{rulesCopy.intro}</p>
+          <ul>{ruleChanges(rulesUpdate).map(item => <li key={item}>{item}</li>)}</ul>
+          {rulesUpdate.standingsChange && <p>{rulesCopy.standingsChange}</p>}
+          {dependentsSentence(rulesUpdate.dependents) && <p>{dependentsSentence(rulesUpdate.dependents)}</p>}
+          {preview?.hasChanges && (
+            <label>
+              <input type="checkbox" checked={updateRules} onChange={event => setUpdateRules(event.target.checked)} />
+              {rulesCopy.update}
+            </label>
+          )}
+        </div>
+      )}
       <div className="official-refresh-actions">
-        {preview?.hasChanges ? (
+        {offersChanges ? (
           <>
-            <button className="primary-button" type="button" disabled={applying}
-              onClick={() => { if (conflicts.length) setConfirming(true); else void apply(false); }}>
-              {applying ? copy.applying : copy.apply}
+            <button className="primary-button" type="button" disabled={applying} onClick={start}>
+              {applying ? copy.applying : preview?.hasChanges ? copy.apply : rulesCopy.applyRules}
             </button>
             <button className="btn-secondary" type="button" disabled={applying} onClick={() => { void review(); }}>
               {copy.reviewAgain}
@@ -183,7 +269,20 @@ export function OfficialRefreshPanel({ tournament, repository, onApplied, loadSo
           </button>
         )}
       </div>
-      {confirming && preview && (
+      {confirming === "rules" && rulesUpdate && (
+        <ConfirmationDialog
+          open
+          busy={applying}
+          title={rulesCopy.dialogTitle}
+          description={rulesUpdate.standingsChange ? `${rulesCopy.dialogDescription} ${rulesCopy.standingsChange}` : rulesCopy.dialogDescription}
+          details={<ul>{ruleChanges(rulesUpdate).map(item => <li key={item}>{item}</li>)}</ul>}
+          {...(dependentsSentence(rulesUpdate.dependents) ? { warning: dependentsSentence(rulesUpdate.dependents) } : {})}
+          confirmLabel={rulesCopy.confirm}
+          onConfirm={confirmRules}
+          onCancel={() => setConfirming(null)}
+        />
+      )}
+      {confirming === "conflicts" && preview && (
         <ConfirmationDialog
           open
           busy={applying}
@@ -191,9 +290,9 @@ export function OfficialRefreshPanel({ tournament, repository, onApplied, loadSo
           description={mustReplace ? copy.dialogDescriptionMustReplace : copy.dialogDescription}
           warning={copy.dialogWarning(conflicts.length)}
           confirmLabel={copy.replace}
-          alternateActions={mustReplace ? [] : [{ label: copy.keep, onSelect: () => { void apply(false); } }]}
-          onConfirm={() => { void apply(true); }}
-          onCancel={() => setConfirming(false)}
+          alternateActions={mustReplace ? [] : [{ label: copy.keep, onSelect: () => { void apply(false, rulesChosen); } }]}
+          onConfirm={() => { void apply(true, rulesChosen); }}
+          onCancel={() => setConfirming(null)}
         />
       )}
     </section>

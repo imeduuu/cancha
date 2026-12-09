@@ -1,5 +1,6 @@
 import {projectNationalCup,nationalCupReviewState} from "./national-cup-planning";
 import {evaluateSeasonClosure} from "./season-closure";
+import {seasonPreparationRulesReviews} from "./official-rules-drift";
 import {isChileanAscenso} from "../../domain/services/chilean-ascenso-playoff-progression";
 import type {Tournament} from "../../domain/entities/tournament";
 import type {Team} from "../../domain/entities/team";
@@ -13,13 +14,16 @@ import {seasonCompetition} from "../../domain/services/season-preparation";
 import {canStartNewSeason,getTournamentCompletionStatus} from "../../domain/services/tournament-history";
 import {hasUnverifiedCompetitionRules} from "../../domain/services/competition-rules";
 import {calculateTournamentStatistics,isValidPlayedFixture} from "../../domain/services/tournament-statistics";
-import {calculateStandings,getUnresolvedStandingsTieGroups} from "../../domain/services/standings";
+import {calculateStandings} from "../../domain/services/standings";
+import {scopeUnresolvedTies} from "../../domain/services/standings-tie-scope";
+import {singleTableLeague} from "../../domain/services/single-table-league";
 import {normalizeTeamName} from "../../domain/services/team-name";
 import {validateTournamentIntegrity} from "../../domain/services/tournament-integrity";
 import {buildClubProfiles,clubOccurrenceKey} from "./club-history";
 import {competitionIdentity,seasonOrigins,seasonOverview} from "./competition-center";
 import {userFacingLabels} from "./user-facing-labels";
-import {continentalProjection,nationalContinentalProjection,continentalPlanState,entryKey,sourceScenario} from "./continental-projection";
+import {continentalProjection,continentalPlanState,entryKey,sourceScenario} from "./continental-projection";
+import {nationalQualification,slotSheetCountry} from "./national-qualification";
 
 export type PlanningState="Lista para revisión"|"Pendiente de resultados"|"Pendiente de desempate"|"Pendiente de reglamento"|"Pendiente de participantes"|"Conflicto de identidad"|"Dependencia desactualizada"|"Planificación local";
 export interface SeasonPlanningInput {
@@ -175,11 +179,12 @@ export function projectSeasonPlanning(input:SeasonPlanningInput,tournaments:read
  if(input.targetId && !targets.some(t=>t.id===input.targetId))block("Pendiente de participantes","El destino seleccionado no corresponde a la edición y competición previstas.");
  for(const target of targets){
   if(target.nationalCupPlanning?.reviews.some(r=>nationalCupReviewState(r,tournaments,activity)==="Dependencia desactualizada"))states.add("Dependencia desactualizada");
+  for(const review of seasonPreparationRulesReviews(target,tournaments,activity)){states.add("Dependencia desactualizada");notes.push(`${target.name}: las reglas de ${review.sourceName} cambiaron después de prepararla; revisa sus participantes.`);}
   for(const id of seasonOrigins(target,activity))dependency(id,`Origen registrado de ${target.name}`,true);
   const last=target.continentalPlans?.[target.continentalPlans.length-1];if(last && continentalPlanState(last,tournaments,activity).startsWith("Desactualizada"))states.add("Dependencia desactualizada");
   for(const id of last?.sourceTournamentIds ?? [])dependency(id,`Procedencia continental registrada de ${target.name}`,true);
  }
- const international=source && !competitionIdentity(source).startsWith("conmebol-") && (source.competitionRules?.internationalQualification || source.placementRules?.libertadoresPlaces || source.placementRules?.sudamericanaPlaces)?nationalContinentalProjection(source,tournaments,activity):undefined;
+ const international=source && !competitionIdentity(source).startsWith("conmebol-") && (slotSheetCountry(source) || source.competitionRules?.internationalQualification || source.placementRules?.libertadoresPlaces || source.placementRules?.sudamericanaPlaces)?nationalQualification(source,tournaments,activity):undefined;
  if(international)for(const id of international.dependencyIds)dependency(id,"Dependencia de cupos internacionales registrada",true);
  for(const t of [source,partner].filter((t):t is Tournament=>!!t)){
   if(tournaments.filter(other=>competitionIdentity(other)===competitionIdentity(t) && other.season===t.season).length>1){states.add("Pendiente de participantes");notes.push(`${t.name}: hay otras versiones de la misma temporada; se usa solo el ID elegido expresamente: ${t.id}.`);}
@@ -198,7 +203,8 @@ export function projectSeasonPlanning(input:SeasonPlanningInput,tournaments:read
    if(simulatedClosed(t))notes.push(`${t.name}: escenario simulado con cierre confirmado; su reglamento no está verificado.`);
    else states.add("Pendiente de reglamento");
   }
-  if(t.competitionType!=="cup" && t.format!=="staged" && t.matchdays.every(d=>d.phaseName===undefined) && fixtures.length && fixtures.every(({day,f})=>isValidPlayedFixture(t,day,f)) && !t.teams.some(team=>team.groupName) && getUnresolvedStandingsTieGroups(t,calculateStandings(t)).length)states.add("Pendiente de desempate");
+  const league=singleTableLeague(t);
+  if(league.competitionType!=="cup" && league.format!=="staged" && league.matchdays.every(d=>d.phaseName===undefined) && fixtures.length && fixtures.every(({day,f})=>isValidPlayedFixture(t,day,f)) && !league.teams.some(team=>team.groupName) && scopeUnresolvedTies(t,calculateStandings(t)).some(tie=>tie.decisions.length))states.add("Pendiente de desempate");
  }
  if(!targets.length || targets.some(t=>!t.competitionRules || hasUnverifiedCompetitionRules(t))){
   if(simulatedSources)notes.push("Escenario simulado: el reglamento de la temporada de destino queda pendiente.");
