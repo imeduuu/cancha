@@ -1,6 +1,27 @@
 # Changelog
 
-## [Sin publicar]
+## [1.2.1] - 2026-12-08
+
+Versión de corrección sobre la v1.2.0. Un empate sin resolver ya no bloquea todo el cierre, la Série A importada en una fase tiene tabla final, Argentina recibe sus cupos 2027 aunque falten los promedios, la clasificación internacional del cierre sigue las fichas de cupos 2027 y las reglas guardadas desactualizadas se ponen al día desde «Actualizar con resultados oficiales». El formato de los respaldos sigue siendo JSON v7: lo nuevo es la resolución documentada de los descensos de la Liga Profesional, un campo opcional, así que los respaldos y bibliotecas anteriores se abren sin migrar nada.
+
+### Corregido: un empate sin resolver ya no bloquea todo el cierre
+
+- Un empate que los criterios no separan (por ejemplo, por falta de tarjetas) bloquea sólo las decisiones cuyo límite cruza: título, cupos o descenso. Si no cruza ninguno, queda como orden provisional y el campeón, los descensos y la confirmación siguen disponibles. Caso real: Grêmio y Mirassol (15.º–16.º) en la Série A 2026.
+- La Série A importada de ESPN (una sola fase de 38 fechas) se reconoce como liga a dos ruedas: tiene campeón, tabla final y descensos calculados.
+- La ficha de la Série A 2026 queda verificada en cupos y descenso (REC arts. 6.º, 7.º y 8.º), con las plazas base del REC (1.º–4.º, 5.º, 6.º–11.º y 17.º–20.º). Las bibliotecas locales con la ficha anterior la actualizan al abrirse.
+- Cupos 2027: una liga 2026 con la tabla final calculada y sin bloqueos deportivos, a la que sólo le falta acreditar el cierre (como la cobertura de ESPN), da cupos «Provisional» con el motivo en vez de «Por definir». Un bloqueo deportivo real los sigue dejando «Por definir». «Preparar siguiente edición» sigue exigiendo el cierre confirmado.
+- El aviso «Orden provisional» dice cuántos partidos faltan; la lista (local–visita y fecha) queda en «Más información», sin identificadores técnicos.
+
+### Corregido: la Libertadores 2027 ya no deja a Argentina entera «Por definir» sin promedios
+
+- Sin los promedios 2024–2025, «Preparar Libertadores 2027» asigna igual Argentina 1 y 2 (campeones del Apertura y el Clausura) y 3 (Copa Argentina), como «Provisional» hasta conocer los descensos (art. 28.2.1). Argentina 4–6 y la Sudamericana quedan «Por definir» y dicen exactamente qué temporadas faltan.
+- En «Cerrar temporada», la Liga Profesional ofrece «Descensos oficiales <año>»: se registran los dos descendidos con el documento de la AFA o la LPF (resolución documentada, campo opcional de v7). Con ese registro se reparten todos los cupos argentinos.
+- Un empate sin resolver en una tabla de origen (Tabla General, Série A, Liga de Primera) deja «Por definir» sólo los cupos que puede cambiar, no todo el país.
+
+### Corregido: la clasificación internacional usa las fichas de cupos 2027
+
+- La clasificación internacional de «Cerrar temporada» (y de las decisiones deportivas, el archivo y la planificación) usa las fichas de cupos 2027: la Série A ya no muestra 5.º–6.º a la fase previa y 7.º–12.º a la Sudamericana, sino lo que dice el REC.
+- Las franjas viejas guardadas en torneos de la biblioteca con sesión se actualizan desde «Actualizar con resultados oficiales» (ver más abajo, T66).
 
 ### Nuevo: actualizar reglas viejas desde «Actualizar con resultados oficiales» (T66)
 
@@ -13,21 +34,9 @@
 - `/torneos/` (con barra final) muestra la biblioteca como `/torneos`; la barra final se quita de cualquier ruta.
 - Un enlace directo a un torneo lo abre desde el primer cuadro: ya no aparece un instante el encabezado del torneo activo.
 
-### Corregido: la Libertadores 2027 ya no deja a Argentina entera «Por definir» sin promedios
+### Para desarrolladores
 
-- Sin los promedios 2024–2025, «Preparar Libertadores 2027» asigna igual Argentina 1 y 2 (campeones del Apertura y el Clausura) y 3 (Copa Argentina), como «Provisional» hasta conocer los descensos (art. 28.2.1). Argentina 4–6 y la Sudamericana quedan «Por definir» y dicen exactamente qué temporadas faltan.
-- En «Cerrar temporada», la Liga Profesional ofrece «Descensos oficiales <año>»: se registran los dos descendidos con el documento de la AFA o la LPF (resolución documentada, campo opcional de v7). Con ese registro se reparten todos los cupos argentinos.
-- Un empate sin resolver en una tabla de origen (Tabla General, Série A, Liga de Primera) deja «Por definir» sólo los cupos que puede cambiar, no todo el país.
-- La clasificación internacional de «Cerrar temporada» (y de las decisiones deportivas, el archivo y la planificación) usa las fichas de cupos 2027: la Série A ya no muestra 5.º–6.º a la fase previa y 7.º–12.º a la Sudamericana, sino lo que dice el REC.
-- Las franjas viejas guardadas en torneos de la biblioteca con sesión se actualizan desde «Actualizar con resultados oficiales» (ver arriba, T66).
-
-### Corregido: un empate sin resolver ya no bloquea todo el cierre
-
-- Un empate que los criterios no separan (por ejemplo, por falta de tarjetas) bloquea sólo las decisiones cuyo límite cruza: título, cupos o descenso. Si no cruza ninguno, queda como orden provisional y el campeón, los descensos y la confirmación siguen disponibles. Caso real: Grêmio y Mirassol (15.º–16.º) en la Série A 2026.
-- La Série A importada de ESPN (una sola fase de 38 fechas) se reconoce como liga a dos ruedas: tiene campeón, tabla final y descensos calculados.
-- La ficha de la Série A 2026 queda verificada en cupos y descenso (REC arts. 6.º, 7.º y 8.º), con las plazas base del REC (1.º–4.º, 5.º, 6.º–11.º y 17.º–20.º). Las bibliotecas locales con la ficha anterior la actualizan al abrirse.
-- Cupos 2027: una liga 2026 con la tabla final calculada y sin bloqueos deportivos, a la que sólo le falta acreditar el cierre (como la cobertura de ESPN), da cupos «Provisional» con el motivo en vez de «Por definir». Un bloqueo deportivo real los sigue dejando «Por definir». «Preparar siguiente edición» sigue exigiendo el cierre confirmado.
-- El aviso «Orden provisional» dice cuántos partidos faltan; la lista (local–visita y fecha) queda en «Más información», sin identificadores técnicos.
+- La prueba de la tanda de penales de `app-fixture-resolution.test.tsx` ya no falla de forma intermitente: vuelve a consultar la fila del partido en cada uso (la apertura del torneo puede montarla de nuevo) y repite cada valor hasta que queda en el campo.
 
 ## [1.2.0] - 2026-12-08
 

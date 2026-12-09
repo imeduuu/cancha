@@ -1,7 +1,7 @@
 {
   "name": "@cancha/official-source-proxy",
   "private": true,
-  "version": "1.2.0",
+  "version": "1.2.1",
   "type": "module",
   "description": "Proxy cerrado de las fuentes oficiales sin CORS (ANFP, ANFA, Copa Argentina, CBF): sólo Node, sin Nest ni Express.",
   "exports": {

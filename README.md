@@ -4,7 +4,7 @@
 
 Cancha es una aplicación para preparar, simular y archivar campeonatos de Chile, Argentina, Brasil y competiciones continentales. Configura equipos, temporadas, reglas y calendarios; importa datos disponibles, registra o simula resultados y consulta tablas, progresiones y antecedentes deportivos. Sin cuenta, la biblioteca queda en este navegador; con cuenta opcional, se sincroniza con el servidor. Consulta [cuenta y biblioteca](#cuenta-y-biblioteca-en-el-servidor), [puntos de guardado](docs/save-checkpoints.md) y [coordinación entre pestañas](docs/cross-tab-write-coordination.md).
 
-La versión actual es **v1.2.0**: temporadas 2027 de Argentina y Brasil, cupos de Libertadores y Sudamericana 2027, actualización de torneos importados con los resultados oficiales y una web desplegada más tolerante al servidor dormido. La v1.1.0 se centró en la experiencia de usuario (inicio, asistente para crear torneos, Resumen, tema claro/oscuro y pantallas de 360 px). El resumen de las diez fases de la v1.0.0 y de cada entrega está en [CHANGELOG.md](CHANGELOG.md).
+La versión actual es **v1.2.1**, una corrección de la v1.2.0 (empates acotados, cupos argentinos sin promedios, clasificación internacional según las fichas 2027 y actualización de reglas desactualizadas). La v1.2.0 trajo temporadas 2027 de Argentina y Brasil, cupos de Libertadores y Sudamericana 2027, actualización de torneos importados con los resultados oficiales y una web desplegada más tolerante al servidor dormido. La v1.1.0 se centró en la experiencia de usuario (inicio, asistente para crear torneos, Resumen, tema claro/oscuro y pantallas de 360 px). El resumen de las diez fases de la v1.0.0 y de cada entrega está en [CHANGELOG.md](CHANGELOG.md).
 
 ## Portafolio
 
