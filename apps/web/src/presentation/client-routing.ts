@@ -1,10 +1,23 @@
 import { useSyncExternalStore } from "react";
 
-let currentPath = typeof window === "undefined" ? "/" : window.location.pathname;
+/** `/torneos/` is `/torneos`: a trailing slash never names another screen. */
+export function canonicalPath(pathname: string): string {
+  return pathname.length > 1 && pathname.endsWith("/") ? pathname.replace(/\/+$/, "") || "/" : pathname;
+}
+
+/** Reads the address bar and drops a trailing slash from it, keeping the query and the hash. */
+function readPath(): string {
+  const { pathname, search, hash } = window.location;
+  const canonical = canonicalPath(pathname);
+  if (canonical !== pathname) window.history.replaceState(window.history.state, "", `${canonical}${search}${hash}`);
+  return canonical;
+}
+
+let currentPath = typeof window === "undefined" ? "/" : readPath();
 const listeners = new Set<() => void>();
 
 function publishPath() {
-  currentPath = window.location.pathname;
+  currentPath = readPath();
   listeners.forEach((listener) => listener());
 }
 
@@ -34,3 +47,10 @@ export function tournamentPath(id: string, section = "resumen") {
   return `/torneos/${encodeURIComponent(id)}/${section}`;
 }
 
+
+/** The tournament a `/torneos/<id>…` route names, if any. */
+export function routeTournamentId(pathname: string): string | undefined {
+  const [root, id] = canonicalPath(pathname).split("/").filter(Boolean);
+  if (root !== "torneos" || !id || id === "nuevo") return undefined;
+  try { return decodeURIComponent(id); } catch { return id; }
+}

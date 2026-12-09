@@ -2,13 +2,24 @@
 
 ## [Sin publicar]
 
+### Nuevo: actualizar reglas viejas desde «Actualizar con resultados oficiales» (T66)
+
+- La vista previa compara las reglas guardadas con la ficha vigente: desempates, puntos, zonas de la tabla, verificación del reglamento y sus notas. Si difieren, muestra «Reglas desactualizadas» con el antes y el después y ofrece actualizarlas sin cambiar ningún resultado («Actualizar reglas», o la casilla «Actualizar también las reglas a la ficha vigente» si además hay cambios de partidos). Funciona con y sin sesión.
+- El diálogo de confirmación nombra lo que deberá revisarse: el cierre confirmado, las ediciones continentales y copas nacionales preparadas desde ese torneo y, si la tabla cambia, los participantes de la temporada siguiente. Nada de eso se modifica: queda marcado como desactualizado (el cierre y las ediciones por su huella; la temporada siguiente por el historial, con un aviso en «Calendario y reglamento» y «Dependencia desactualizada» en la planificación).
+- Un evento `tournament-imported` (`mode: "official-refresh"`) registra el cambio en `after.rulesUpdated`; no hay acción ni campo nuevo en el respaldo v7. Si no se aceptan, las reglas guardadas (incluidas las zonas) se conservan.
+
+### Corregido: rutas
+
+- `/torneos/` (con barra final) muestra la biblioteca como `/torneos`; la barra final se quita de cualquier ruta.
+- Un enlace directo a un torneo lo abre desde el primer cuadro: ya no aparece un instante el encabezado del torneo activo.
+
 ### Corregido: la Libertadores 2027 ya no deja a Argentina entera «Por definir» sin promedios
 
 - Sin los promedios 2024–2025, «Preparar Libertadores 2027» asigna igual Argentina 1 y 2 (campeones del Apertura y el Clausura) y 3 (Copa Argentina), como «Provisional» hasta conocer los descensos (art. 28.2.1). Argentina 4–6 y la Sudamericana quedan «Por definir» y dicen exactamente qué temporadas faltan.
 - En «Cerrar temporada», la Liga Profesional ofrece «Descensos oficiales <año>»: se registran los dos descendidos con el documento de la AFA o la LPF (resolución documentada, campo opcional de v7). Con ese registro se reparten todos los cupos argentinos.
 - Un empate sin resolver en una tabla de origen (Tabla General, Série A, Liga de Primera) deja «Por definir» sólo los cupos que puede cambiar, no todo el país.
 - La clasificación internacional de «Cerrar temporada» (y de las decisiones deportivas, el archivo y la planificación) usa las fichas de cupos 2027: la Série A ya no muestra 5.º–6.º a la fase previa y 7.º–12.º a la Sudamericana, sino lo que dice el REC.
-- Pendiente (T66): actualizar las franjas viejas guardadas en torneos de la biblioteca con sesión, que todavía pintan las zonas de «Tabla».
+- Las franjas viejas guardadas en torneos de la biblioteca con sesión se actualizan desde «Actualizar con resultados oficiales» (ver arriba, T66).
 
 ### Corregido: un empate sin resolver ya no bloquea todo el cierre
 

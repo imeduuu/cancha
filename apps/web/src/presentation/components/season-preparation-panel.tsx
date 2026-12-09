@@ -1,7 +1,8 @@
 import { useLibraryWrite } from "../library-write-context";
 import { useSessionDraft } from "../session-drafts";
 import { navigate, tournamentPath } from "../client-routing";
-import { toolNames } from "../copy";
+import { seasonPreparationReviewCopy, toolNames } from "../copy";
+import { seasonPreparationRulesReviews } from "@cancha/core/application/services/official-rules-drift";
 import { useState } from "react";
 import type { Tournament, RulesVerificationStatus } from "@cancha/core/domain/entities/tournament";
 import type { TournamentRepository } from "@cancha/core/application/ports/tournament-repository";
@@ -37,6 +38,9 @@ export function SeasonPreparationPanel({ tournament: t, repository, source, onCh
   if (!competition || !t.season || t.season <= 2026) return null;
   const fail = (e: unknown) => setError(e instanceof Error ? e.message : "No se pudo completar la operación.");
   return <section aria-label="Preparación de temporada"><h3>Calendario y reglamento · {t.season}</h3>
+    {seasonPreparationRulesReviews(t, repository.findAll(), repository.findActivity?.() ?? []).map(review =>
+      <p key={`${review.sourceTournamentId}:${review.at}`} role="note">
+        {seasonPreparationReviewCopy.sourceRulesChanged(review.sourceName, new Date(review.at).toLocaleDateString("es"))}</p>)}
     <p>Clasificaciones provisionales hasta verificar el reglamento anual. Las reglas de 2026 no se trasladan. La programación local solo se habilita con reglamento verificado y formatos compatibles.</p>
     <p className="season-preparation-incidents">Si la fuente publicó datos dudosos:{" "}
       <a href={tournamentPath(t.id, "herramientas/diagnostico")} onClick={event => {

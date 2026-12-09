@@ -261,6 +261,54 @@ export const officialRefreshCopy = {
   keep: "Conservar los míos",
   applied: "Torneo actualizado con los resultados oficiales.",
   keptOnly: "Conservaste tus resultados y la fuente no trae otros cambios: el torneo queda igual.",
+  rules: {
+    title: "Reglas desactualizadas",
+    intro: "Este torneo se guardó con reglas anteriores a la ficha vigente. Puedes actualizarlas sin cambiar ningún resultado.",
+    kinds: {
+      "tie-breakers": "Desempates",
+      points: "Puntos por partido",
+      zones: "Zonas de la tabla",
+      verification: "Verificación del reglamento",
+      notes: "Notas y fuentes del reglamento",
+    },
+    none: "ninguno",
+    noZones: "sin zonas",
+    verification: { verified: "verificado", provisional: "provisional", pending: "pendiente" },
+    standings: "tabla",
+    placements: "cupos y descensos",
+    points: (win: number, draw: number, loss: number) => `${win}, ${draw} y ${loss}`,
+    zone: {
+      championPlaces: "Campeón",
+      libertadoresPlaces: "Copa Libertadores",
+      libertadoresQualifyingPlaces: "Fase previa de la Libertadores",
+      sudamericanaPlaces: "Copa Sudamericana",
+      playoffPlaces: "Liguilla",
+      relegationPlayoffPlaces: "Promoción",
+      relegationPlaces: "Descenso",
+    },
+    places: (from: number, to: number) => from === to ? `${from}.º` : `${from}.º–${to}.º`,
+    firstPlaces: (count: number) => count === 1 ? "1.º" : `1.º–${count}.º`,
+    lastPlaces: (count: number) => count === 1 ? "último" : `${count} últimos`,
+    standingsChange: "La tabla puede reordenarse o cambiar de zona algún equipo.",
+    update: "Actualizar también las reglas a la ficha vigente",
+    applyRules: "Actualizar reglas",
+    dialogTitle: "Actualizar las reglas a la ficha vigente",
+    dialogDescription: "Se cambian sólo las reglas; los resultados quedan como están.",
+    dependents: {
+      closure: () => "El cierre confirmado deberá revisarse de nuevo",
+      continental: (name: string) => `la ${name} quedará marcada como desactualizada`,
+      "national-cup": (name: string) => `la ${name} quedará marcada como desactualizada`,
+      "next-season": (name: string) => `los participantes de ${name} deberán revisarse`,
+    },
+    confirm: "Actualizar reglas",
+    applied: "Reglas actualizadas a la ficha vigente. Los resultados no cambiaron.",
+  },
+} as const;
+
+/** Temporada preparada cuyo origen cambió sus reglas después («Calendario y reglamento»). */
+export const seasonPreparationReviewCopy = {
+  sourceRulesChanged: (source: string, date: string) =>
+    `Las reglas de ${source} cambiaron el ${date} y su tabla cambió: revisa los participantes planificados de esta temporada.`,
 } as const;
 
 /** Imagen PNG de la tabla de posiciones («Tabla» → «Descargar imagen»). */

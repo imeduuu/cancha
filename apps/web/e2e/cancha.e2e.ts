@@ -181,6 +181,30 @@ test("rutas de torneo admiten apertura directa y navegación Atrás/Adelante", a
   await expect(page).toHaveTitle("Tabla · Cancha");
 });
 
+test("/torneos/ muestra la biblioteca y un enlace directo no pinta antes otro torneo", async ({ page }) => {
+  const active = league("e2e-active", "Liga activa");
+  const linked = league("e2e-linked", "Liga enlazada");
+  await seed(page, [active, linked]);
+  await page.evaluate(id => localStorage.setItem("cancha.activeTournamentId", id), active.id);
+
+  await page.goto("/torneos/");
+  await expect(page).toHaveURL(/\/torneos$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Mis torneos" })).toBeVisible();
+
+  // Every h1 painted from the first frame on.
+  await page.addInitScript(() => {
+    const seen: string[] = [];
+    (window as unknown as { seenHeadings: string[] }).seenHeadings = seen;
+    new MutationObserver(() => document.querySelectorAll("h1").forEach(h => seen.push(h.textContent ?? "")))
+      .observe(document, { childList: true, subtree: true, characterData: true });
+  });
+  await page.goto(`/torneos/${linked.id}/resumen`);
+  await expect(page.getByRole("heading", { level: 1, name: linked.name })).toBeVisible();
+  await expect(page.locator("main.page-shell")).toHaveAttribute("aria-busy", "false");
+  const seen = await page.evaluate(() => (window as unknown as { seenHeadings: string[] }).seenHeadings);
+  expect(seen).not.toContain(active.name);
+});
+
 test("una ruta desconocida muestra «Página no encontrada» y vuelve al inicio", async ({ page }) => {
   const response = await page.goto("/esta-ruta-no-existe");
   // vite preview envía las cabeceras de vercel.json: la CSP no debe bloquear nada (browserAudit).

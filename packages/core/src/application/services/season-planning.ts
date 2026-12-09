@@ -1,5 +1,6 @@
 import {projectNationalCup,nationalCupReviewState} from "./national-cup-planning";
 import {evaluateSeasonClosure} from "./season-closure";
+import {seasonPreparationRulesReviews} from "./official-rules-drift";
 import {isChileanAscenso} from "../../domain/services/chilean-ascenso-playoff-progression";
 import type {Tournament} from "../../domain/entities/tournament";
 import type {Team} from "../../domain/entities/team";
@@ -178,6 +179,7 @@ export function projectSeasonPlanning(input:SeasonPlanningInput,tournaments:read
  if(input.targetId && !targets.some(t=>t.id===input.targetId))block("Pendiente de participantes","El destino seleccionado no corresponde a la edición y competición previstas.");
  for(const target of targets){
   if(target.nationalCupPlanning?.reviews.some(r=>nationalCupReviewState(r,tournaments,activity)==="Dependencia desactualizada"))states.add("Dependencia desactualizada");
+  for(const review of seasonPreparationRulesReviews(target,tournaments,activity)){states.add("Dependencia desactualizada");notes.push(`${target.name}: las reglas de ${review.sourceName} cambiaron después de prepararla; revisa sus participantes.`);}
   for(const id of seasonOrigins(target,activity))dependency(id,`Origen registrado de ${target.name}`,true);
   const last=target.continentalPlans?.[target.continentalPlans.length-1];if(last && continentalPlanState(last,tournaments,activity).startsWith("Desactualizada"))states.add("Dependencia desactualizada");
   for(const id of last?.sourceTournamentIds ?? [])dependency(id,`Procedencia continental registrada de ${target.name}`,true);

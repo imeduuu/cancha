@@ -22,7 +22,7 @@ import { AccountAccess } from "./components/account-access";
 import { ThemeSelect } from "./components/theme-select";
 import { localLibraryNeedsMigration } from "../infrastructure/persistence/local-library-migration";
 import { DeferredPanel } from "./components/deferred-panel";
-import { navigate, tournamentPath, usePathname } from "./client-routing";
+import { canonicalPath, navigate, routeTournamentId, tournamentPath, usePathname } from "./client-routing";
 import { publishedSeasonSource } from "../infrastructure/external-services/load-official-league-source";
 import { groupCompetitions } from "@cancha/core/application/services/competition-center";
 import { lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -708,8 +708,11 @@ function Application({ libraryBackend }: AppProps) {
       }
       const activeId = repository.getActiveTournamentId();
       const inUniverse = tournamentsInUniverse(recoveryReport.tournaments, savedUniverseLibrary);
-      const savedTournament = inUniverse.find(({ id }) => id === activeId)
-        ?? inUniverse[0];
+      // Un enlace directo abre su torneo desde el primer cuadro: nunca se pinta antes el activo.
+      const routeId = routeTournamentId(window.location.pathname);
+      const routeTournament = routeId === undefined ? undefined : inUniverse.find(({ id }) => id === routeId);
+      const savedTournament = routeTournament
+        ?? (routeId === undefined ? inUniverse.find(({ id }) => id === activeId) ?? inUniverse[0] : undefined);
       if (savedTournament) {
         const loadingScopedRepository = createScopedTournamentRepository(
           repository,
@@ -721,9 +724,11 @@ function Application({ libraryBackend }: AppProps) {
         setTournament(preparedTournament);
         setSavedTournaments(repository.findAll());
         setSelectedLeg(getInitialTournamentLeg(preparedTournament));
-        // En el inicio se ofrece «Continuar con…»; las demás rutas abren el torneo.
-        if (window.location.pathname !== "/") setScreen("tournament");
-      } else {
+        // En el inicio se ofrece «Continuar con…»; «Mis torneos» y «Crear torneo» los pone la ruta;
+        // las demás rutas abren el torneo.
+        const path = canonicalPath(window.location.pathname);
+        if (path !== "/" && path !== "/torneos" && path !== "/torneos/nuevo") setScreen("tournament");
+      } else if (!inUniverse.length) {
         repository.setActiveTournamentId(null);
       }
     } catch (error) {
@@ -914,11 +919,11 @@ function Application({ libraryBackend }: AppProps) {
     }
   }
 
-  function handleOfficialRefreshApplied(updatedTournament: Tournament) {
+  function handleOfficialRefreshApplied(updatedTournament: Tournament, message: string = officialRefreshCopy.applied) {
     setTournament(updatedTournament);
     setSavedTournaments(repository.findAll());
     refreshSourceActivity();
-    notify(officialRefreshCopy.applied);
+    notify(message);
     setPersistenceStatus("saved");
   }
 
