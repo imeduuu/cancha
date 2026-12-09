@@ -431,4 +431,12 @@ describe("validateTournamentIntegrity", () => {
     expect(validateTournamentIntegrity(invalid).join(" "))
       .toContain('los participantes no clasificaron desde "Quarterfinals"');
   });
+
+  it("acepta una temporada que cruza el año y rechaza un año de cierre que no es el siguiente", () => {
+    expect(validateTournamentIntegrity({ ...createTournament(4), season: 2026, seasonEndYear: 2027 })).toEqual([]);
+    expect(validateTournamentIntegrity({ ...createTournament(4), season: 2026, seasonEndYear: 2028 }))
+      .toContain("Temporada: el año de cierre debe ser el siguiente al de inicio.");
+    expect(validateTournamentIntegrity({ ...createTournament(4), seasonEndYear: 2027 }))
+      .toContain("Temporada: el año de cierre exige el año de inicio.");
+  });
 });

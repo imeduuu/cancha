@@ -17,6 +17,7 @@ import {reviewStageDraw,confirmStageDraw,reviewDrawCalendar,confirmDrawCalendar,
 import {useLibraryWrite} from "../library-write-context";
 import {sportingStorageKeys} from "../../infrastructure/persistence/library-write-lock";
 import { toolNames } from "../copy";
+import { formatSeasonLabel } from "@cancha/core/domain/services/season-label";
 
 interface Props {
   repository:TournamentRepository;universeId:string|null;universeName:string;getUniverseId:()=>string|null;initialTournamentId?:string;affiliationRequest?:{teamId?:string;request:number};
@@ -55,10 +56,10 @@ export function DrawAndBracketCenter(props:Props){
     <header className="draw-heading"><div><span className="eyebrow">PREPARACIÓN DE ETAPAS</span><h2 ref={heading} tabIndex={-1}>Sorteos, grupos y cruces</h2><p>Universo: {props.universeName}</p></div><button className="small-action" type="button" disabled={busy} onClick={props.onClose}>Volver al contexto anterior</button></header>
     <p>Las propuestas son locales. Registrar una fuente o verificarla manualmente no confirma un sorteo oficial. La consulta no genera propuestas ni guarda datos.</p>
     {scopeChanged?<p role="alert">El universo activo cambió. Abre la biblioteca actual antes de continuar.</p>:<>
-    <label>Temporada para sorteos<select disabled={busy} value={id} onChange={e=>{setId(e.target.value);reset();}}><option value="">Selecciona una temporada</option>{tournaments.map(t=><option key={t.id} value={t.id}>{t.name} · {t.season ?? "Sin año"}</option>)}</select></label>
+    <label>Temporada para sorteos<select disabled={busy} value={id} onChange={e=>{setId(e.target.value);reset();}}><option value="">Selecciona una temporada</option>{tournaments.map(t=><option key={t.id} value={t.id}>{t.name} · {formatSeasonLabel(t)}</option>)}</select></label>
     {!t && <ClubAssociationCatalog activity={activity} universeId={props.universeId}/>}
     {t && inspection && <>
-      <p>{t.name} · {t.season ?? "Sin año"} · Formato: {userFacingLabels.competitionFormat(t.format)} · {userFacingLabels.competitionType(t.competitionType)} · {t.teams.length} participantes.</p>
+      <p>{t.name} · {formatSeasonLabel(t)} · Formato: {userFacingLabels.competitionFormat(t.format)} · {userFacingLabels.competitionType(t.competitionType)} · {t.teams.length} participantes.</p>
       <details><summary>Participantes, reglamento y dependencias</summary><ul>{t.teams.map(team=><li key={team.id}>{participantDisplayName(team)} · {team.id} · {team.groupName ?? "Sin grupo"}</li>)}</ul><p>Reglamento {t.competitionRules?.season}: tabla {t.competitionRules?.verification.standings ?? "pendiente"}; decisiones {t.competitionRules?.verification.placements ?? "pendiente"}. {t.competitionRules?.standingsNote} {t.competitionRules?.placementsNote}</p><p>Origen de resultados: {t.sourceName ?? "No registrado"}. No se modifica su procedencia al revisar.</p><ul>{t.seasonPreparation?.sourceTournamentIds.map(id=><li key={id}>{tournaments.find(source=>source.id===id)?.name ?? `Referencia no resuelta: ${id}`}</li>)}</ul></details>
       <p role="status">{inspection.groups.length} grupos registrados · {inspection.unassigned.length} participantes sin grupo · {t.knockoutStages?.length ?? 0} etapas eliminatorias registradas.</p>
       <div className="draw-stage-grid">{inspection.stages.map(s=><article key={s.key}><h3>{s.name}</h3><p>{s.state} · {s.legs===2?"Ida y vuelta":s.legs===1?"Una rueda o partido único":`${s.legs} ruedas registradas`}</p><p>{s.fixtures.length} encuentros · {s.played} con resultado válido · {s.fixtures.filter(f=>f.schedule?.date).length} con fecha registrada.</p><button className="small-action btn-secondary" type="button" disabled={busy} onClick={()=>choose(s.key)}>Revisar {s.name}</button></article>)}</div>

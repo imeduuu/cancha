@@ -7,6 +7,7 @@ import {clubPerformanceRows,performanceDetail,performanceEvolution,comparePerfor
 import {competitionIdentity,groupCompetitions} from "@cancha/core/application/services/competition-center";
 import { provenanceLabels } from "../copy";
 import {useSessionDraft} from "../session-drafts";
+import { formatSeasonLabel } from "@cancha/core/domain/services/season-label";
 export interface PerformanceProps {tournaments:readonly Tournament[];activity:readonly ActivityEvent[];onOpen:(t:Tournament)=>void;contextKey:string;label:string;initialClub?:string}
 const outcomes=[{key:"wins",label:"Victorias"},{key:"draws",label:"Empates"},{key:"losses",label:"Derrotas"}] as const;
 const goals=[{key:"goalsFor",label:"Goles a favor"},{key:"goalsAgainst",label:"Goles en contra"}] as const;
@@ -25,7 +26,7 @@ function Bars({title,points,series,note}:{title:string;points:readonly Point[];s
 function Metrics({rows}:{rows:readonly {label:string;metrics:TeamStanding}[]}){
  return <div className="table-scroll"><table className="statistics-table performance-table"><caption>Métricas reglamentarias de partidos válidos</caption><thead><tr><th>Alcance</th><th>PJ</th><th>G</th><th>E</th><th>P</th><th>GF</th><th>GC</th><th>DG</th><th>GF/PJ</th><th>GC/PJ</th></tr></thead><tbody>{rows.map(r=>{const avg=goalAverages(r.metrics);return <tr key={r.label}><th scope="row">{r.label}</th><td>{r.metrics.played}</td><td>{r.metrics.wins}</td><td>{r.metrics.draws}</td><td>{r.metrics.losses}</td><td>{r.metrics.goalsFor}</td><td>{r.metrics.goalsAgainst}</td><td>{r.metrics.goalDifference}</td><td>{formatAverage(avg.for)}</td><td>{formatAverage(avg.against)}</td></tr>;})}</tbody></table></div>;
 }
-function rowLabel(row:PerformanceRow){return `${row.team.name} · ID ${row.team.id} · ${row.tournament.season ?? "sin año"} · ${row.tournament.name} · ${row.scope.phase}${row.scope.group?` · ${row.scope.group}`:""} · ${row.complete?"Fase completa, calculada":"Parcial o no acreditada"} · ${row.scope.metrics.played} PJ · ${provenanceLabels[row.scenario]}`;}
+function rowLabel(row:PerformanceRow){return `${row.team.name} · ID ${row.team.id} · ${formatSeasonLabel(row.tournament, "sin año")} · ${row.tournament.name} · ${row.scope.phase}${row.scope.group?` · ${row.scope.group}`:""} · ${row.complete?"Fase completa, calculada":"Parcial o no acreditada"} · ${row.scope.metrics.played} PJ · ${provenanceLabels[row.scenario]}`;}
 function SeasonDetail({row,onOpen}:{row:PerformanceRow;onOpen:(t:Tournament)=>void}){
  const detail=useMemo(()=>performanceDetail(row),[row]);
  return <section className="performance-season" aria-label={`Rendimiento de ${row.team.name} en ${row.tournament.name} · ${row.scope.phase}`}>

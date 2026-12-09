@@ -10,6 +10,7 @@ import type { SportsUniverseLibrary } from "@cancha/core/domain/entities/sports-
 import type { ActivityEvent } from "@cancha/core/domain/entities/activity-event";
 import type { Tournament } from "@cancha/core/domain/entities/tournament";
 import { toolNames } from "../copy";
+import { formatSeasonLabel } from "@cancha/core/domain/services/season-label";
 
 interface Props {
   tournaments: readonly Tournament[];
@@ -102,7 +103,7 @@ export function SportsUniverseDashboard({
                 <header>
                   <div>
                     <span className="card-context">{item.territory} · {item.category}</span>
-                    <h5>{item.competition} · {item.tournament.season ?? "Temporada sin año"}</h5>
+                    <h5>{item.competition} · {formatSeasonLabel(item.tournament, "Temporada sin año")}</h5>
                   </div>
                   <strong className="universe-dashboard-status">{item.status}</strong>
                 </header>

@@ -17,6 +17,7 @@ import { CompactDisclosure } from "./compact-disclosure";
 import { ContinentalSlotsPanel, continentalSlotsTargets } from "./continental-slots-panel";
 import { LpfRelegationsForm } from "./lpf-relegations-form";
 import { terms, toolNames } from "../copy";
+import { formatSeasonLabel } from "@cancha/core/domain/services/season-label";
 
 export function SeasonClosureCenter({tournaments, repository, universeId, universeName, initialTournamentId, getUniverseId, onChanged, onCalendar, onAlerts, onEdit, onPlanning, onClose}: {
   tournaments: readonly Tournament[]; repository: TournamentRepository; universeId: string | null; universeName: string;
@@ -60,12 +61,12 @@ export function SeasonClosureCenter({tournaments, repository, universeId, univer
     <p>Universo: {universeName}. La confirmación registra una revisión local, sin confirmar documentos externos ni resultados oficiales. No archiva ni impide editar.</p>
     {scopeChanged && <p role="alert">El universo activo cambió. Actualiza la biblioteca antes de confirmar un cierre.</p>}
     <label>Competición y temporada para cierre<select value={id} disabled={busy} onChange={event => {setId(event.target.value);setReview(null);setMessage("");}}>
-      <option value="">Selecciona una temporada</option>{liveTournaments.map(item => <option key={item.id} value={item.id}>{item.name} · {item.season ?? "Sin año"}</option>)}
+      <option value="">Selecciona una temporada</option>{liveTournaments.map(item => <option key={item.id} value={item.id}>{item.name} · {formatSeasonLabel(item)}</option>)}
     </select></label>
     {review && <p>La información mostrada pertenece a la revisión capturada. Confirmar vuelve a comprobar sus fundamentos y el estado guardado.</p>}
     {t && evaluation && <>
       <p role="status">Estado: {evaluation.state}</p>
-      <p>{t.name} · Edición {t.season ?? "Sin año"} · Formato: {userFacingLabels.competitionType(t.competitionType)} · {userFacingLabels.competitionFormat(t.format)}</p>
+      <p>{t.name} · Edición {formatSeasonLabel(t)} · Formato: {userFacingLabels.competitionType(t.competitionType)} · {userFacingLabels.competitionFormat(t.format)}</p>
       <CompactDisclosure className="closure-provenance-note"><p>{evaluation.overview.provenance}. {evaluation.closureTier ? championTierLabels[evaluation.closureTier] : "Sin resultado deportivo determinado"}; no es una confirmación oficial.</p></CompactDisclosure>
       <p>{t.teams.length} participantes · {evaluation.overview.played} partidos disputados · {evaluation.overview.total - evaluation.overview.played} pendientes · {evaluation.matchdays.filter(p => p.complete).length}/{evaluation.matchdays.length} jornadas completas · {evaluation.phases.filter(p => p.complete).length}/{evaluation.phases.length} fases o ruedas completas.</p>
       <details><summary>Participantes y calendario</summary><ul>{t.teams.map(team => <li key={team.id}>{participantDisplayName(team)}</li>)}</ul>

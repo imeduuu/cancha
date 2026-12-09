@@ -8,6 +8,7 @@ import type { ActivityEvent } from "@cancha/core/domain/entities/activity-event"
 import { accumulateClubScopes, buildClubProfiles, projectClubHistory, similarlyNamedProfiles } from "@cancha/core/application/services/club-history";
 import { useSessionDraft } from "../session-drafts";
 import { provenanceLabels } from "../copy";
+import { formatSeasonLabel } from "@cancha/core/domain/services/season-label";
 interface Props { tournaments:readonly Tournament[]; activity:readonly ActivityEvent[]; onOpen:(t:Tournament)=>void;initialClub?:string;contextKey?:string }
 const scenarioLabels=provenanceLabels;
 const qualificationLabels={confirmed:"Confirmado por cálculo verificado",provisional:"Provisional",pending:"Pendiente"};
@@ -29,7 +30,7 @@ export function ClubHistoryPanel({tournaments,activity,onOpen,initialClub="",con
      <label>Buscar club registrado<input type="search" value={search} onChange={e=>setSearch(e.target.value)}/></label>
      <label>Club registrado<select value={profile?.key ?? ""} onChange={e=>setSelected(e.target.value)}>
        <option value="">Selecciona un registro de club</option>{profiles.filter(p=>!search || p.names.some(n=>n.toLocaleLowerCase("es").includes(search.toLocaleLowerCase("es"))) || p.teamIds.some(id=>id.includes(search)) || p===profile).map(p=>
-         <option key={p.key} value={p.key}>{p.names[p.names.length-1]} · ID {p.teamIds.join(", ")} · {p.occurrences.length} registro(s) · {p.occurrences[0].tournament.name} · {p.occurrences[0].tournament.season ?? "sin año"} · {p.occurrences[0].tournament.id}</option>)}
+         <option key={p.key} value={p.key}>{p.names[p.names.length-1]} · ID {p.teamIds.join(", ")} · {p.occurrences.length} registro(s) · {p.occurrences[0].tournament.name} · {formatSeasonLabel(p.occurrences[0].tournament, "sin año")} · {p.occurrences[0].tournament.id}</option>)}
      </select></label>
    </div>
    {profile && <>
@@ -50,8 +51,8 @@ export function ClubHistoryPanel({tournaments,activity,onOpen,initialClub="",con
        </> : <p role={chosen.length ? "alert":"note"}>{accumulated.error}</p>}
      </section>
      <ClubPerformanceAccess tournaments={tournaments} activity={activity} onOpen={onOpen} contextKey={`${contextKey ?? "club-history"}:performance:${profile.key}`} label="Perfil de club" initialClub={profile.key}/>
-     <HeadToHeadAccess tournaments={tournaments} activity={activity} onOpen={onOpen} contextKey={`${contextKey ?? "club-history"}:h2h:${profile.key}`} label="Perfil de club" initialA={profile.key}/><ClubHonours profile={profile} activity={activity} onOpen={onOpen}/><div className="club-history-timeline">{history.map(row=><article className="club-history-season" key={row.key} aria-label={`${row.tournament.name} · ${row.tournament.season ?? "sin año"} · ${row.team.id}`}>
-       <h4>{row.tournament.season ?? "Temporada no registrada"} · {row.tournament.name}</h4>
+     <HeadToHeadAccess tournaments={tournaments} activity={activity} onOpen={onOpen} contextKey={`${contextKey ?? "club-history"}:h2h:${profile.key}`} label="Perfil de club" initialA={profile.key}/><ClubHonours profile={profile} activity={activity} onOpen={onOpen}/><div className="club-history-timeline">{history.map(row=><article className="club-history-season" key={row.key} aria-label={`${row.tournament.name} · ${formatSeasonLabel(row.tournament, "sin año")} · ${row.team.id}`}>
+       <h4>{formatSeasonLabel(row.tournament, "Temporada no registrada")} · {row.tournament.name}</h4>
        <p>{row.team.name} · {row.territory} · {row.competition} · {row.category}{row.tournament.archived ? " · Archivado":""}</p>
        <p>{scenarioLabels[row.scenario]} · Estado del torneo: {row.status}</p>
        <p>Cobertura declarada: {row.tournament.importCoverage ?? "no registrada"} · Fuente: {row.tournament.sourceName ?? "no registrada"}{row.tournament.sourceUrl ? ` · ${row.tournament.sourceUrl}`:""}</p>
@@ -64,7 +65,7 @@ export function ClubHistoryPanel({tournaments,activity,onOpen,initialClub="",con
          <p>{scope.metrics.goalsFor} GF · {scope.metrics.goalsAgainst} GC{scope.pointsApplicable ? ` · ${scope.metrics.points} puntos`:" · Sin puntos de liga"}</p>
          <p>{scope.coverage}</p>
          <label className="club-history-choice"><input type="checkbox" checked={selectedScopes.includes(scope.key)} onChange={e=>setSelectedScopes(old=>e.target.checked ? [...old,scope.key]:old.filter(key=>key!==scope.key))}/>
-           Acumular {row.tournament.name} · {row.tournament.season ?? "sin año"} · {scope.phase}{scope.group ? ` · ${scope.group}`:""} · {row.tournament.id}
+           Acumular {row.tournament.name} · {formatSeasonLabel(row.tournament, "sin año")} · {scope.phase}{scope.group ? ` · ${scope.group}`:""} · {row.tournament.id}
          </label>
        </section>)}
        {row.movements.length>0 ? row.movements.map(m=><p key={m}>{m} · {scenarioLabels[row.scenario]}</p>):<p>Sin ascenso o descenso determinado registrado para este club.</p>}

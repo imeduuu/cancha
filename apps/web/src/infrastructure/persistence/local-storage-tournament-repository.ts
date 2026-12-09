@@ -364,6 +364,8 @@ function isTournament(value: unknown): value is Tournament {
     && (value.archived === undefined || typeof value.archived === "boolean")
     && (value.season === undefined
       || (Number.isSafeInteger(value.season) && Number(value.season) > 0))
+    && (value.seasonEndYear === undefined
+      || (Number.isSafeInteger(value.season) && value.seasonEndYear === Number(value.season) + 1))
     && (value.importCoverage === undefined
       || value.importCoverage === "complete"
       || value.importCoverage === "partial"

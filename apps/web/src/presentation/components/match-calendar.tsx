@@ -11,6 +11,7 @@ import { getOperationalMatchStatus, getOperationalStatusLabel } from "@cancha/co
 import type { FixtureListProps } from "./fixture-list";
 import { FixtureList } from "./fixture-list";
 import { toolNames } from "../copy";
+import { formatSeasonLabel } from "@cancha/core/domain/services/season-label";
 
 type FixtureStatus = "pending" | "played" | "invalid";
 type CalendarStatusFilter = FixtureStatus | OperationalMatchStatus | "";
@@ -183,7 +184,7 @@ export function MatchCalendar({
     <section className="match-calendar" aria-label={`Calendario de ${tournament.name}`}>
       <div className="match-calendar-heading">
         <div>
-          <span className="eyebrow">CALENDARIO · {tournament.season ?? "temporada no especificada"}</span>
+          <span className="eyebrow">CALENDARIO · {formatSeasonLabel(tournament, "temporada no especificada")}</span>
           <h3>{tournament.name}</h3><SeasonSimulationAccess tournament={tournament} /><SeasonClosureAccess tournament={tournament} /><DrawCenterAccess tournament={tournament} />
           <p>Procedencia del calendario: {calendarProvenanceLabel(tournament.calendarProvenance, tournament.sourceUrl)}</p>
           <p>Fechas y horas son locales y no se convierten entre zonas horarias.</p>

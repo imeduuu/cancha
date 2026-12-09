@@ -341,6 +341,8 @@ function isTournamentShape(value: unknown): value is Tournament {
 
   return (value.season === undefined
       || (Number.isSafeInteger(value.season) && Number(value.season) > 0))
+    && (value.seasonEndYear === undefined
+      || (Number.isSafeInteger(value.season) && value.seasonEndYear === Number(value.season) + 1))
     && (value.competitionId === undefined
       || (typeof value.competitionId === "string" && value.competitionId.trim().length > 0))
     && (value.archived === undefined || typeof value.archived === "boolean")
@@ -471,6 +473,7 @@ function tournamentSnapshot(tournament: Tournament): Tournament {
     })),
     createdAt: tournament.createdAt,
     ...(tournament.season !== undefined ? { season: tournament.season } : {}),
+    ...(tournament.seasonEndYear !== undefined ? { seasonEndYear: tournament.seasonEndYear } : {}),
     ...(tournament.archived !== undefined ? { archived: tournament.archived } : {}),
     ...(tournament.importCoverage !== undefined
       ? { importCoverage: tournament.importCoverage }

@@ -12,6 +12,7 @@ import { seasonOverview } from "@cancha/core/application/services/competition-ce
 import { nationalContinentalProjection } from "@cancha/core/application/services/continental-projection";
 import { SaveRecoveryAccess } from "./save-recovery-access";
 import { toolNames } from "../copy";
+import { formatSeasonLabel } from "@cancha/core/domain/services/season-label";
 
 export function SeasonSimulationCenter({ tournaments, repository, universeId, getUniverseId, onChanged, onCalendar, onReview, onClose, initialTournamentId }: {
   initialTournamentId?: string; tournaments: readonly Tournament[]; repository: TournamentRepository; universeId: string | null;
@@ -43,7 +44,7 @@ export function SeasonSimulationCenter({ tournaments, repository, universeId, ge
     <h2 ref={heading} tabIndex={-1}>{toolNames.simulation}</h2>
     <button type="button" className="small-action" onClick={onClose}>Cerrar simulación</button>
     <label>Competición y temporada<select value={id} onChange={e => {setId(e.target.value);setPreview(null);setScopeKey("");setMessage("");}}>
-      <option value="">Selecciona una temporada</option>{tournaments.map(t => <option key={t.id} value={t.id}>{t.name} · {t.season ?? "Sin año"}</option>)}
+      <option value="">Selecciona una temporada</option>{tournaments.map(t => <option key={t.id} value={t.id}>{t.name} · {formatSeasonLabel(t)}</option>)}
     </select></label>
     {t && overview && <>
       <p>Formato: {userFacingLabels.competitionFormat(t.format)} · Disputados: {overview.played} · Pendientes: {overview.total - overview.played}</p>

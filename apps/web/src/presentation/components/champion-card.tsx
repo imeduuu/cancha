@@ -8,6 +8,7 @@ import {
   type ChampionTier,
   type Honour,
 } from "@cancha/core/application/services/club-honours";
+import { formatSeasonLabel } from "@cancha/core/domain/services/season-label";
 
 const tierNotes: Readonly<Record<ChampionTier, string>> = {
   verified: "Calculado con el reglamento anual verificado. No reemplaza la confirmación oficial de la organización.",
@@ -43,7 +44,7 @@ export function ChampionCards({ tournament, activity = [], showRunnerUp = true }
         aria-label={`${titleOf(award, tier)}: ${club}`}>
         <span className="champion-card-emblem" aria-hidden="true">{initials(club)}</span>
         <div className="champion-card-body">
-          <p className="card-context">{tournament.name} · {tournament.season ?? "Sin año"}</p>
+          <p className="card-context">{tournament.name} · {formatSeasonLabel(tournament)}</p>
           <h3 className="champion-card-title">{titleOf(award, tier)}</h3>
           <p className="champion-card-club">{club}</p>
           {award.label === "Campeón" && runnerUp && <p className="champion-card-meta">Subcampeón: {name(runnerUp.teamId)}</p>}

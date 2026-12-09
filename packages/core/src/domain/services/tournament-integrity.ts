@@ -3,6 +3,7 @@ import {validateNationalCupPlanning} from "./national-cup-planning";
 import { validateContinentalPlans } from "./continental-plan";
 import { validateTeamContinentalSlots } from "./continental-slot-validation";
 import { isSeasonPreparation } from "./season-preparation";
+import { seasonEndYearIssue } from "./season-label";
 import type { Fixture, MatchResult, Tournament } from "../entities/tournament";
 import { normalizeTeamName } from "./team-name";
 import { isAggregateKnockoutResolution, isValidKnockoutResult, isValidMatchResult } from "./match-result-validation";
@@ -45,6 +46,8 @@ export function validateTournamentIntegrity(tournament: Tournament): string[] {
   ) {
     issues.push("Temporada: debe ser un año entero positivo.");
   }
+  const endYearIssue = seasonEndYearIssue(tournament);
+  if (endYearIssue) issues.push(endYearIssue);
   if (tournament.competitionRules
     && (!Number.isSafeInteger(tournament.competitionRules.season)
       || tournament.competitionRules.season < 1)) {

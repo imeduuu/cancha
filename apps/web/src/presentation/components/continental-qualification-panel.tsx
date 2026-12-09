@@ -10,6 +10,7 @@ import { competitionIdentity } from "@cancha/core/application/services/competiti
 import { useSessionDraft } from "../session-drafts";
 import { ConfirmationDialog } from "./confirmation-dialog";
 import { provenanceLabels } from "../copy";
+import { formatSeasonLabel } from "@cancha/core/domain/services/season-label";
 export interface ContinentalPanelProps {
   tournament: Tournament;
   tournaments: readonly Tournament[];
@@ -75,7 +76,7 @@ export function ContinentalQualificationPanel({ tournament:t, tournaments, activ
       <label>Edición continental propuesta<input type="number" min="1" readOnly={continental} value={form.edition} onChange={e => change({edition:e.target.value})}/></label>
     </div>
     <fieldset><legend>Competiciones nacionales de origen</legend>{tournaments.filter(s => !competitionIdentity(s).startsWith("conmebol-")).map(source =>
-      <label className="continental-choice" key={source.id}><input type="checkbox" checked={form.sourceIds.includes(source.id)} onChange={e => change({sourceIds:e.target.checked ? [...form.sourceIds,source.id] : form.sourceIds.filter(id => id !== source.id),selectedKeys:[]})}/>{source.name} · {source.season ?? "sin año"} · {source.id}</label>)}</fieldset>
+      <label className="continental-choice" key={source.id}><input type="checkbox" checked={form.sourceIds.includes(source.id)} onChange={e => change({sourceIds:e.target.checked ? [...form.sourceIds,source.id] : form.sourceIds.filter(id => id !== source.id),selectedKeys:[]})}/>{source.name} · {formatSeasonLabel(source, "sin año")} · {source.id}</label>)}</fieldset>
     <fieldset><legend>Clasificados calculados para la selección</legend>{!projection.entries.length && <p>No hay equipos elegibles calculados para esta selección. Los cupos sin resolver no se completan automáticamente.</p>}
       {projection.entries.map(entry => <label className="continental-choice" key={entryKey(entry)}><input type="checkbox"
         disabled={entry.status === "pending" || projection.conflicts.includes(entryKey(entry))} checked={form.selectedKeys.includes(entryKey(entry))}

@@ -7,6 +7,7 @@ import {competitionIdentity} from "@cancha/core/application/services/competition
 import type {SeasonPlanningActions} from "@cancha/core/application/use-cases/plan-season";
 import {useSessionDraft} from "../session-drafts";
 import {ConfirmationDialog} from "./confirmation-dialog";
+import { formatSeasonLabel } from "@cancha/core/domain/services/season-label";
 interface Props {source:Tournament;edition:number;tournaments:readonly Tournament[];onRegister:SeasonPlanningActions["onRegisterCupRegulation"];onRecorded:(id:string)=>void}
 export function NationalCupRegulationEditor({source,edition,tournaments,onRegister,onRecorded}:Props){
   const runWrite = useLibraryWrite();
@@ -24,7 +25,7 @@ export function NationalCupRegulationEditor({source,edition,tournaments,onRegist
   <label>Cantidad total de participantes documentada<input type="number" min="1" value={form.expected} onChange={e=>change({expected:e.target.value})}/></label>
   <fieldset><legend>Agregar criterio documentado</legend>
    <label>Tipo de criterio de admisión<select value={form.kind} onChange={e=>change({kind:e.target.value as NationalCupCriterion["kind"],teamIds:[]})}><option value="division">Nómina de división expresamente prevista</option><option value="positions">Posiciones de tabla acreditadas</option><option value="champion">Campeón acreditado de otra competición</option><option value="explicit">Clubes registrados invitados o incorporados</option><option value="pending">Cupos pendientes</option></select></label>
-   {form.kind!=="pending" && <label>Competición y temporada de procedencia<select value={form.origin} onChange={e=>change({origin:e.target.value,teamIds:[]})}><option value="">Selecciona un origen registrado</option>{tournaments.map(t=><option key={t.id} value={t.id}>{t.name} · {t.season ?? "sin año"} · {competitionIdentity(t)} · {t.id}</option>)}</select></label>}
+   {form.kind!=="pending" && <label>Competición y temporada de procedencia<select value={form.origin} onChange={e=>change({origin:e.target.value,teamIds:[]})}><option value="">Selecciona un origen registrado</option>{tournaments.map(t=><option key={t.id} value={t.id}>{t.name} · {formatSeasonLabel(t, "sin año")} · {competitionIdentity(t)} · {t.id}</option>)}</select></label>}
    <label>Cupos de este criterio<input type="number" min="1" value={form.count} onChange={e=>change({count:e.target.value})}/></label>
    <label>Descripción documental del criterio<input value={form.description} onChange={e=>change({description:e.target.value})}/></label>
    <label>Fuente HTTPS del criterio<input type="url" value={form.criterionUrl} onChange={e=>change({criterionUrl:e.target.value})}/></label>

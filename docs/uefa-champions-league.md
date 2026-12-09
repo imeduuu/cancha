@@ -1,8 +1,8 @@
 # UEFA Champions League 2026/27 (plan)
 
-Plan aprobado el 4 de diciembre de 2026 para agregar la Champions League 2026/27 a Cancha. **Todavía no hay código**: este documento guarda el plan y lo que se verificó, para retomarlo tarea por tarea. Al terminar cada tarea, marca su estado en la tabla de la sección 7 y corrige lo que cambie.
+Plan aprobado el 4 de diciembre de 2026 para agregar la Champions League 2026/27 a Cancha. Este documento guarda el plan y lo que se verificó, para retomarlo tarea por tarea. Al terminar cada tarea, marca su estado en la tabla de la sección 7 y corrige lo que cambie.
 
-Estado: tarea 0 hecha (cuadro del Anexo B y tarjetas en ESPN verificados). Siguiente: tarea 1.
+Estado: tareas 0 y 1 hechas (cuadro del Anexo B y tarjetas en ESPN verificados; `seasonEndYear` y `formatSeasonLabel`). Siguiente: tarea 2.
 
 ## Datos verificados
 
@@ -104,6 +104,7 @@ Cada par de posiciones (1/2, 9/10, 23/24…) tiene un miembro en el lado **plate
 
 - Se mantiene `season: 2026` (año de inicio, igual que el `season.year` de ESPN) y se agrega `seasonEndYear?: 2027` (v7, opcional; debe ser `season + 1`). Hay que sumarlo a la exportación y a la validación de `tournament-archive.ts` (líneas ~339 y ~469). Sin el campo, el respaldo sigue siendo válido: v7 no sube.
 - `formatSeasonLabel(t)` en core devuelve «2026/27» o «2026». Reemplaza los `tournament.season ?? "Sin año"` de la interfaz (`champion-card`, `club-affiliation-summary`, `club-associations-manager`, `club-history-panel`, `calendar-programming-center`, `activity-history`…).
+- Hecho (tarea 1): `domain/services/season-label.ts` con `formatSeasonLabel(t, missing = "Sin año")` y `seasonEndYearIssue`, que usa `validateTournamentIntegrity` («el año de cierre debe ser el siguiente al de inicio» / «exige el año de inicio»). `tournament-archive.ts` exporta el campo y rechaza un `seasonEndYear` distinto de `season + 1`; el guardián de localStorage aplica la misma regla. En la web, todos los `<torneo>.season ?? "<texto>"` que se muestran usan `formatSeasonLabel`, con el mismo texto de reserva de cada pantalla (no cambia ningún texto visible de los torneos actuales). Quedan sin tocar los valores que no son etiquetas (filtros de H2H y del historial, `continental-qualification-panel`) y los `{t.season}` sin reserva: se revisan en la tarea 10. El GraphQL no cambia: el documento completo viaja en `Tournament.document`.
 - Id del torneo: `uefa-champions-league-2026-27`.
 - Revisar: `app.tsx:2032` muestra la preparación de temporada con `season > 2026` (no salta con 2026/27, sí con 2027/28); en `draw-and-bracket.ts`, la regla `competitionIdentity(t).startsWith("conmebol-")` debe incluir también la Champions.
 
@@ -139,7 +140,7 @@ Cada tarea cierra con `npm run lint` y las pruebas indicadas («Pruebas por alca
 | # | Tarea | Pruebas | Estado |
 | --- | --- | --- | --- |
 | 0 | Leer el Anexo B y comprobar cómo publica ESPN la doble amarilla; dejarlo aquí | — | Hecha (4-12-2026) |
-| 1 | Core: `seasonEndYear`, `formatSeasonLabel`, ida y vuelta en el respaldo v7 | `tournament-archive`, `tournament-integrity`, `season-label`; suite completa | Pendiente |
+| 1 | Core: `seasonEndYear`, `formatSeasonLabel`, ida y vuelta en el respaldo v7 | `tournament-archive`, `tournament-integrity`, `season-label`; suite completa | Hecha (9-12-2026) |
 | 2 | Core: `leaguePhase`, `validateLeaguePhaseSchedule`, `leaguePhaseStandings`; fixtures en `test-utils/uefa-league-phase-fixtures.ts` (36 equipos, 144 partidos) | `league-phase*`, `tournament-integrity`; suite completa | Pendiente |
 | 3 | Core: los cinco desempates nuevos, `MatchEvent.redCardReason`, preset en `competition-rules`, lista de `getEffectiveTieBreakers`. Un caso por criterio, tarjetas incompletas y amarilla + roja directa | `standings`, `competition-rules`, `tournament-archive`; suite completa | Pendiente |
 | 4 | Core: entidad `knockoutDraw` (12 decisiones), validación con el Art. 19 y el Anexo B, respaldo v7 | `knockout-draw`, `tournament-archive` | Pendiente |

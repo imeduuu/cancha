@@ -6,6 +6,7 @@ import {headToHeadMatches,summarizeHeadToHead,type H2HFilters,type H2HMatch} fro
 import {competitionIdentity,groupCompetitions} from "@cancha/core/application/services/competition-center";
 import { provenanceLabels } from "../copy";
 import {useSessionDraft} from "../session-drafts";
+import { formatSeasonLabel } from "@cancha/core/domain/services/season-label";
 export interface HeadToHeadProps {tournaments:readonly Tournament[];activity:readonly ActivityEvent[];onOpen:(t:Tournament)=>void;contextKey:string;label:string;initialA?:string;initialB?:string}
 export function HeadToHeadPanel({tournaments,activity,onOpen,contextKey,label,initialA="",initialB=""}:HeadToHeadProps){
  const profiles=useMemo(()=>buildClubProfiles(tournaments),[tournaments]);
@@ -34,7 +35,7 @@ export function HeadToHeadPanel({tournaments,activity,onOpen,contextKey,label,in
   {(aKey && !a || bKey && !b) && <p role="alert">Una identidad o fuente seleccionada ya no está disponible. Revisa los clubes y las fuentes sin reconstruir relaciones por nombre.</p>}
   {a && b && <>
    {(a.warning || b.warning) && <p role="note">Identidad ambigua: la comparación está bloqueada; los registros se conservan separados.</p>}
-   <fieldset><legend>Fuentes incluidas en el acumulado H2H</legend>{candidates.map(t=><label className="club-history-choice" key={t.id}><input type="checkbox" checked={selected.includes(t.id)} onChange={e=>setSelected(old=>e.target.checked?[...old,t.id]:old.filter(id=>id!==t.id))}/>{t.name} · {t.season ?? "sin año"} · {t.id}</label>)}
+   <fieldset><legend>Fuentes incluidas en el acumulado H2H</legend>{candidates.map(t=><label className="club-history-choice" key={t.id}><input type="checkbox" checked={selected.includes(t.id)} onChange={e=>setSelected(old=>e.target.checked?[...old,t.id]:old.filter(id=>id!==t.id))}/>{t.name} · {formatSeasonLabel(t, "sin año")} · {t.id}</label>)}
     <button className="small-action" type="button" onClick={()=>setSelected([])}>Limpiar fuentes H2H</button>
    </fieldset>
    {summary.error?<p role={selected.length || result.error?"alert":"note"}>{summary.error}</p>:summary.totals && <section aria-label="Acumulado H2H">
@@ -63,5 +64,5 @@ export function HeadToHeadPanel({tournaments,activity,onOpen,contextKey,label,in
 }
 function matchText(r:H2HMatch){
  const f=r.fixture,t=r.tournament;
- return `${f.schedule?.date ?? "Fecha no registrada"}${f.schedule?.time?` ${f.schedule.time}`:""}${f.schedule?.utcOffset?` ${f.schedule.utcOffset}`:" (zona no registrada)"} · ${t.name} · ${t.season ?? "sin año"} · ${t.teams.find(team=>team.id===f.homeTeamId)?.name} (local) – ${t.teams.find(team=>team.id===f.awayTeamId)?.name} (visitante)${r.played?` · 90′ ${f.result!.homeGoals}–${f.result!.awayGoals}`:" · Sin resultado computable"}`;
+ return `${f.schedule?.date ?? "Fecha no registrada"}${f.schedule?.time?` ${f.schedule.time}`:""}${f.schedule?.utcOffset?` ${f.schedule.utcOffset}`:" (zona no registrada)"} · ${t.name} · ${formatSeasonLabel(t, "sin año")} · ${t.teams.find(team=>team.id===f.homeTeamId)?.name} (local) – ${t.teams.find(team=>team.id===f.awayTeamId)?.name} (visitante)${r.played?` · 90′ ${f.result!.homeGoals}–${f.result!.awayGoals}`:" · Sin resultado computable"}`;
 }

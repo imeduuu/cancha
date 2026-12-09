@@ -10,6 +10,7 @@ import {
 import { validateTournamentIntegrity } from "@cancha/core/domain/services/tournament-integrity";
 import { userFacingLabels } from "@cancha/core/application/services/user-facing-labels";
 import { toolNames } from "../copy";
+import { formatSeasonLabel } from "@cancha/core/domain/services/season-label";
 
 interface Props {
   readonly tournaments: readonly Tournament[];
@@ -169,7 +170,7 @@ export function CalendarProgrammingCenter({
           setError("");
         }}>
           <option value="">Selecciona una temporada</option>
-          {tournaments.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.season ?? "sin año"} · {item.id}</option>)}
+          {tournaments.map((item) => <option key={item.id} value={item.id}>{item.name} · {formatSeasonLabel(item, "sin año")} · {item.id}</option>)}
         </select>
       </label>
 

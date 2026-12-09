@@ -6,6 +6,7 @@ import {
   getCompetitionAlerts,
   type CompetitionAlert,
 } from "@cancha/core/domain/services/competition-alerts";
+import { formatSeasonLabel } from "@cancha/core/domain/services/season-label";
 
 interface CompetitionAlertCenterProps {
   readonly tournament: Tournament;
@@ -38,7 +39,7 @@ export function CompetitionAlertCenter({
     <section className="competition-alert-center" aria-label={`Alertas de ${tournament.name}`}>
       <header className="alert-center-heading">
         <div>
-          <span className="eyebrow">SEGUIMIENTO DE INCIDENCIAS · {tournament.season ?? "temporada no especificada"}</span>
+          <span className="eyebrow">SEGUIMIENTO DE INCIDENCIAS · {formatSeasonLabel(tournament, "temporada no especificada")}</span>
           <DrawCenterAccess tournament={tournament} /><SportsDecisionsAccess tournament={tournament} /><h3>{tournament.name}</h3>
           <p>Se calculan desde los datos guardados; resolver una causa actualiza la lista al volver.</p>
         </div>

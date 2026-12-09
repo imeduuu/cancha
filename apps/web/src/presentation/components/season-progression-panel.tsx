@@ -10,6 +10,7 @@ import {ActivityHistory} from "./activity-history";
 import {projectSeasonProgression,progressionStages} from "@cancha/core/application/services/season-progression";
 import {useSessionDraft} from "../session-drafts";
 import { terms } from "../copy";
+import { formatSeasonLabel } from "@cancha/core/domain/services/season-label";
 
 export function SeasonProgressionPanel(props:PlanningCenterProps){
  const {tournaments,activity,onOpen,onCalendar,onAlerts}=props;
@@ -21,7 +22,7 @@ export function SeasonProgressionPanel(props:PlanningCenterProps){
  return <details className="season-progression"><summary>Asistente de progresión de temporadas</summary>
   <section aria-label="Progresión encadenada de temporadas">
    <p>Selecciona temporadas concretas. Cada competición avanza por separado. Disponible indica acceso a revisión; las verificaciones y confirmaciones deportivas se mantienen en cada flujo.</p>
-   <fieldset><legend>Temporadas incluidas en la progresión</legend>{tournaments.map(t=><label key={t.id} className="club-history-choice"><input type="checkbox" checked={ids.includes(t.id)} onChange={e=>setIds(e.target.checked?[...ids,t.id]:ids.filter(id=>id!==t.id))}/>{t.name} · {t.season ?? "sin año"} · {t.id}</label>)}</fieldset>
+   <fieldset><legend>Temporadas incluidas en la progresión</legend>{tournaments.map(t=><label key={t.id} className="club-history-choice"><input type="checkbox" checked={ids.includes(t.id)} onChange={e=>setIds(e.target.checked?[...ids,t.id]:ids.filter(id=>id!==t.id))}/>{t.name} · {formatSeasonLabel(t, "sin año")} · {t.id}</label>)}</fieldset>
    {!ids.length && <p>Selecciona al menos una temporada para consultar sus pendientes.</p>}
    {view.missingIds.map(id=><p key={id} role="status">Temporada seleccionada no disponible: {id}</p>)}
    <details><summary>{terms.relatedSeasons} ({view.dependencies.length})</summary>
@@ -36,7 +37,7 @@ export function SeasonProgressionPanel(props:PlanningCenterProps){
     <p>Para simular expresamente, abre el calendario y elige el alcance en el simulador existente. Sin calendario suficiente, importa los datos antes de continuar.</p>
     <button type="button" className="small-action" onClick={()=>onCalendar(row.tournament)}>Ir a simulación en calendario</button>
     <ContinentalQualificationAccess tournament={row.tournament} tournaments={tournaments} activity={activity} onOpen={onOpen} onReview={props.onReviewContinental} onConfirm={props.onConfirmContinental}/>
-    {row.successors.map(next=><p key={next.id}>Temporada creada con origen registrado: <button type="button" onClick={()=>onOpen(next)}>{next.name} · {next.season ?? "sin año"}</button></p>)}
+    {row.successors.map(next=><p key={next.id}>Temporada creada con origen registrado: <button type="button" onClick={()=>onOpen(next)}>{next.name} · {formatSeasonLabel(next, "sin año")}</button></p>)}
    </article>)}
    {ids.length>0 && <><p>Revisa participantes, movimientos y destino en «Planificar temporadas». Allí se eligen las divisiones y reglamentos explícitamente antes de confirmar cada creación.</p><SeasonPlanningAccess {...props} contextKey={`${contextKey}:planning`}/></>}
    <button type="button" className="small-action" onClick={()=>setHistory(!history)}>Consultar actividad de las temporadas seleccionadas</button>

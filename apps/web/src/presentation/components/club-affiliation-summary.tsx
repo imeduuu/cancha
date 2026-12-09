@@ -3,13 +3,14 @@ import type {Tournament} from "@cancha/core/domain/entities/tournament";
 import type {ActivityEvent} from "@cancha/core/domain/entities/activity-event";
 import {projectTournamentAffiliations,associationCatalog,associationAtRevision} from "@cancha/core/application/services/club-associations";
 import {ClubAssociationsAccess,ClubAssociationsNavigation} from "./club-associations-access";
+import { formatSeasonLabel } from "@cancha/core/domain/services/season-label";
 export function ClubAffiliationSummary({tournament:t,teamId,tournaments,activity,universeId,manage=true}:{tournament:Tournament;teamId:string;tournaments:readonly Tournament[];activity:readonly ActivityEvent[];universeId?:string|null;manage?:boolean}){
   const navigation=useContext(ClubAssociationsNavigation),scope=universeId===undefined?navigation?.universeId ?? null:universeId;
   const row=projectTournamentAffiliations(t,tournaments,activity,scope).rows.find(r=>r.team.id===teamId);
   if(!row)return null;
   const catalog=associationCatalog(activity,scope);
-  return <section aria-label={`Afiliación de ${row.team.name} en ${t.season ?? "temporada sin año"}`}><h5>Afiliación de esta aparición</h5>
-    <p>{t.season ?? "Sin año"} · {t.name} · {row.state}. {row.reason}</p>
+  return <section aria-label={`Afiliación de ${row.team.name} en ${formatSeasonLabel(t, "temporada sin año")}`}><h5>Afiliación de esta aparición</h5>
+    <p>{formatSeasonLabel(t)} · {t.name} · {row.state}. {row.reason}</p>
     <p>Asociación registrada: {row.association?.name ?? "Desconocida"}. País o territorio acreditado: {row.territory ?? "No registrado o sin verificar"}.</p>
     <p>Fuente de la afiliación: {row.record?.source?.url ?? "Sin fuente documental"} · {row.record?.source?.reference}</p>
     <p>La afiliación se limita a este participante y temporada. No se extiende a otras apariciones del perfil.</p>

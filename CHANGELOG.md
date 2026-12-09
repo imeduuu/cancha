@@ -1,5 +1,12 @@
 # Changelog
 
+## [Sin publicar]
+
+### v1.3 (UEFA Champions League), tarea 1
+
+- Las temporadas que cruzan el año (2026/27) guardan el año de cierre en `seasonEndYear`, opcional y siempre igual al año de inicio + 1. Es un campo opcional de v7: los respaldos anteriores se siguen abriendo igual y uno con un año de cierre incoherente se rechaza sin importación parcial.
+- La interfaz muestra la temporada con una sola función de core (`formatSeasonLabel`): «2026/27» o «2026». Los textos de los torneos actuales no cambian.
+
 ## [1.2.1] - 2026-12-08
 
 Versión de corrección sobre la v1.2.0. Un empate sin resolver ya no bloquea todo el cierre, la Série A importada en una fase tiene tabla final, Argentina recibe sus cupos 2027 aunque falten los promedios, la clasificación internacional del cierre sigue las fichas de cupos 2027 y las reglas guardadas desactualizadas se ponen al día desde «Actualizar con resultados oficiales». El formato de los respaldos sigue siendo JSON v7: lo nuevo es la resolución documentada de los descensos de la Liga Profesional, un campo opcional, así que los respaldos y bibliotecas anteriores se abren sin migrar nada.

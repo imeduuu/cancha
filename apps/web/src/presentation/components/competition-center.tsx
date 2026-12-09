@@ -27,6 +27,7 @@ import { SportsUniverseDashboard } from "./sports-universe-dashboard";
 import type { CalendarProgrammingProposal } from "@cancha/core/application/use-cases/program-season-calendar";
 import { DeferredPanel } from "./deferred-panel";
 import { toolNames } from "../copy";
+import { formatSeasonLabel } from "@cancha/core/domain/services/season-label";
 const CalendarProgrammingPanel = lazy(() => import("./calendar-programming-center").then((module) => ({ default: module.CalendarProgrammingCenter })));
 
 interface Props extends SeasonPlanningActions {
@@ -162,8 +163,8 @@ export function CompetitionCenter({ tournaments, allTournaments = tournaments,
         const recorded = recordedSeasonMovements(t, activity);
         const transition = upper && lower ? getDivisionTransition(upper, lower, tournaments) : undefined;
         const names = (source: Tournament, ids: readonly string[]) => ids.map(id => source.teams.find(team => team.id === id)?.name ?? id).join(", ") || "Sin movimientos determinados";
-        return <article key={t.id} className="competition-season" aria-label={`Temporada ${t.season ?? "sin año"}: ${t.name}`}>
-          <h4>{t.season ?? "Año no registrado"} · {t.name}</h4>
+        return <article key={t.id} className="competition-season" aria-label={`Temporada ${formatSeasonLabel(t, "sin año")}: ${t.name}`}>
+          <h4>{formatSeasonLabel(t, "Año no registrado")} · {t.name}</h4>
           <p>{overview.provenance}{t.archived ? " · Archivada" : ""}</p>
           <p>{t.teams.length} participantes · Estado: {overview.status}</p>
           <p>Partidos válidos: {overview.played}/{overview.total} programados · Cobertura: {t.importCoverage ?? "no registrada"}</p>
@@ -171,10 +172,10 @@ export function CompetitionCenter({ tournaments, allTournaments = tournaments,
           <p>Procedencia: {t.sourceName ?? "sin fuente registrada"}{t.sourceUrl ? ` · ${t.sourceUrl}` : ""}</p>
           <p>La cobertura del calendario no acredita resultados oficiales. El historial disponible puede ser incompleto.</p>
           {overview.pending.length > 0 && <details><summary>Clasificaciones o verificaciones pendientes ({overview.pending.length})</summary><ul>{overview.pending.map(p => <li key={p}>{p}</li>)}</ul></details>}
-          {tournaments.filter(next => seasonOrigins(next, activity).includes(t.id)).map(next => <p key={next.id}>Temporada derivada: <button className="small-action" type="button" onClick={() => onOpen(next)}>{next.name} · {next.season ?? "sin año"} · escenario local</button></p>)}
+          {tournaments.filter(next => seasonOrigins(next, activity).includes(t.id)).map(next => <p key={next.id}>Temporada derivada: <button className="small-action" type="button" onClick={() => onOpen(next)}>{next.name} · {formatSeasonLabel(next, "sin año")} · escenario local</button></p>)}
           {origins.length > 0 && <details><summary>Origen y relaciones registradas</summary>
-            <p>Temporada preparada: {t.season ?? "sin año"} · escenario local, no continuidad oficial confirmada.</p>
-            <ul>{origins.map((id,i) => <li key={id}>{sources[i] ? <button className="small-action" type="button" onClick={() => onOpen(sources[i]!)}>{sources[i]!.name} · {sources[i]!.season ?? "sin año"}</button> : `Origen no disponible: ${id}`}</li>)}</ul>
+            <p>Temporada preparada: {formatSeasonLabel(t, "sin año")} · escenario local, no continuidad oficial confirmada.</p>
+            <ul>{origins.map((id,i) => <li key={id}>{sources[i] ? <button className="small-action" type="button" onClick={() => onOpen(sources[i]!)}>{sources[i]!.name} · {formatSeasonLabel(sources[i]!, "sin año")}</button> : `Origen no disponible: ${id}`}</li>)}</ul>
             {recorded && upper && lower && <><p>Movimientos registrados al preparar · {recorded.at}</p>
               <p>Ascensos registrados: {names(lower, recorded.promoted)}</p>
               <p>Descensos registrados de Primera: {names(upper, recorded.upperRelegated)}</p>

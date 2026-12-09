@@ -3,6 +3,7 @@ import { useState, type Dispatch, type SetStateAction } from "react";
 import type { SportsUniverseLibrary } from "@cancha/core/domain/entities/sports-universe";
 import type { Tournament } from "@cancha/core/domain/entities/tournament";
 import { ConfirmationDialog } from "./confirmation-dialog";
+import { formatSeasonLabel } from "@cancha/core/domain/services/season-label";
 
 interface Props {
   library: SportsUniverseLibrary;
@@ -180,7 +181,7 @@ export function SportsUniverseControls({
                       {candidates.map((tournament) => (
                         <label key={tournament.id}>
                           <input checked={selectedAddIds.includes(tournament.id)} onChange={() => toggleId(tournament.id, setSelectedAddIds)} type="checkbox" />
-                          {tournament.name} · {tournament.season ?? "sin temporada"}
+                          {tournament.name} · {formatSeasonLabel(tournament, "sin temporada")}
                         </label>
                       ))}
                     </fieldset>
@@ -208,7 +209,7 @@ export function SportsUniverseControls({
                     {tournaments.map((tournament) => (
                       <label key={tournament.id}>
                         <input checked={selectedRemoveIds.includes(tournament.id)} onChange={() => toggleId(tournament.id, setSelectedRemoveIds)} type="checkbox" />
-                        {tournament.name} · {tournament.season ?? "sin temporada"}
+                        {tournament.name} · {formatSeasonLabel(tournament, "sin temporada")}
                       </label>
                     ))}
                   </fieldset>

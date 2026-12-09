@@ -476,4 +476,21 @@ describe("tournament archive", () => {
       tournaments: [invalidReference],
     }))).toThrow("equipo inexistente");
   });
+
+  it("round-trips the season end year in version seven and keeps it absent in older tournaments", () => {
+    const crossYear: Tournament = { ...tournament, seasonEndYear: 2027 };
+    const exported = createTournamentArchive(crossYear);
+    const imported = parseTournamentArchive(JSON.stringify(exported));
+
+    expect(exported).toMatchObject({ version: 7, tournament: { season: 2026, seasonEndYear: 2027 } });
+    expect(imported).toEqual(crossYear);
+    expect(parseTournamentBackup(JSON.stringify(createTournamentBackup([crossYear])))).toEqual([crossYear]);
+    expect("seasonEndYear" in parseTournamentArchive(JSON.stringify(createTournamentArchive(tournament)))).toBe(false);
+  });
+
+  it.each([2026, 2028, "2027"])("rejects an archive with season end year %s for the 2026 season", (seasonEndYear) => {
+    const archive = { ...createTournamentArchive(tournament), tournament: { ...tournament, seasonEndYear } };
+
+    expect(() => parseTournamentArchive(JSON.stringify(archive))).toThrow();
+  });
 });

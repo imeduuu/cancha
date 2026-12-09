@@ -8,6 +8,7 @@ import {groupCompetitions} from "@cancha/core/application/services/competition-c
 import {useSessionDraft} from "../session-drafts";
 import {CompactDisclosure} from "./compact-disclosure";
 import { provenanceLabels } from "../copy";
+import { formatSeasonLabel } from "@cancha/core/domain/services/season-label";
 
 export function SeasonHonours({tournament,activity=[],teamId,showProvenance=true}:{tournament:Tournament;activity?:readonly ActivityEvent[];teamId?:string;showProvenance?:boolean}){
  const honours=useMemo(()=>seasonHonours(tournament,activity),[tournament,activity]);
@@ -38,7 +39,7 @@ export function seasonProvenanceNotice(tournament:Tournament,activity:readonly A
 export function ClubHonours({profile,activity,onOpen}:{profile:ClubProfile;activity:readonly ActivityEvent[];onOpen:(t:Tournament)=>void}){
  return <section aria-label="Palmarés y récords del club"><h4>Palmarés y récords del club</h4>
   <p>Se conservan las versiones de cada temporada sin sumarlas. Cada registro permite abrir su torneo de origen para revisar el respaldo.</p>
-  {profile.occurrences.map(o=><div key={o.key}><h5>{o.tournament.season ?? "Sin año"} · {o.tournament.name}</h5><SeasonHonours tournament={o.tournament} teamId={o.team.id} activity={activity}/><button type="button" className="small-action" onClick={()=>onOpen(o.tournament)}>Abrir respaldo del palmarés: {o.tournament.name} · {o.tournament.season ?? "sin año"}</button></div>)}
+  {profile.occurrences.map(o=><div key={o.key}><h5>{formatSeasonLabel(o.tournament)} · {o.tournament.name}</h5><SeasonHonours tournament={o.tournament} teamId={o.team.id} activity={activity}/><button type="button" className="small-action" onClick={()=>onOpen(o.tournament)}>Abrir respaldo del palmarés: {o.tournament.name} · {formatSeasonLabel(o.tournament, "sin año")}</button></div>)}
  </section>;
 }
 export function HistoricalRecordsPanel({tournaments,activity,onOpen,contextKey="historical-records"}:{tournaments:readonly Tournament[];activity:readonly ActivityEvent[];onOpen:(t:Tournament)=>void;contextKey?:string}){
@@ -58,7 +59,7 @@ export function HistoricalRecordsPanel({tournaments,activity,onOpen,contextKey="
   <p>Consulta de la biblioteca disponible. Elige una versión por año; no se mezclan formatos, puntuaciones ni procedencias. Las marcas se comparan por temporada; solo los títulos se cuentan entre años seleccionados.</p>
   <div className="competition-controls"><label>Competición para récords<select value={group?.id ?? ""} onChange={e=>{setCompetition(e.target.value);setSelected([]);setScope("");}}><option value="">Selecciona una competición</option>{groups.map(g=><option key={g.id} value={g.id}>{g.territory} · {g.name} · {g.id}</option>)}</select></label>
   <label>Estadística histórica<select value={metric} onChange={e=>setMetric(e.target.value as RecordMetric)}>{Object.entries(recordMetrics).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label></div>
-  <fieldset><legend>Temporadas incluidas expresamente</legend>{group?.seasons.map(t=><label className="club-history-choice" key={t.id}><input type="checkbox" checked={selected.includes(t.id)} onChange={e=>setSelected(old=>e.target.checked?[...old,t.id]:old.filter(id=>id!==t.id))}/>{t.season ?? "Sin año"} · {t.name} · {t.id} · {provenanceLabels[sourceScenario(t,activity)]}</label>)}<button type="button" className="small-action" onClick={()=>setSelected([])}>Limpiar temporadas seleccionadas</button></fieldset>
+  <fieldset><legend>Temporadas incluidas expresamente</legend>{group?.seasons.map(t=><label className="club-history-choice" key={t.id}><input type="checkbox" checked={selected.includes(t.id)} onChange={e=>setSelected(old=>e.target.checked?[...old,t.id]:old.filter(id=>id!==t.id))}/>{formatSeasonLabel(t)} · {t.name} · {t.id} · {provenanceLabels[sourceScenario(t,activity)]}</label>)}<button type="button" className="small-action" onClick={()=>setSelected([])}>Limpiar temporadas seleccionadas</button></fieldset>
   {metric!=="titles" && <><div className="competition-controls" style={{gridTemplateColumns:"minmax(0, 1fr)"}}><label>Fase y alcance comparables<select value={scope} onChange={e=>setScope(e.target.value)}><option value="">Selecciona una fase</option>{options.map(([key,label],i)=><option key={key} value={key}>{label} · alcance {i+1}</option>)}</select></label></div>
    <label className="club-history-choice"><input type="checkbox" checked={partial} onChange={e=>setPartial(e.target.checked)}/>Consultar exclusivamente marcas parciales o de cobertura no acreditada</label></>}
   <p>Temporadas seleccionadas: {seasons.length}. {partial && metric!=="titles"?"Comparación parcial; no establece récords definitivos.":"Se excluyen las marcas sin cobertura completa; un cálculo completo no acredita oficialidad."}</p>

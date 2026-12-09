@@ -10,6 +10,7 @@ import {useLibraryWrite} from "../library-write-context";
 import {sportingStorageKeys} from "../../infrastructure/persistence/library-write-lock";
 import {userFacingLabels} from "@cancha/core/application/services/user-facing-labels";
 import { terms, toolNames } from "../copy";
+import { formatSeasonLabel } from "@cancha/core/domain/services/season-label";
 
 interface Props {
  repository:TournamentRepository;universeId:string|null;getUniverseId:()=>string|null;universeName:string;initialTournamentId?:string;
@@ -34,9 +35,9 @@ export function SportsDecisionsCenter(props:Props){
   <header className="decisions-heading"><div><span className="eyebrow">REVISIÓN DE FUNDAMENTOS DEPORTIVOS</span><h2 tabIndex={-1} ref={heading}>{toolNames.decisions}</h2><p>Universo: {props.universeName}</p></div><button type="button" className="small-action" disabled={busy} onClick={props.onClose}>Volver al contexto anterior</button></header>
   <p>Las decisiones se proyectan desde la temporada actual. Los documentos introducidos por el usuario no se confirman automáticamente y las advertencias no autorizan a elegir ganadores.</p>
   {scopeChanged?<p role="alert">El universo activo cambió. Abre la biblioteca actual antes de revisar o confirmar decisiones.</p>:<>
-   <label>Competición y temporada para decisiones<select value={id} disabled={busy} onChange={e=>{setId(e.target.value);setReview(null);setFilter("");setMessage("");}}><option value="">Selecciona una temporada</option>{tournaments.map(t=><option key={t.id} value={t.id}>{t.name} · {t.season ?? "Sin año"}</option>)}</select></label>
+   <label>Competición y temporada para decisiones<select value={id} disabled={busy} onChange={e=>{setId(e.target.value);setReview(null);setFilter("");setMessage("");}}><option value="">Selecciona una temporada</option>{tournaments.map(t=><option key={t.id} value={t.id}>{t.name} · {formatSeasonLabel(t)}</option>)}</select></label>
    {t && view && <>
-    <p>{t.name} · {t.season ?? "Sin año"} · {userFacingLabels.competitionType(t.competitionType)} · {userFacingLabels.competitionFormat(t.format)} · {t.teams.length} participantes.</p>
+    <p>{t.name} · {formatSeasonLabel(t)} · {userFacingLabels.competitionType(t.competitionType)} · {userFacingLabels.competitionFormat(t.format)} · {t.teams.length} participantes.</p>
     <dl className="decisions-counts" aria-label="Indicadores de decisiones">{Object.entries({"Pendientes":view.counts.pending,"Resueltas":view.counts.resolved,[terms.staleReviews]:view.counts.stale,"Bloqueos":view.counts.blocked,"Dependencias registradas":view.counts.dependencies}).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
     {view.counts.pending===0 && <p role="status">No hay decisiones pendientes acreditadas por los servicios actuales.</p>}
     <div className="decisions-actions"><button className="small-action" type="button" disabled={busy} onClick={()=>props.onCalendar(t)}>Calendario de la temporada</button><button className="small-action" type="button" disabled={busy} onClick={()=>props.onDraw(t)}>{toolNames.draws}</button><button className="small-action" type="button" disabled={busy} onClick={()=>props.onSimulation(t)}>{toolNames.simulation}</button><button className="small-action" type="button" disabled={busy} onClick={()=>props.onClosure(t)}>{toolNames.closure}</button><button className="small-action" type="button" disabled={busy} onClick={()=>props.onPlanning(t)}>Planificación de temporadas</button></div>

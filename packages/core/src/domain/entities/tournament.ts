@@ -291,6 +291,8 @@ export interface Tournament {
   readonly matchdays: readonly Matchday[];
   readonly createdAt: string;
   readonly season?: number;
+  /** Año de cierre de una temporada que cruza el año (2026/27 → 2027); siempre `season + 1`. */
+  readonly seasonEndYear?: number;
   readonly archived?: boolean;
   readonly importCoverage?: ImportCoverage;
   readonly calendarProvenance?: CalendarProvenance;
