@@ -14,7 +14,8 @@ import { isValidPlayedFixture } from "../../domain/services/tournament-statistic
 import { canonical } from "../../domain/services/continental-plan";
 import { seasonHonours } from "./club-honours";
 import { seasonOverview, competitionIdentity } from "./competition-center";
-import { nationalContinentalProjection, continentalProjection, continentalPlanState, sourceScenario } from "./continental-projection";
+import { continentalProjection, continentalPlanState, sourceScenario } from "./continental-projection";
+import { nationalQualification, slotSheetCountry } from "./national-qualification";
 import { nationalCupReviewState } from "./national-cup-planning";
 import { projectSeasonProgression } from "./season-progression";
 import { isChileanAscenso, chileanAscensoRegularMatchdays } from "../../domain/services/chilean-ascenso-playoff-progression";
@@ -124,11 +125,13 @@ export function evaluateSeasonClosure(t: Tournament, tournaments: readonly Tourn
   if (averages && t.placementRules?.relegationPlaces)
     blockers.push("Los descensos por tabla y promedio requieren una resolución conjunta en el flujo deportivo existente; no se sintetizan movimientos nuevos.");
   for (const id of ownDependencyIds) if (!tournaments.some(source => source.id === id)) blockers.push(`Dependencia propia no disponible en este universo: ${id}.`);
-  const international = rules?.internationalQualification || t.placementRules?.libertadoresPlaces || t.placementRules?.sudamericanaPlaces
-    ? nationalContinentalProjection(t, tournaments, activity) : undefined;
+  // A 2026 league with a registered slot sheet reads it (same allocation as «Preparar Libertadores»); others keep the table projection.
+  const sheet = !!slotSheetCountry(t);
+  const international = sheet || rules?.internationalQualification || t.placementRules?.libertadoresPlaces || t.placementRules?.sudamericanaPlaces
+    ? nationalQualification(t, tournaments, activity) : undefined;
   if (international) {
     nextSeasonPending.push(...international.reasons);
-    nextSeasonPending.push(...continentalProjection([t.id], t.season ?? 0, "libertadores", tournaments, activity).reasons);
+    if (!sheet) nextSeasonPending.push(...continentalProjection([t.id], t.season ?? 0, "libertadores", tournaments, activity).reasons);
     if (international.entries.some(entry => entry.status !== "confirmed")) nextSeasonPending.push("Hay clasificaciones internacionales provisionales o pendientes para preparar la edición de destino.");
   }
   const progression = projectSeasonProgression([t.id], tournaments, activity);

@@ -14,15 +14,17 @@ const strings = (value: unknown): value is string[] => Array.isArray(value) && v
 
 export function isOfficialResolution(value: unknown): value is OfficialResolution {
   if (!record(value) || value.schemaVersion !== 1 || !text(value.id) || !text(value.key)
-    || !["brasil-table", "argentina-seeding", "argentina-relegation"].includes(String(value.scope))
+    || !["brasil-table", "argentina-seeding", "argentina-relegation", "lpf-relegations"].includes(String(value.scope))
     || !strings(value.participantIds) || value.participantIds.length < 2 || !text(value.dependencySnapshot)
     || !["verified", "provisional", "pending"].includes(String(value.verification)) || !date(value.recordedAt)) return false;
   if (!Array.isArray(value.participantNames) || !value.participantNames.every(item => record(item) && text(item.teamId) && text(item.name))
     || !sameParticipants(value.participantIds, value.participantNames.map(item => (item as { teamId: string }).teamId))) return false;
-  const country = value.scope === "brasil-table" ? "brasil" : "argentina";
+  const country = value.scope === "brasil-table" ? "brasil" : value.scope === "lpf-relegations" ? "lpf" : "argentina";
   if (!isOfficialReference(value.source, country)) return false;
   if (value.invalidation !== undefined && (!record(value.invalidation) || !date(value.invalidation.at) || !text(value.invalidation.reason))) return false;
   if (value.supersededBy !== undefined && !text(value.supersededBy)) return false;
+  if (value.scope === "lpf-relegations") return value.programme === undefined && strings(value.orderedTeamIds)
+    && value.orderedTeamIds.length === 2 && value.orderedTeamIds.every(id => (value.participantIds as string[]).includes(id));
   if (value.scope !== "argentina-relegation") return value.programme === undefined
     && strings(value.orderedTeamIds) && sameParticipants(value.participantIds, value.orderedTeamIds);
   if (value.orderedTeamIds !== undefined || !record(value.programme)) return false;

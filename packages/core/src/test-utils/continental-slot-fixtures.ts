@@ -37,3 +37,25 @@ export function knockoutCup(id: string, competitionId: string, [a, b, c, d]: rea
 }
 
 export const clubNames = (prefix: string, count: number) => Array.from({ length: count }, (_, i) => `${prefix} ${i + 1}`);
+
+/**
+ * Liga Profesional 2026 with zones-free annual halves (Apertura and Clausura, 16 fechas each, plus their finals):
+ * the better-ranked club always wins, so the Tabla General follows `names`. `aperturaWinner` and
+ * `clausuraWinner` win the two finals (by name).
+ */
+export function annualLpf(names: readonly string[], aperturaWinner: string, clausuraWinner: string, season = 2026): Tournament {
+  const teams = names.map(name => ({ id: clubId(name), name }));
+  const index = new Map(teams.map((t, i) => [t.id, i]));
+  const regular: Matchday[] = generateRoundRobinSchedule(teams, 2).slice(0, 32).map((day, i) => ({ ...day,
+    phaseName: `Torneo ${i < 16 ? "Apertura" : "Clausura"} · Fase regular`,
+    fixtures: day.fixtures.map(f => ({ ...f, result: index.get(f.homeTeamId)! < index.get(f.awayTeamId)!
+      ? { homeGoals: 2, awayGoals: 0 } : { homeGoals: 0, awayGoals: 2 } })) }));
+  const final = (half: string, winner: string, day: number): Matchday => {
+    const rival = names.find(name => name !== winner)!;
+    return { number: day, leg: 2, phaseName: `Torneo ${half} · Final`, fixtures: [{ id: `final-${half}`,
+      homeTeamId: clubId(winner), awayTeamId: clubId(rival), result: { homeGoals: 1, awayGoals: 0 } }] };
+  };
+  return { id: `arg-liga-profesional-${season}`, competitionId: "arg-liga-profesional", name: `Liga Profesional ${season}`,
+    season, format: "staged", teams, legs: 2, tieBreakers: ["goalDifference"], createdAt: "2026-01-01T00:00:00.000Z",
+    importCoverage: "complete", matchdays: [...regular, final("Apertura", aperturaWinner, 33), final("Clausura", clausuraWinner, 34)] };
+}

@@ -51,6 +51,12 @@ export interface ArgentinaSlotInputs {
   readonly copaArgentina?: { readonly champion: string; readonly rounds: readonly (readonly string[])[] };
   /** Clubs relegated at the end of 2026; undefined while relegation is unresolved. */
   readonly relegated?: readonly string[];
+  /** Every club of the Liga Profesional 2026: membership is known even without a final Tabla General. */
+  readonly clubs?: readonly string[];
+  /** Why the relegations are unresolved (e.g. which seasons the averages lack), shown on each slot they block. */
+  readonly relegationPending?: readonly string[];
+  /** Why the Tabla General cannot be used yet, shown on each slot it blocks. */
+  readonly generalTablePending?: readonly string[];
 }
 
 export interface BrasilSlotInputs {
@@ -230,64 +236,87 @@ export function allocateChile(regulation: CountrySlotRegulation, input: ChileSlo
   return a.result();
 }
 
-/** Argentina: Reglamento LPF Primera División 2026, arts. 24, 27 y 28. */
+/**
+ * Argentina: Reglamento LPF Primera División 2026, arts. 24, 27 y 28. Each slot is settled as soon as its own
+ * inputs are: Argentina 1–3 (Apertura, Clausura, Copa Argentina) do not wait for the Tabla General or the
+ * relegations, but stay provisional while a relegation could still vacate them (art. 28.2.1).
+ */
 export function allocateArgentina(regulation: CountrySlotRegulation, input: ArgentinaSlotInputs | undefined,
   defending: DefendingChampions = {}): SlotAssignment[] {
-  const missing = [
-    !input?.generalTable && "la Tabla General 2026",
-    !input?.apertura && "el campeón del Apertura",
-    !input?.clausura && "el campeón del Clausura",
-    !input?.copaArgentina && "el campeón de la Copa Argentina 2026",
-    !input?.relegated && "los descensos de 2026",
-  ].filter((m): m is string => !!m);
-  if (!input || missing.length) return pendingAll(regulation, `Falta ${missing.join(", ")}.`);
-  const table = input.generalTable!, members = new Set(table), relegated = new Set(input.relegated);
+  if (!input) return pendingAll(regulation, "Falta la Liga Profesional 2026.");
+  const table = input.generalTable, relegatedKnown = !!input.relegated;
+  const members = new Set(input.clubs ?? table ?? []), relegated = new Set(input.relegated ?? []);
+  const noTable = `Falta la Tabla General 2026.${input.generalTablePending?.length ? ` ${input.generalTablePending.join(" ")}` : ""}`;
+  const noRelegations = `Faltan los descensos de 2026 (art. 26).${input.relegationPending?.length ? ` ${input.relegationPending.join(" ")}` : ""}`;
+  const relegationRisk = "Provisional hasta conocer los descensos de 2026: si este club descendiera, no podría jugar la copa y su plaza pasaría a la Tabla General (art. 28.2.1).";
   // Arts. 27.9 and 27.10: an Argentine defending champion takes its own extra slot.
   const continental = new Set([defending.libertadores, defending.sudamericana].filter((c): c is string => !!c && members.has(c)));
   const a = new Assignments(regulation);
   const taken = new Set<string>(continental);
   const vacant: string[] = [];
-  const half = (label: string, club: string, article: string) => {
-    if (relegated.has(club)) { vacant.push(label); return `El campeón descendió: no puede jugar la copa (art. 28.2.1); su plaza pasa a la Tabla General.`; }
-    if (continental.has(club)) { vacant.push(label); return `El campeón ya clasificó como campeón continental 2026: su plaza pasa a la Tabla General (art. 27.9/27.10).`; }
-    if (taken.has(club)) { vacant.push(label); return `El mismo club ganó el Apertura y el Clausura: la plaza pasa a la Tabla General (${article}).`; }
-    a.set("libertadores", label, club); taken.add(club); return undefined;
-  };
   const vacatedReasons = new Map<string, string>();
-  const r1 = half("Argentina 1", input.apertura!, "art. 27.7"); if (r1) vacatedReasons.set("Argentina 1", r1);
-  const r2 = half("Argentina 2", input.clausura!, "art. 27.7"); if (r2) vacatedReasons.set("Argentina 2", r2);
+  const assign = (label: string, club: string, reason?: string, reassigned = false) => {
+    a.set("libertadores", label, club, relegatedKnown ? reason : [reason, relegationRisk].filter(Boolean).join(" "),
+      relegatedKnown ? "verified" : "provisional", reassigned);
+    taken.add(club);
+  };
+  const half = (label: string, club: string | undefined, name: string) => {
+    if (!club) { a.set("libertadores", label, undefined, `Falta el campeón del ${name}.`); return; }
+    const reason = relegated.has(club) ? "El campeón descendió: no puede jugar la copa (art. 28.2.1); su plaza pasa a la Tabla General."
+      : continental.has(club) ? "El campeón ya clasificó como campeón continental 2026: su plaza pasa a la Tabla General (art. 27.9/27.10)."
+        : taken.has(club) ? "El mismo club ganó el Apertura y el Clausura: la plaza pasa a la Tabla General (art. 27.7)." : undefined;
+    if (!reason) { assign(label, club); return; }
+    vacant.push(label); vacatedReasons.set(label, reason);
+  };
+  half("Argentina 1", input.apertura, "Apertura");
+  half("Argentina 2", input.clausura, "Clausura");
 
   // Argentina 3 always belongs to the Copa Argentina (arts. 27.3, 27.8, 27.8.1, 27.9.b, 28.2.2).
-  const copa = input.copaArgentina!;
-  const eligible = (club: string) => members.has(club) && !relegated.has(club) && !taken.has(club);
-  if (eligible(copa.champion)) a.set("libertadores", "Argentina 3", copa.champion);
+  const copa = input.copaArgentina;
+  if (!copa) a.set("libertadores", "Argentina 3", undefined, "Falta el campeón de la Copa Argentina 2026.");
+  else if (!members.size) a.set("libertadores", "Argentina 3", undefined, "Faltan los clubes de la Liga Profesional 2026 para saber si el campeón de la Copa Argentina es de Primera (art. 28.2.2).");
   else {
-    const order = copa.rounds.flatMap(round => [...round].filter(club => club !== copa.champion)
-      .sort((x, y) => table.indexOf(x) - table.indexOf(y)));
-    const next = order.find(eligible);
-    const why = !members.has(copa.champion) ? "el campeón no es de Primera División (art. 28.2.2)"
-      : relegated.has(copa.champion) ? "el campeón descendió (art. 28.2.2)"
-        : continental.has(copa.champion) ? "el campeón ya clasificó como campeón continental (art. 27.9.b/27.10.b)"
-          : "el campeón ya ocupa Argentina 1 o 2 (art. 27.8)";
-    a.set("libertadores", "Argentina 3", next, `Argentina 3 pasa al club de Primera mejor ubicado en la Copa Argentina: ${why}. Empates de ronda por Tabla General (art. 27.8.1).`, "verified", true);
+    const eligible = (club: string) => members.has(club) && !relegated.has(club) && !taken.has(club);
+    if (eligible(copa.champion)) assign("Argentina 3", copa.champion);
+    else {
+      const why = !members.has(copa.champion) ? "el campeón no es de Primera División (art. 28.2.2)"
+        : relegated.has(copa.champion) ? "el campeón descendió (art. 28.2.2)"
+          : continental.has(copa.champion) ? "el campeón ya clasificó como campeón continental (art. 27.9.b/27.10.b)"
+            : "el campeón ya ocupa Argentina 1 o 2 (art. 27.8)";
+      const reason = `Argentina 3 pasa al club de Primera mejor ubicado en la Copa Argentina: ${why}. Empates de ronda por Tabla General (art. 27.8.1).`;
+      // The best round with an eligible club; several of them are ordered by the Tabla General.
+      const round = copa.rounds.map(r => r.filter(club => club !== copa.champion && eligible(club))).find(r => r.length);
+      if (!round) a.set("libertadores", "Argentina 3", undefined, `${reason} Ningún club de Primera de la Copa Argentina puede ocuparla.`);
+      else if (round.length === 1) assign("Argentina 3", round[0], reason, true);
+      else if (!table) a.set("libertadores", "Argentina 3", undefined, `${reason} ${noTable}`);
+      else assign("Argentina 3", [...round].sort((x, y) => table.indexOf(x) - table.indexOf(y))[0], reason, true);
+    }
   }
-  for (const club of a.clubs("libertadores")) taken.add(club);
 
   // Tabla General fills Argentina 4–6 and any vacated champion slot, in label order (arts. 27.4–27.7, 27.9.a, 28.2.1).
-  const excluded = new Set([...taken, ...relegated]);
   const labels = [...vacant, "Argentina 4", "Argentina 5", "Argentina 6"];
-  for (const label of labels) {
-    const club = first(table, excluded);
-    if (club) excluded.add(club);
-    const reason = vacatedReasons.get(label);
-    a.set("libertadores", label, club, reason ? `${reason} Se reordenan las plazas según la Tabla General (art. 27.7).` : undefined, "verified", !!reason);
-  }
-
-  // Sudamericana: six best of the Tabla General without Libertadores clubs nor relegated clubs (arts. 28.1, 28.2).
-  for (let n = 1; n <= 6; n++) {
-    const club = first(table, excluded);
-    if (club) excluded.add(club);
-    a.set("sudamericana", `Argentina ${n}`, club);
+  // Any unknown champion could be one of the best of the table: the table slots wait for all three.
+  const copaSettled = a.result().some(x => x.slot.cup === "libertadores" && x.slot.label === "Argentina 3" && !!x.club);
+  const championsOpen = !input.apertura || !input.clausura || !copaSettled;
+  const blocked = [!table && noTable, !relegatedKnown && noRelegations,
+    championsOpen && "Depende de los campeones del Apertura, el Clausura y la Copa Argentina (art. 27)."].filter(Boolean).join(" ") || undefined;
+  if (blocked) {
+    for (const label of labels) a.set("libertadores", label, undefined, [vacatedReasons.get(label), blocked].filter(Boolean).join(" "));
+    for (let n = 1; n <= 6; n++) a.set("sudamericana", `Argentina ${n}`, undefined, blocked);
+  } else {
+    const excluded = new Set([...taken, ...relegated]);
+    for (const label of labels) {
+      const club = first(table!, excluded);
+      if (club) excluded.add(club);
+      const reason = vacatedReasons.get(label);
+      a.set("libertadores", label, club, reason ? `${reason} Se reordenan las plazas según la Tabla General (art. 27.7).` : undefined, "verified", !!reason);
+    }
+    // Sudamericana: six best of the Tabla General without Libertadores clubs nor relegated clubs (arts. 28.1, 28.2).
+    for (let n = 1; n <= 6; n++) {
+      const club = first(table!, excluded);
+      if (club) excluded.add(club);
+      a.set("sudamericana", `Argentina ${n}`, club);
+    }
   }
   if (defending.libertadores === undefined || defending.sudamericana === undefined)
     a.noteAll("Falta confirmar los campeones de la Libertadores y la Sudamericana 2026: si alguno es argentino, obtiene una plaza adicional y los cupos se corren (arts. 27.9 y 27.10).", "provisional");

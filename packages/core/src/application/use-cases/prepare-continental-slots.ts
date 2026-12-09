@@ -11,6 +11,7 @@ import { competitionIdentity } from "../services/competition-center";
 import { createActivityEvent, saveWithActivity } from "../services/activity-log";
 import { continentalSourceSnapshot, sourceScenario } from "../services/continental-projection";
 import { projectContinentalSlots, type ContinentalSlotProjection } from "../services/continental-slot-inputs";
+import { evaluateSeasonClosure } from "../services/season-closure";
 
 const cupNames: Record<ContinentalCup, string> = { libertadores: "Copa Libertadores", sudamericana: "Copa Sudamericana" };
 /** Placeholder team name: «Por definir · <short label>». Team names allow 40 characters; the sheet keeps it short. */
@@ -49,7 +50,8 @@ const reviews = new WeakMap<object, string>();
 
 function project(input: ContinentalSlotEditionInput, repository: TournamentRepository) {
   const tournaments = repository.findAll(), activity = repository.findActivity?.() ?? [];
-  const projection = projectContinentalSlots(input.edition, tournaments, { requireClosure: { activity, universeId: input.universeId } });
+  const projection = projectContinentalSlots(input.edition, tournaments,
+    { requireClosure: { evaluate: league => evaluateSeasonClosure(league, tournaments, activity, input.universeId) } });
   if (!projection) throw new DomainError(`No hay una ficha de cupos registrada para la edición ${input.edition}.`);
   return { tournaments, activity, projection };
 }

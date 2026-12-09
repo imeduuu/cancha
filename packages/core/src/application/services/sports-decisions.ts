@@ -16,7 +16,8 @@ import {hasUnverifiedCompetitionRules} from "../../domain/services/competition-r
 import {isValidPlayedFixture} from "../../domain/services/tournament-statistics";
 import {evaluateSeasonClosure} from "./season-closure";
 import {projectSeasonProgression} from "./season-progression";
-import {nationalContinentalProjection} from "./continental-projection";
+import {nationalQualification} from "./national-qualification";
+import {lpfRelegationContext} from "../../domain/services/lpf-relegation-resolution";
 import {stageDays} from "./draw-and-bracket";
 import {sportsDecisionEligibility} from "./sports-decision-eligibility";
 
@@ -100,7 +101,7 @@ export function projectSportsDecisions(t:Tournament,tournaments:readonly Tournam
  if(closure.division?.complete && (closure.division.promoted.length || closure.division.relegated.length))cause("Ascensos y descensos","movement:resolved","Movimientos calculados","Resuelta","El servicio específico acredita estos movimientos; no se crean nuevas temporadas al consultarlos.",["planning"],[...closure.division.promoted,...closure.division.relegated.map(row=>row.teamId)],"Movimientos de esta edición");
  if(!closure.division && t.placementRules?.relegationPlayoffPlaces){const places=t.placementRules.relegationPlayoffPlaces;cause("Ascensos y descensos","promotion:unsupported","Promoción pendiente","Bloqueada por formato no soportado","La posición de tabla no resuelve una promoción: se requiere un flujo deportivo o resolución reglamentaria representada.",["rules","planning"],closure.tables.flatMap(table=>table.rows.slice(places.from-1,places.to).map(row=>row.teamId)),"Promoción registrada");}
  for(const [index,reason] of (closure.averages?.pendingReasons ?? []).entries())cause("Ascensos y descensos",`averages:${index}`,"Descensos por promedio pendientes","Requiere documentación",reason,["planning","rules"],[],"Promedios de descenso");
- const international=closure.international ?? (t.placementRules?.libertadoresQualifyingPlaces?nationalContinentalProjection(t,tournaments,activity):undefined);
+ const international=closure.international ?? (t.placementRules?.libertadoresQualifyingPlaces?nationalQualification(t,tournaments,activity):undefined);
  if(international){
    international.reasons.forEach((reason,index)=>cause("Clasificación internacional",`qualification:${index}`,"Clasificación internacional pendiente","Pendiente",reason,["qualification","planning"]));
    const provisional=international.entries.filter(entry=>entry.status!=="confirmed");
@@ -110,11 +111,14 @@ export function projectSportsDecisions(t:Tournament,tournaments:readonly Tournam
  const dependencies=progression.dependencies.map(d=>({...d,source:tournaments.find(s=>s.id===d.sourceId),target:tournaments.find(s=>s.id===d.targetId)}));
  dependencies.filter(d=>!d.source || !d.target).forEach((d,index)=>cause("Dependencias",`dependency:${index}`,"Referencia deportiva no disponible","Requiere documentación",`${d.reason}: ${d.sourceId} → ${d.targetId}. No se resuelve por coincidencia de nombres ni fuera de este universo.`,["planning"]));
  eligibility.dependencies.filter(reason=>!reason.startsWith("Dependencia de esta edición no disponible")).forEach((reason,index)=>cause("Dependencias",`admission:${index}`,"Fundamentos de admisión pendientes","Requiere documentación",reason,["planning","rules"]));
+ // The Liga Profesional's documented relegations have their own context (not a second-division form).
+ const lpfContext=lpfRelegationContext(t);
+ const recordContexts=lpfContext?[...contexts,lpfContext]:contexts;
  const history=(t.officialResolutions ?? []).map(record=>{
-   const context=contexts.find(c=>c.scope===record.scope && c.key===record.key && c.dependencySnapshot===record.dependencySnapshot);
+   const context=recordContexts.find(c=>c.scope===record.scope && c.key===record.key && c.dependencySnapshot===record.dependencySnapshot);
    const current=!!context && currentResolution(t,context)?.id===record.id;
    const status=record.supersededBy?"Sustituida":record.invalidation || !current?"Resolución desactualizada":!eligibility.allowed?"Requiere documentación":record.verification!=="verified"?"Requiere documentación":record.scope==="argentina-relegation" && !programmeOrder(t,context!)?"Requiere completar partidos":"Resuelta";
-   if(status==="Resolución desactualizada" && !contexts.some(c=>c.scope===record.scope && c.key===record.key))cause("Clasificación y desempates",`stale:${record.id}`,"Resolución histórica fuera de contexto","Resolución desactualizada","El registro se conserva, pero el servicio no acredita su aplicación a los fundamentos actuales.",["rules","calendar"],[...record.participantIds],record.key);
+   if(status==="Resolución desactualizada" && !recordContexts.some(c=>c.scope===record.scope && c.key===record.key))cause("Clasificación y desempates",`stale:${record.id}`,"Resolución histórica fuera de contexto","Resolución desactualizada","El registro se conserva, pero el servicio no acredita su aplicación a los fundamentos actuales.",["rules","calendar"],[...record.participantIds],record.key);
    return {record,status,current,event:activity.find(event=>event.tournamentId===t.id && event.action==="official-resolution-recorded" && event.entityId===record.id)};
  });
  const observations=getCompetitionAlerts(t).filter(alert=>!["regulations-review","knockout-pending"].includes(alert.type));

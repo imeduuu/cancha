@@ -2,7 +2,9 @@ import {lazy, useEffect} from "react";
 import {useSessionDraft} from "../session-drafts";
 import {DeferredPanel} from "./deferred-panel";
 import type {PlanningCenterProps} from "./season-planning-center";
-const Panel=lazy(()=>import("./season-planning-center").then(m=>({default:m.SeasonPlanningCenter})));
+import {loadPlanSeason} from "../plan-season-module";
+// The planning use cases load with the panel, so its synchronous review and confirmation always find them.
+const Panel=lazy(()=>Promise.all([import("./season-planning-center"),loadPlanSeason()]).then(([m])=>({default:m.SeasonPlanningCenter})));
 export function SeasonPlanningAccess(props:PlanningCenterProps & {contextKey?:string;openRequest?:number}){
  const [open,setOpen]=useSessionDraft(props.contextKey ?? "season-planning-open",false);
  useEffect(()=>{if(props.openRequest)setOpen(true)},[props.openRequest,setOpen]);

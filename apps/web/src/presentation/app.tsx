@@ -12,7 +12,7 @@ import { IndexedDbSaveCheckpointStore } from "../infrastructure/persistence/inde
 import { SeasonSimulationNavigation } from "./components/season-simulation-access";
 import { SeasonSimulationCenter } from "./components/season-simulation-center";
 import {registerNationalCupRegulation} from "@cancha/core/application/use-cases/register-national-cup-regulation";
-import {reviewSeasonPlanning,confirmSeasonPlanning} from "@cancha/core/application/use-cases/plan-season";
+import { planSeason } from "./plan-season-module";
 import {HeadToHeadAccess} from "./components/head-to-head-access";
 import {clubOccurrenceKey} from "@cancha/core/application/services/club-history";
 import { reviewContinentalEdition, confirmContinentalEdition } from "@cancha/core/application/use-cases/prepare-continental-edition";
@@ -1671,8 +1671,8 @@ function Application({ libraryBackend }: AppProps) {
         onDuplicate={handleDuplicate}
         onCreateSeason={handleCreateSeason}
         onRegisterCupRegulation={(sourceId,input)=>{const saved=registerNationalCupRegulation(sourceId,input,scopedRepository,true);setSavedTournaments(repository.findAll());refreshSourceActivity();return saved;}}
-        onReviewPlanning={input=>reviewSeasonPlanning(input,scopedRepository)}
-        onConfirmPlanning={review=>{try{const created=confirmSeasonPlanning(review,scopedRepository,true);assignNewTournaments(created.map(({id})=>id));setSavedTournaments(repository.findAll());refreshSourceActivity();setPersistenceStatus("saved");return created;}catch(e){setPersistenceStatus("error");throw e;}}}
+        onReviewPlanning={input=>planSeason().reviewSeasonPlanning(input,scopedRepository)}
+        onConfirmPlanning={review=>{try{const created=planSeason().confirmSeasonPlanning(review,scopedRepository,true);assignNewTournaments(created.map(({id})=>id));setSavedTournaments(repository.findAll());refreshSourceActivity();setPersistenceStatus("saved");return created;}catch(e){setPersistenceStatus("error");throw e;}}}
         onSetArchived={handleSetArchived}
         onRename={handleRename}
         onDelete={handleDelete}

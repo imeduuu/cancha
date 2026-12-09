@@ -292,6 +292,29 @@ export const standingsImageCopy = {
 } as const;
 
 /** Cupos de la Libertadores y la Sudamericana desde «Cerrar temporada» (`continental-slots-panel.tsx`). */
+/** Liga Profesional: official relegations recorded from the AFA/LPF document when the averages are missing. */
+export const lpfRelegationsCopy = {
+  title: (season: number) => `Descensos oficiales ${season}`,
+  intro: "Si la app no puede calcular los promedios, registra los dos descensos que publicó la AFA o la Liga Profesional, con el documento.",
+  missing: "Por qué no se calculan los descensos",
+  recorded: (average: string, annual: string) => `Descensos registrados: ${average} (promedios) y ${annual} (tabla anual).`,
+  computed: "Los descensos se calculan con los promedios y la tabla anual; no hace falta registrarlos.",
+  byAverage: "Desciende por promedios",
+  byAnnualTable: "Desciende por la tabla anual",
+  choose: "Selecciona un club",
+  url: "Enlace al documento (HTTPS, afa.com.ar o ligaprofesional.ar)",
+  reference: "Referencia del documento",
+  verified: "Comprobé los dos clubes en el documento oficial",
+  submit: "Registrar descensos oficiales",
+  replace: "Reemplazar descensos registrados",
+  saved: "Descensos oficiales registrados. Vuelve a revisar y confirmar el cierre para usarlos.",
+  failed: "No se pudieron registrar los descensos.",
+  revokeReason: "Motivo para revocar el registro",
+  revoke: "Revocar descensos registrados",
+  revoked: "Registro de descensos revocado; el historial se conserva.",
+  revokeFailed: "No se pudo revocar el registro.",
+} as const;
+
 export const continentalSlotsCopy = {
   cupName: { libertadores: "Copa Libertadores", sudamericana: "Copa Sudamericana" },
   shortName: { libertadores: "Libertadores", sudamericana: "Sudamericana" },

@@ -15,6 +15,7 @@ import { isArgentinaAnnualLeague } from "@cancha/core/domain/services/argentina-
 import { userFacingLabels } from "@cancha/core/application/services/user-facing-labels";
 import { CompactDisclosure } from "./compact-disclosure";
 import { ContinentalSlotsPanel, continentalSlotsTargets } from "./continental-slots-panel";
+import { LpfRelegationsForm } from "./lpf-relegations-form";
 import { terms, toolNames } from "../copy";
 
 export function SeasonClosureCenter({tournaments, repository, universeId, universeName, initialTournamentId, getUniverseId, onChanged, onCalendar, onAlerts, onEdit, onPlanning, onClose}: {
@@ -83,6 +84,8 @@ export function SeasonClosureCenter({tournaments, repository, universeId, univer
       <p>Ascendidos calculados{simulated ? " (simulado, no oficial)" : ""}: {evaluation.division?.promoted.map((teamId, index) => isChileanAscenso(t)
         ? `${name(teamId)} · ${index === 0 ? "Asciende como campeón" : "Asciende por Liguilla"}` : name(teamId)).join(", ") || "Sin ascensos resueltos por un servicio aplicable"}.</p>
       <p>{simulated ? "Descensos calculados (simulado, no oficial)" : "Descensos calculados"}: {evaluation.relegated.map(row => `${name(row.teamId)} → ${userFacingLabels.destination(row.destination)}`).join("; ") || "Sin descensos resueltos por un servicio aplicable"}.</p>
+      {isArgentinaAnnualLeague(t) && <LpfRelegationsForm tournament={t} tournaments={liveTournaments} repository={repository}
+        disabled={busy || scopeChanged || !!review} onChanged={() => {onChanged();refreshRead(value => value + 1);}} />}
       {evaluation.averages && <p>Proyección de descensos por promedio, separada de la tabla: {evaluation.averages.standings.filter(row => row.relegation).map(row => `${row.teamName} · ${row.status}`).join("; ") || "Sin plazas resueltas"}. {evaluation.averages.pendingReasons.join(" ")}</p>}
       <CompactDisclosure><p>{t.competitionRules?.placementsNote ?? t.placementRules?.note ?? "No se deducen movimientos por el nombre de la competición."}</p></CompactDisclosure>
       {isArgentinaAnnualLeague(t) && <p>Campeón de Liga {t.season}: primero de la Tabla General, que suma solo las fases regulares del Apertura y del Clausura (art. 24 del reglamento 2026{t.season !== 2026 ? ", base provisional" : ""}). Trofeo de Campeones {t.season}: no modelado (art. 20); no bloquea el cierre.</p>}

@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { Tournament } from "../../domain/entities/tournament";
 import { projectContinentalSlots } from "./continental-slot-inputs";
-import { clubNames, knockoutCup, rankedLeague } from "../../test-utils/continental-slot-fixtures";
+import { annualLpf, clubId, clubNames, knockoutCup, rankedLeague } from "../../test-utils/continental-slot-fixtures";
+import { lpfRelegationContext } from "../../domain/services/lpf-relegation-resolution";
+import type { OfficialResolution } from "../../domain/entities/official-resolution";
 
 const chileNames = clubNames("Chile", 16), brasilNames = clubNames("Brasil", 20);
 const chileLibrary = (): Tournament[] => [
@@ -76,5 +78,46 @@ describe("projectContinentalSlots", () => {
     const p = projectContinentalSlots(2027, [rankedLeague("lpf-2026", "arg-liga-profesional", clubNames("Arg", 30))])!;
     expect(p.reasons.argentina.join(" ")).toContain("Apertura y Clausura");
     expect(p.allocation.libertadores.filter(a => a.slot.country === "argentina").every(a => a.status === "pending")).toBe(true);
+  });
+  it("un empate que no cruza ningún cupo no bloquea la tabla: queda como orden provisional", () => {
+    const [league, ...cups] = chileLibrary();
+    const pair = [clubId("Chile 15"), clubId("Chile 16")].sort().join();
+    const drawn: Tournament = { ...league, matchdays: league.matchdays.map(d => ({ ...d, fixtures: d.fixtures.map(f =>
+      [f.homeTeamId, f.awayTeamId].sort().join() === pair ? { ...f, result: { homeGoals: 0, awayGoals: 0 } } : f) })) };
+    const p = projectContinentalSlots(2027, [drawn, ...cups])!;
+    expect(names(p, "chile", "libertadores")).toEqual(["Chile 1", "Chile 2", "Chile 9", undefined]);
+    expect(p.reasons.chile.join(" ")).toContain("orden provisional entre Chile 15, Chile 16 (15.º–16.º); el empate no cambia ningún cupo");
+  });
+});
+
+describe("projectContinentalSlots · Argentina sin promedios 2024–2025", () => {
+  const argNames = clubNames("Arg", 30);
+  const lpf = () => annualLpf(argNames, "Arg 1", "Arg 2");
+  const copa = knockoutCup("copa-argentina-2026", "afa-copa-argentina", ["Arg 12", "Arg 20", "Arg 3", "Arg 7"]);
+
+  it("asigna Argentina 1–3 como provisionales y dice qué temporadas faltan", () => {
+    const p = projectContinentalSlots(2027, [lpf(), copa])!;
+    expect(names(p, "argentina", "libertadores")).toEqual(["Arg 1", "Arg 2", "Arg 12", undefined, undefined, undefined]);
+    const rows = p.allocation.libertadores.filter(a => a.slot.country === "argentina");
+    expect(rows.slice(0, 3).every(a => a.status === "provisional")).toBe(true);
+    expect(rows[3].reasons.join(" ")).toContain("Falta la temporada 2024 de la Liga Profesional para los promedios: no está en la biblioteca.");
+    expect(rows[3].reasons.join(" ")).toContain("Para calcular los promedios faltan las temporadas 2024 y 2025 de la Liga Profesional.");
+    expect(names(p, "argentina", "sudamericana").every(name => name === undefined)).toBe(true);
+  });
+
+  it("con los descensos oficiales registrados reparte todos los cupos argentinos", () => {
+    const league = lpf();
+    const context = lpfRelegationContext(league)!;
+    const record: OfficialResolution = { schemaVersion: 1, id: "descensos-2026", scope: "lpf-relegations", key: context.key,
+      participantIds: context.participantIds, participantNames: league.teams.map(t => ({ teamId: t.id, name: t.name })),
+      dependencySnapshot: context.dependencySnapshot, verification: "verified", recordedAt: "2026-12-08T12:00:00.000Z",
+      source: { url: "https://www.afa.com.ar/boletines/descensos-2026", reference: "Boletín AFA de descensos 2026" },
+      orderedTeamIds: [clubId("Arg 4"), clubId("Arg 30")] };
+    const p = projectContinentalSlots(2027, [{ ...league, officialResolutions: [record] }, copa])!;
+    // Arg 4 relegated (art. 28.2): the Tabla General skips it.
+    expect(names(p, "argentina", "libertadores")).toEqual(["Arg 1", "Arg 2", "Arg 12", "Arg 3", "Arg 5", "Arg 6"]);
+    expect(names(p, "argentina", "sudamericana")).toEqual(["Arg 7", "Arg 8", "Arg 9", "Arg 10", "Arg 11", "Arg 13"]);
+    expect(p.reasons.argentina.join(" ")).toContain("según la resolución registrada (Boletín AFA de descensos 2026)");
+    expect(p.allocation.libertadores.filter(a => a.slot.country === "argentina").every(a => a.status !== "pending")).toBe(true);
   });
 });

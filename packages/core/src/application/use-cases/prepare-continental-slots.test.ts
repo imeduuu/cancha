@@ -18,6 +18,7 @@ import { participantDisplayName } from "../../domain/services/continental-slot-v
 import { continentalSlotRegulations } from "../../domain/services/continental-slot-regulations";
 import { clubId, clubNames, knockoutCup, rankedLeague } from "../../test-utils/continental-slot-fixtures";
 import { projectContinentalSlots } from "../services/continental-slot-inputs";
+import { evaluateSeasonClosure } from "../services/season-closure";
 
 const league = (id: string, competitionId: string, names: readonly string[]): Tournament => ({
   ...rankedLeague(id, competitionId, names), format: "round-robin", competitionType: "league",
@@ -95,8 +96,11 @@ describe("preparar la Libertadores 2027 desde la ficha de cupos", () => {
       matchdays: base.matchdays.map(day => ({ ...day, fixtures: day.fixtures.map(f =>
         [f.homeTeamId, f.awayTeamId].sort().join() === [clubId("Brasil 4"), clubId("Brasil 5")].sort().join()
           ? { ...f, result: { homeGoals: 1, awayGoals: 1 } } : f) })) };
-    const projection = projectContinentalSlots(2027, [drawn], { requireClosure: { activity: [], universeId: null } })!;
-    expect(projection.allocation.libertadores.filter(a => a.slot.country === "brasil").every(a => a.status === "pending")).toBe(true);
+    const projection = projectContinentalSlots(2027, [drawn], { requireClosure: { evaluate: league => evaluateSeasonClosure(league, [drawn], [], null) } })!;
+    const brasil = projection.allocation.libertadores.filter(a => a.slot.country === "brasil");
+    // Only the slots the tie can change wait for it: Brasil 1–3 keep their clubs.
+    expect(brasil.map(a => a.club && projection.clubs.get(a.club)?.name)).toEqual(["Brasil 1", "Brasil 2", "Brasil 3", undefined, undefined, undefined, undefined]);
+    expect(brasil[3].reasons.join(" ")).toContain("Série A 2026: empate sin resolver entre Brasil 4, Brasil 5 (4.º–5.º), que define este cupo.");
     expect(projection.reasons.brasil.join(" ")).toContain("empate sin resolver entre Brasil 4, Brasil 5");
   });
 

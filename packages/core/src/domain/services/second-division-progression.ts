@@ -1,4 +1,5 @@
 import { hasUnverifiedCompetitionRules } from "./competition-rules";
+import { lpfRelegationContext } from "./lpf-relegation-resolution";
 import type { Fixture, Matchday, Tournament } from "../entities/tournament";
 import { calculateStandings, getUnresolvedStandingsTieGroups, getBrazilianOfficialDrawContexts, type TeamStanding } from "./standings";
 import { reconcileFixtureParticipants } from "./knockout-fixture-reconciliation";
@@ -234,6 +235,9 @@ export function advanceSecondDivision(tournament: Tournament): Tournament {
   const contexts: OfficialResolutionContext[] = [];
   const progressed = computeSecondDivision(tournament, contexts);
   if (!progressed.officialResolutions?.length) return progressed;
+  // The Liga Profesional is not a second division, but its documented relegations follow the same invalidation.
+  const lpf = lpfRelegationContext(progressed);
+  if (lpf) contexts.push(lpf);
   let changed = false;
   const officialResolutions = progressed.officialResolutions.map(record => {
     if (record.invalidation || record.supersededBy) return record;

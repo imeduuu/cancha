@@ -181,10 +181,36 @@ describe("Argentina (reglamento LPF 2026, arts. 24, 27 y 28)", () => {
     expect(r[0].reasons.join(" ")).toContain("arts. 27.9 y 27.10");
   });
 
-  it("con datos incompletos todo queda por definir", () => {
-    const r = allocateArgentina(argentina, { ...base, relegated: undefined }, none);
-    expect(r.every(a => a.status === "pending")).toBe(true);
-    expect(r[0].reasons[0]).toContain("descensos");
+  it("sin descensos: Argentina 1–3 se asignan como provisionales y el resto queda por definir con el motivo exacto", () => {
+    const pendingReason = "Para calcular los promedios faltan las temporadas 2024 y 2025 de la Liga Profesional.";
+    const r = allocateArgentina(argentina, { ...base, relegated: undefined, clubs: table, relegationPending: [pendingReason] }, none);
+    expect(holders(r, "libertadores")).toEqual(["a5", "a10", "a12", undefined, undefined, undefined]);
+    expect(["Argentina 1", "Argentina 2", "Argentina 3"].map(label => lib(r, label).status)).toEqual(["provisional", "provisional", "provisional"]);
+    expect(lib(r, "Argentina 1").reasons.join(" ")).toContain("art. 28.2.1");
+    expect(lib(r, "Argentina 4").reasons.join(" ")).toBe(`Faltan los descensos de 2026 (art. 26). ${pendingReason}`);
+    expect(r.filter(a => a.slot.cup === "sudamericana").every(a => a.status === "pending" && a.reasons.join(" ").includes(pendingReason))).toBe(true);
+  });
+
+  it("sin Tabla General: Argentina 1–3 no esperan a la tabla; los cupos por tabla dicen por qué faltan", () => {
+    const r = allocateArgentina(argentina, { ...base, generalTable: undefined, clubs: table,
+      generalTablePending: ["Tabla General 2026: empate sin resolver entre a3, a4."] }, none);
+    expect(holders(r, "libertadores")).toEqual(["a5", "a10", "a12", undefined, undefined, undefined]);
+    expect(lib(r, "Argentina 1").status).toBe("verified");
+    expect(lib(r, "Argentina 5").reasons.join(" ")).toContain("empate sin resolver entre a3, a4");
+  });
+
+  it("un cupo de campeón liberado espera a la tabla y a los descensos", () => {
+    const r = allocateArgentina(argentina, { ...base, clausura: "a5", relegated: undefined, clubs: table }, none);
+    expect(lib(r, "Argentina 2").club).toBeUndefined();
+    expect(lib(r, "Argentina 2").reasons.join(" ")).toContain("art. 27.7");
+  });
+
+  it("sin la copa ni los campeones: cada cupo dice qué le falta", () => {
+    const r = allocateArgentina(argentina, { generalTable: table, relegated: ["a29", "a30"] }, none);
+    expect(lib(r, "Argentina 1").reasons).toContain("Falta el campeón del Apertura.");
+    expect(lib(r, "Argentina 3").reasons).toContain("Falta el campeón de la Copa Argentina 2026.");
+    expect(holders(r, "libertadores")).toEqual([undefined, undefined, undefined, undefined, undefined, undefined]);
+    expect(lib(r, "Argentina 4").reasons.join(" ")).toContain("Depende de los campeones");
   });
 });
 

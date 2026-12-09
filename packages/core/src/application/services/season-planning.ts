@@ -21,7 +21,8 @@ import {validateTournamentIntegrity} from "../../domain/services/tournament-inte
 import {buildClubProfiles,clubOccurrenceKey} from "./club-history";
 import {competitionIdentity,seasonOrigins,seasonOverview} from "./competition-center";
 import {userFacingLabels} from "./user-facing-labels";
-import {continentalProjection,nationalContinentalProjection,continentalPlanState,entryKey,sourceScenario} from "./continental-projection";
+import {continentalProjection,continentalPlanState,entryKey,sourceScenario} from "./continental-projection";
+import {nationalQualification,slotSheetCountry} from "./national-qualification";
 
 export type PlanningState="Lista para revisión"|"Pendiente de resultados"|"Pendiente de desempate"|"Pendiente de reglamento"|"Pendiente de participantes"|"Conflicto de identidad"|"Dependencia desactualizada"|"Planificación local";
 export interface SeasonPlanningInput {
@@ -181,7 +182,7 @@ export function projectSeasonPlanning(input:SeasonPlanningInput,tournaments:read
   const last=target.continentalPlans?.[target.continentalPlans.length-1];if(last && continentalPlanState(last,tournaments,activity).startsWith("Desactualizada"))states.add("Dependencia desactualizada");
   for(const id of last?.sourceTournamentIds ?? [])dependency(id,`Procedencia continental registrada de ${target.name}`,true);
  }
- const international=source && !competitionIdentity(source).startsWith("conmebol-") && (source.competitionRules?.internationalQualification || source.placementRules?.libertadoresPlaces || source.placementRules?.sudamericanaPlaces)?nationalContinentalProjection(source,tournaments,activity):undefined;
+ const international=source && !competitionIdentity(source).startsWith("conmebol-") && (slotSheetCountry(source) || source.competitionRules?.internationalQualification || source.placementRules?.libertadoresPlaces || source.placementRules?.sudamericanaPlaces)?nationalQualification(source,tournaments,activity):undefined;
  if(international)for(const id of international.dependencyIds)dependency(id,"Dependencia de cupos internacionales registrada",true);
  for(const t of [source,partner].filter((t):t is Tournament=>!!t)){
   if(tournaments.filter(other=>competitionIdentity(other)===competitionIdentity(t) && other.season===t.season).length>1){states.add("Pendiente de participantes");notes.push(`${t.name}: hay otras versiones de la misma temporada; se usa solo el ID elegido expresamente: ${t.id}.`);}

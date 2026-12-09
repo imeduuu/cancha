@@ -2,6 +2,14 @@
 
 ## [Sin publicar]
 
+### Corregido: la Libertadores 2027 ya no deja a Argentina entera «Por definir» sin promedios
+
+- Sin los promedios 2024–2025, «Preparar Libertadores 2027» asigna igual Argentina 1 y 2 (campeones del Apertura y el Clausura) y 3 (Copa Argentina), como «Provisional» hasta conocer los descensos (art. 28.2.1). Argentina 4–6 y la Sudamericana quedan «Por definir» y dicen exactamente qué temporadas faltan.
+- En «Cerrar temporada», la Liga Profesional ofrece «Descensos oficiales <año>»: se registran los dos descendidos con el documento de la AFA o la LPF (resolución documentada, campo opcional de v7). Con ese registro se reparten todos los cupos argentinos.
+- Un empate sin resolver en una tabla de origen (Tabla General, Série A, Liga de Primera) deja «Por definir» sólo los cupos que puede cambiar, no todo el país.
+- La clasificación internacional de «Cerrar temporada» (y de las decisiones deportivas, el archivo y la planificación) usa las fichas de cupos 2027: la Série A ya no muestra 5.º–6.º a la fase previa y 7.º–12.º a la Sudamericana, sino lo que dice el REC.
+- Pendiente (T66): actualizar las franjas viejas guardadas en torneos de la biblioteca con sesión, que todavía pintan las zonas de «Tabla».
+
 ### Corregido: un empate sin resolver ya no bloquea todo el cierre
 
 - Un empate que los criterios no separan (por ejemplo, por falta de tarjetas) bloquea sólo las decisiones cuyo límite cruza: título, cupos o descenso. Si no cruza ninguno, queda como orden provisional y el campeón, los descensos y la confirmación siguen disponibles. Caso real: Grêmio y Mirassol (15.º–16.º) en la Série A 2026.
