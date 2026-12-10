@@ -171,7 +171,11 @@ export interface MatchEvent {
   readonly minute?: number;
   readonly benefitedTeamId?: string;
   readonly period?: MatchEventPeriod;
+  /** Sólo en `red-card` (v7, opcional): expulsión por doble amarilla o roja directa. */
+  readonly redCardReason?: RedCardReason;
 }
+
+export type RedCardReason = "second-yellow" | "direct";
 
 export interface TeamLineup {
   readonly starters: readonly string[];

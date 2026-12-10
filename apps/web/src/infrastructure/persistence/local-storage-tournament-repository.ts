@@ -323,7 +323,10 @@ function isStoredMatchDetails(value: Record<string, unknown>): boolean {
         && (event.period === undefined || event.period === "regulation"
           || event.period === "extra-time" || event.period === "penalties")
         && (event.benefitedTeamId === undefined
-          || (typeof event.benefitedTeamId === "string" && event.benefitedTeamId.trim() !== "")))));
+          || (typeof event.benefitedTeamId === "string" && event.benefitedTeamId.trim() !== ""))
+        && (event.redCardReason === undefined
+          || (event.type === "red-card"
+            && (event.redCardReason === "second-yellow" || event.redCardReason === "direct"))))));
 }
 
 function isValidStoredFixture(value: unknown): boolean {

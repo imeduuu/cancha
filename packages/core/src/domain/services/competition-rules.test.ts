@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Tournament } from "../entities/tournament";
 import { applyCompetitionRulesConfiguration, getCompetitionRulesConfiguration } from "./competition-rules";
 import { SERIE_A_RULES_URL } from "./second-division-rules";
+import { UEFA_CHAMPIONS_ART_18_URL } from "./uefa-champions-rules";
 
 describe("getCompetitionRulesConfiguration", () => {
   it("keeps Argentina's cup-dependent qualification places provisional and explicitly unresolved", () => {
@@ -48,6 +49,22 @@ describe("getCompetitionRulesConfiguration", () => {
       ],
     });
     expect(getCompetitionRulesConfiguration("anfp-copa-de-la-liga-2025")).toBeUndefined();
+  });
+
+  it("configures the UEFA Champions League 2026/27 league phase with Art. 18.01 criteria 1 to 9, verified and sourced", () => {
+    const rules = getCompetitionRulesConfiguration("uefa-champions-league-2026-27");
+    expect(rules).toMatchObject({
+      season: 2026,
+      points: { win: 3, draw: 1, loss: 0 },
+      verification: { standings: "verified", placements: "provisional" },
+      tieBreakers: [
+        "goalDifference", "goalsFor", "awayGoals", "wins", "awayWins",
+        "opponentsPoints", "opponentsGoalDifference", "opponentsGoalsFor", "disciplinaryPoints",
+      ],
+    });
+    expect(rules?.sourceUrls).toContain(UEFA_CHAMPIONS_ART_18_URL);
+    expect(rules?.standingsNote).toMatch(/coeficiente de club/);
+    expect(getCompetitionRulesConfiguration("uefa-champions-league-2025-26")).toBeUndefined();
   });
 
   it("verifies the Série A 2026 slots and relegation (REC arts. 6.º, 7.º and 8.º) and keeps cup shifts conditional", () => {

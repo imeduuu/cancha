@@ -114,6 +114,17 @@ describe("match details", () => {
     })).toContain("no pertenece a ese equipo");
   });
 
+  it("accepts the red card reason only on a red card", () => {
+    const red = { id: "card", type: "red-card" as const, teamId: "a", playerId: "a1", playerName: "Ana Uno" };
+    expect(validateFixtureDetails(tournament, { ...fixture, events: [{ ...red, redCardReason: "second-yellow" }] }))
+      .toBeUndefined();
+    expect(validateFixtureDetails(tournament, { ...fixture, events: [{ ...red, redCardReason: "direct" }] }))
+      .toBeUndefined();
+    expect(validateFixtureDetails(tournament, {
+      ...fixture, events: [{ ...red, type: "yellow-card", redCardReason: "direct" }],
+    })).toBe("Sólo una tarjeta roja puede indicar si fue directa o por doble amarilla.");
+  });
+
   it("updates event records without changing the score and derives individual data only from records", () => {
     const save = (_value: Tournament) => undefined;
     const repository: TournamentRepository = {

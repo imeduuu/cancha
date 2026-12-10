@@ -493,4 +493,36 @@ describe("tournament archive", () => {
 
     expect(() => parseTournamentArchive(JSON.stringify(archive))).toThrow();
   });
+
+  const withCards = (events: readonly unknown[]): Tournament => ({
+    ...tournament,
+    matchdays: [{
+      ...tournament.matchdays[0],
+      fixtures: [{ ...tournament.matchdays[0].fixtures[0], eventsCoverage: "complete", events: events as never }],
+    }],
+  });
+
+  it("round-trips the red card reason in version seven; a card without it stays without it", () => {
+    const carded = withCards([
+      { id: "y-1", type: "yellow-card", teamId: "team-a", playerName: "Local Uno", minute: 30 },
+      { id: "r-1", type: "red-card", teamId: "team-a", playerName: "Local Uno", minute: 70, redCardReason: "second-yellow" },
+      { id: "r-2", type: "red-card", teamId: "team-b", playerName: "Visita Dos", minute: 80, redCardReason: "direct" },
+      { id: "r-3", type: "red-card", teamId: "team-b", playerName: "Visita Tres", minute: 85 },
+    ]);
+
+    expect(parseTournamentArchive(JSON.stringify(createTournamentArchive(carded)))).toEqual(carded);
+    expect(parseTournamentBackup(JSON.stringify(createTournamentBackup([carded])))).toEqual([carded]);
+  });
+
+  it.each([
+    ["a yellow card", { type: "yellow-card", redCardReason: "direct" }],
+    ["an unknown reason", { type: "red-card", redCardReason: "violent-conduct" }],
+  ])("rejects a red card reason on %s without a partial import", (_label, fields) => {
+    const valid = createTournamentArchive(withCards([]));
+    const archive = { ...valid, tournament: withCards([
+      { id: "c-1", teamId: "team-a", playerName: "Local Uno", minute: 30, ...fields },
+    ]) };
+
+    expect(() => parseTournamentArchive(JSON.stringify(archive))).toThrow();
+  });
 });

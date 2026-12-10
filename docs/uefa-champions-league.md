@@ -2,7 +2,7 @@
 
 Plan aprobado el 4 de diciembre de 2026 para agregar la Champions League 2026/27 a Cancha. Este documento guarda el plan y lo que se verificó, para retomarlo tarea por tarea. Al terminar cada tarea, marca su estado en la tabla de la sección 7 y corrige lo que cambie.
 
-Estado: tareas 0 a 2 hechas (cuadro del Anexo B y tarjetas en ESPN verificados; `seasonEndYear` y `formatSeasonLabel`; `leaguePhase`, `validateLeaguePhaseSchedule` y `leaguePhaseStandings`). Siguiente: tarea 3.
+Estado: tareas 0 a 3 hechas (cuadro del Anexo B y tarjetas en ESPN verificados; `seasonEndYear` y `formatSeasonLabel`; `leaguePhase`, `validateLeaguePhaseSchedule` y `leaguePhaseStandings`; desempates del Art. 18 y `MatchEvent.redCardReason`). Siguiente: tarea 4.
 
 ## Datos verificados
 
@@ -93,6 +93,16 @@ Cada par de posiciones (1/2, 9/10, 23/24…) tiene un miembro en el lado **plate
   - Amarilla + roja directa en el mismo partido: el Art. 18 no lo dice. Si ese caso afecta a un empate, el empate queda sin resolver.
   - Una roja sin `redCardReason`, partidos sin eventos completos (`eventsCoverage !== "complete"`) o tarjetas al cuerpo técnico no verificadas: el empate queda sin resolver (mismo patrón que las tarjetas de Copa de la Liga).
 - Criterio 10 (coeficiente): fuera de alcance. Si un empate llega ahí, queda sin resolver y se cierra con una resolución oficial (`record-official-resolution`).
+- Hecho (tarea 3):
+  - `domain/services/uefa-champions-rules.ts`: `isUefaChampionsLeague(t)` (por `competitionId`, o el id sin el sufijo de temporada, igual a `uefa-champions-league`, desde la temporada 2026), `UEFA_CHAMPIONS_TIE_BREAKERS` (criterios 1 a 9 en orden) y `fixtureDisciplinaryPoints` (conteo por persona y partido, con `playerId` o el nombre).
+  - `TieBreaker` suma `awayWins`, `opponentsPoints`, `opponentsGoalDifference`, `opponentsGoalsFor` y `disciplinaryPoints`. Son criterios «de reglamento» (`regulationOnlyTieBreakers`, junto con `awayGoals`, las tarjetas y la numeración): no aparecen entre los configurables del formulario y `getEffectiveTieBreakers` los omite salvo en Copa de la Liga 2026, Brasil y la Champions.
+  - Criterios 6 a 8: suma de puntos, diferencia o goles a favor de los rivales enfrentados en partidos con resultado válido, según la tabla de esos mismos partidos (la de `leaguePhaseStandings` sólo mira la fase liga). Mientras se juega, cuentan los rivales ya enfrentados.
+  - Criterio 9: sólo con `eventsCoverage: "complete"` en todos los partidos válidos de los empatados; si falta uno, el empate queda pendiente y dice cuántos partidos faltan (como en Copa de la Liga). Amarilla + roja directa a la misma persona vale 3 o 4, y una roja sin `redCardReason` a quien tiene amarilla también (3 si fue por doble amarilla); se calcula el mínimo y el máximo de cada equipo y el empate sólo se resuelve si ninguna pareja depende de esa duda. Una roja sin motivo y sin amarillas vale 3 de cualquier forma. «Eventos completos» incluye las tarjetas al cuerpo técnico, que se registran como eventos con el nombre de la persona.
+  - Criterio 10: el empate queda como `configured-criteria`, con el aviso «El coeficiente de club (criterio 10) no se calcula: el orden queda pendiente de la decisión oficial.». Todavía no hay un alcance de `OfficialResolution` para cerrarlo; agregarlo es trabajo de una tarea posterior (junto con el cuadro, tarea 5 o 6).
+  - Mientras se juega, la tabla usa los mismos nueve criterios (no se corta en el 5 ni se ordena alfabéticamente) y `leaguePhaseStandings` la marca como provisional (`final: false`). Un empate que sigue abierto se marca pendiente; sus filas se muestran por nombre sólo para presentarlas, como en el resto de la aplicación.
+  - Preset `uefa-champions-league-2026-27` en `competition-rules`: desempates verificados (Art. 18) y tramos provisionales (el cuadro todavía no se calcula), con las URL del Art. 18 y del Anexo B.
+  - `MatchEvent.redCardReason?: "second-yellow" | "direct"` (v7, opcional, sólo en `red-card`): lo validan `tournament-archive.ts`, `validateFixtureDetails` y el guardián de localStorage.
+  - Pruebas: `domain/services/uefa-champions-tie-breakers.test.ts` (un caso por criterio, tarjetas incompletas, amarilla + roja directa, roja sin motivo, coeficiente, tabla provisional y otras competiciones), `competition-rules.test.ts`, `tournament-archive.test.ts` y `match-details.test.ts`.
 
 ## 2) Cuadro de eliminatorias
 
@@ -147,7 +157,7 @@ Cada tarea cierra con `npm run lint` y las pruebas indicadas («Pruebas por alca
 | 0 | Leer el Anexo B y comprobar cómo publica ESPN la doble amarilla; dejarlo aquí | — | Hecha (4-12-2026) |
 | 1 | Core: `seasonEndYear`, `formatSeasonLabel`, ida y vuelta en el respaldo v7 | `tournament-archive`, `tournament-integrity`, `season-label`; suite completa | Hecha (9-12-2026) |
 | 2 | Core: `leaguePhase`, `validateLeaguePhaseSchedule`, `leaguePhaseStandings`; fixtures en `test-utils/uefa-league-phase-fixtures.ts` (36 equipos, 144 partidos) | `league-phase*`, `tournament-integrity`; suite completa | Hecha (9-12-2026) |
-| 3 | Core: los cinco desempates nuevos, `MatchEvent.redCardReason`, preset en `competition-rules`, lista de `getEffectiveTieBreakers`. Un caso por criterio, tarjetas incompletas y amarilla + roja directa | `standings`, `competition-rules`, `tournament-archive`; suite completa | Pendiente |
+| 3 | Core: los cinco desempates nuevos, `MatchEvent.redCardReason`, preset en `competition-rules`, lista de `getEffectiveTieBreakers`. Un caso por criterio, tarjetas incompletas y amarilla + roja directa | `standings`, `competition-rules`, `tournament-archive`; suite completa | Hecha (9-12-2026) |
 | 4 | Core: entidad `knockoutDraw` (12 decisiones), validación con el Art. 19 y el Anexo B, respaldo v7 | `knockout-draw`, `tournament-archive` | Pendiente |
 | 5 | Core: progresión play-off → octavos → cuartos → semifinales → final con el Anexo B, localía, prórroga, sin reescribir partidos importados; simulación de la temporada completa | `uefa-champions-progression`, `simulate-championship`, `match-simulator` | Pendiente |
 | 6 | Caso de uso `record-knockout-draw` con `saveWithActivity` y la acción nueva en `isActivityEvent` | `record-knockout-draw`, `activity-event`, `library-changes` | Pendiente |

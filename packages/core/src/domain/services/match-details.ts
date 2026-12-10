@@ -145,6 +145,10 @@ export function validateFixtureDetails(
       && event.period !== "regulation" && event.period !== "extra-time" && event.period !== "penalties") {
       return "El período del evento no es válido.";
     }
+    if (event.redCardReason !== undefined
+      && (event.type !== "red-card" || (event.redCardReason !== "second-yellow" && event.redCardReason !== "direct"))) {
+      return "Sólo una tarjeta roja puede indicar si fue directa o por doble amarilla.";
+    }
     if (event.type === "own-goal") {
       if (!event.benefitedTeamId
         || (event.benefitedTeamId !== fixture.homeTeamId

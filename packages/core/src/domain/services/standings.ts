@@ -1,11 +1,12 @@
 import type { PointsSystem, Tournament } from "../entities/tournament";
 import { isBrazilianSerieA, secondDivisionKind } from "./second-division-rules";
-import type { TieBreaker } from "../value-objects/tie-breaker";
+import { regulationOnlyTieBreakers, type TieBreaker } from "../value-objects/tie-breaker";
 import { isValidFixtureResult } from "./match-result-validation";
 
 import { makeResolutionContext, verifiedDrawOrder, multipleRelegationContext } from "./official-resolution-core";
 import { programmeOrder } from "./official-programme";
 import type { OfficialResolutionContext } from "../entities/official-resolution";
+import { fixtureDisciplinaryPoints, isUefaChampionsLeague } from "./uefa-champions-rules";
 
 export interface TeamStanding {
   readonly teamId: string;
@@ -57,13 +58,12 @@ function compareNumberDescending(first: number, second: number): number {
   return second - first;
 }
 
-export function calculateStandings(
+/** Filas sin ordenar, en el orden de los equipos del torneo. */
+function accumulateStandings(
   tournament: Tournament,
-  resultValidationMatchdays: readonly Tournament["matchdays"][number][] = tournament.matchdays,
-): TeamStanding[] {
-  const pointsSystem = tournament.pointsSystem
-    ?? tournament.competitionRules?.points
-    ?? defaultPointsSystem;
+  resultValidationMatchdays: readonly Tournament["matchdays"][number][],
+  pointsSystem: PointsSystem,
+): MutableTeamStanding[] {
   const standings = tournament.teams.map((team): MutableTeamStanding => ({
     teamId: team.id,
     teamName: team.name,
@@ -138,6 +138,17 @@ export function calculateStandings(
   for (const standing of standings) {
     standing.goalDifference = standing.goalsFor - standing.goalsAgainst;
   }
+  return standings;
+}
+
+export function calculateStandings(
+  tournament: Tournament,
+  resultValidationMatchdays: readonly Tournament["matchdays"][number][] = tournament.matchdays,
+): TeamStanding[] {
+  const pointsSystem = tournament.pointsSystem
+    ?? tournament.competitionRules?.points
+    ?? defaultPointsSystem;
+  const standings = accumulateStandings(tournament, resultValidationMatchdays, pointsSystem);
 
   const pointsGroups = new Map<number, TeamStanding[]>();
   for (const standing of standings) {
@@ -288,13 +299,17 @@ function usesBrazilianTieBreakers(tournament: Tournament): boolean {
   return secondDivisionKind(tournament) === "brasil" || isBrazilianSerieA(tournament);
 }
 
+/**
+ * Los criterios que sólo exige un reglamento (goles y victorias de visita, tarjetas, rivales,
+ * numeración) se aplican sólo en las competiciones que los tienen verificados: Copa de la Liga
+ * 2026, Série A/B de Brasil y la UEFA Champions League (Art. 18.01). En las demás se omiten.
+ */
 function getEffectiveTieBreakers(tournament: Tournament): readonly TieBreaker[] {
   const configured = tournament.competitionRules?.tieBreakers ?? tournament.tieBreakers;
-  if (isCopaLiga2026(tournament) || usesBrazilianTieBreakers(tournament)) return configured;
-  return configured.filter((tieBreaker) => tieBreaker !== "awayGoals"
-    && tieBreaker !== "redCards"
-    && tieBreaker !== "yellowCards"
-    && tieBreaker !== "competitionNumber");
+  if (isCopaLiga2026(tournament) || usesBrazilianTieBreakers(tournament) || isUefaChampionsLeague(tournament)) {
+    return configured;
+  }
+  return configured.filter((tieBreaker) => !regulationOnlyTieBreakers.includes(tieBreaker));
 }
 
 interface TieBreakerIssue {
@@ -333,9 +348,17 @@ function prepareTieBreakerValues(
     return { values: new Map([...teamIds].map((teamId) => [teamId, byTeam.get(teamId) ?? 0])) };
   }
 
-  if (tieBreaker !== "awayGoals" && tieBreaker !== "redCards" && tieBreaker !== "yellowCards") {
+  if (tieBreaker === "opponentsPoints" || tieBreaker === "opponentsGoalDifference"
+    || tieBreaker === "opponentsGoalsFor") {
+    return { values: opponentsValues(group, tieBreaker, tournament, resultValidationMatchdays) };
+  }
+
+  if (tieBreaker !== "awayGoals" && tieBreaker !== "awayWins" && tieBreaker !== "redCards"
+    && tieBreaker !== "yellowCards" && tieBreaker !== "disciplinaryPoints") {
     return { values };
   }
+  const maximum = new Map(values);
+  const ambiguousFixtures: string[] = [];
 
   const incompleteCoverage: string[] = [];
   const missingFixtures: TieFixtureReference[] = [];
@@ -352,16 +375,40 @@ function prepareTieBreakerValues(
         if (awayIsTied) values.set(fixture.awayTeamId, (values.get(fixture.awayTeamId) ?? 0) + result.awayGoals);
         continue;
       }
+      if (tieBreaker === "awayWins") {
+        if (awayIsTied && result.awayGoals > result.homeGoals) {
+          values.set(fixture.awayTeamId, (values.get(fixture.awayTeamId) ?? 0) + 1);
+        }
+        continue;
+      }
+      const reference = (): TieFixtureReference => ({
+        fixtureId: fixture.id,
+        homeTeamName: teamName(fixture.homeTeamId),
+        awayTeamName: teamName(fixture.awayTeamId),
+        matchday: matchday.number,
+        ...(matchday.phaseName ? { phaseName: matchday.phaseName } : {}),
+        ...(fixture.schedule?.date ? { date: fixture.schedule.date } : {}),
+      });
       if (fixture.eventsCoverage !== "complete") {
         incompleteCoverage.push(fixture.id);
-        missingFixtures.push({
-          fixtureId: fixture.id,
-          homeTeamName: teamName(fixture.homeTeamId),
-          awayTeamName: teamName(fixture.awayTeamId),
-          matchday: matchday.number,
-          ...(matchday.phaseName ? { phaseName: matchday.phaseName } : {}),
-          ...(fixture.schedule?.date ? { date: fixture.schedule.date } : {}),
-        });
+        missingFixtures.push(reference());
+        continue;
+      }
+      if (tieBreaker === "disciplinaryPoints") {
+        const points = fixtureDisciplinaryPoints(fixture);
+        let ambiguous = false;
+        for (const teamId of [fixture.homeTeamId, fixture.awayTeamId]) {
+          if (!teamIds.has(teamId)) continue;
+          const low = points.minimum.get(teamId) ?? 0;
+          const high = points.maximum.get(teamId) ?? 0;
+          values.set(teamId, (values.get(teamId) ?? 0) + low);
+          maximum.set(teamId, (maximum.get(teamId) ?? 0) + high);
+          if (high !== low) ambiguous = true;
+        }
+        if (ambiguous) {
+          ambiguousFixtures.push(fixture.id);
+          missingFixtures.push(reference());
+        }
         continue;
       }
       const expectedEventType = tieBreaker === "redCards" ? "red-card" : "yellow-card";
@@ -372,7 +419,8 @@ function prepareTieBreakerValues(
     }
   }
   if (incompleteCoverage.length > 0) {
-    const cardLabel = tieBreaker === "redCards" ? "tarjetas rojas" : "tarjetas amarillas";
+    const cardLabel = tieBreaker === "redCards" ? "tarjetas rojas"
+      : tieBreaker === "disciplinaryPoints" ? "puntos disciplinarios" : "tarjetas amarillas";
     return {
       values,
       issue: {
@@ -384,7 +432,71 @@ function prepareTieBreakerValues(
       },
     };
   }
+  if (ambiguousFixtures.length > 0 && !disciplinaryOrderIsCertain(group, values, maximum)) {
+    return {
+      values,
+      issue: {
+        reason: ambiguousFixtures.length === 1
+          ? "No se puede desempatar por puntos disciplinarios: en 1 partido una roja directa (o sin motivo registrado) se suma a una amarilla de la misma persona, y el reglamento no dice si vale 3 o 4 puntos."
+          : `No se puede desempatar por puntos disciplinarios: en ${ambiguousFixtures.length} partidos una roja directa (o sin motivo registrado) se suma a una amarilla de la misma persona, y el reglamento no dice si vale 3 o 4 puntos.`,
+        fixtureIds: ambiguousFixtures,
+        missingFixtures,
+      },
+    };
+  }
   return { values };
+}
+
+/** Con puntos inciertos (mínimo–máximo), el orden sólo vale si ninguna pareja depende de la duda. */
+function disciplinaryOrderIsCertain(
+  group: readonly TeamStanding[],
+  minimum: ReadonlyMap<string, number>,
+  maximum: ReadonlyMap<string, number>,
+): boolean {
+  return group.every((first, index) => group.slice(index + 1).every((second) => {
+    const [firstLow, firstHigh] = [minimum.get(first.teamId) ?? 0, maximum.get(first.teamId) ?? 0];
+    const [secondLow, secondHigh] = [minimum.get(second.teamId) ?? 0, maximum.get(second.teamId) ?? 0];
+    return firstHigh < secondLow || secondHigh < firstLow
+      || (firstLow === firstHigh && secondLow === secondHigh && firstLow === secondLow);
+  }));
+}
+
+/**
+ * Art. 18.01, criterios 6 a 8: suma de puntos, diferencia de goles o goles a favor de los
+ * rivales enfrentados por cada equipo (partidos con resultado válido), según la tabla de
+ * los mismos partidos. Mientras se juega cuenta a los rivales ya enfrentados.
+ */
+function opponentsValues(
+  group: readonly TeamStanding[],
+  tieBreaker: "opponentsPoints" | "opponentsGoalDifference" | "opponentsGoalsFor",
+  tournament: Tournament,
+  resultValidationMatchdays: readonly Tournament["matchdays"][number][],
+): Map<string, number> {
+  const rows = new Map(accumulateStandings(
+    tournament,
+    resultValidationMatchdays,
+    tournament.pointsSystem ?? tournament.competitionRules?.points ?? defaultPointsSystem,
+  ).map((row) => [row.teamId, row]));
+  const value = (teamId: string) => {
+    const row = rows.get(teamId);
+    if (!row) return 0;
+    return tieBreaker === "opponentsPoints" ? row.points
+      : tieBreaker === "opponentsGoalDifference" ? row.goalDifference : row.goalsFor;
+  };
+  const teamIds = new Set(group.map(({ teamId }) => teamId));
+  const values = new Map<string, number>([...teamIds].map((teamId) => [teamId, 0]));
+  for (const matchday of tournament.matchdays) {
+    for (const fixture of matchday.fixtures) {
+      if (!fixture.result || !isValidFixtureResult(tournament, matchday, fixture, resultValidationMatchdays)) continue;
+      if (teamIds.has(fixture.homeTeamId)) {
+        values.set(fixture.homeTeamId, (values.get(fixture.homeTeamId) ?? 0) + value(fixture.awayTeamId));
+      }
+      if (teamIds.has(fixture.awayTeamId)) {
+        values.set(fixture.awayTeamId, (values.get(fixture.awayTeamId) ?? 0) + value(fixture.homeTeamId));
+      }
+    }
+  }
+  return values;
 }
 
 function buildHeadToHeadStats(
@@ -459,7 +571,9 @@ function sortByTieBreakers(
       unresolvedTieDetails?.push({
         teams: [...group],
         criterion: "configured-criteria",
-        reason: "Los criterios deportivos configurados no separan a estos equipos.",
+        reason: isUefaChampionsLeague(tournament)
+          ? "Los criterios 1 a 9 del Art. 18 no separan a estos equipos. El coeficiente de club (criterio 10) no se calcula: el orden queda pendiente de la decisión oficial."
+          : "Los criterios deportivos configurados no separan a estos equipos.",
       });
     }
     return [...group].sort((first, second) =>
@@ -545,9 +659,14 @@ function compareByTieBreaker(
     case "wins":
       return compareNumberDescending(first.wins, second.wins);
     case "awayGoals":
+    case "awayWins":
+    case "opponentsPoints":
+    case "opponentsGoalDifference":
+    case "opponentsGoalsFor":
       return compareNumberDescending(values?.get(first.teamId) ?? 0, values?.get(second.teamId) ?? 0);
     case "redCards":
     case "yellowCards":
+    case "disciplinaryPoints":
       return (values?.get(first.teamId) ?? 0) - (values?.get(second.teamId) ?? 0);
     case "competitionNumber":
       return (values?.get(first.teamId) ?? 0) - (values?.get(second.teamId) ?? 0);

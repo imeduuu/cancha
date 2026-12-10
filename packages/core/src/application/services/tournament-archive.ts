@@ -201,7 +201,9 @@ function isMatchEvent(value: unknown): value is MatchEvent {
       || (Number.isSafeInteger(value.minute) && Number(value.minute) >= 1 && Number(value.minute) <= 180))
     && (value.benefitedTeamId === undefined || isNonEmptyString(value.benefitedTeamId))
     && (value.period === undefined || value.period === "regulation"
-      || value.period === "extra-time" || value.period === "penalties");
+      || value.period === "extra-time" || value.period === "penalties")
+    && (value.redCardReason === undefined
+      || (value.type === "red-card" && (value.redCardReason === "second-yellow" || value.redCardReason === "direct")));
 }
 
 function isMatchSubstitution(value: unknown): value is MatchSubstitution {

@@ -7,6 +7,10 @@ import type { TieBreaker } from "../value-objects/tie-breaker";
 
 import { LPF_RULES_URL, NACIONAL_RULES_URL, SERIE_A_RULES_URL, SERIE_A_TIE_BREAKERS, SERIE_B_RULES_URL } from "./second-division-rules";
 import { LPF_TOURNAMENT_TIE_BREAKERS } from "./argentina-league-format";
+import { UEFA_CHAMPIONS_ART_18_URL, UEFA_CHAMPIONS_TIE_BREAKERS } from "./uefa-champions-rules";
+
+const UEFA_CHAMPIONS_ANNEX_B_URL =
+  "https://documents.uefa.com/r/Regulations-of-the-UEFA-Champions-League-2026/27/Annex-B-UEFA-Champions-League-Competition-System-Online";
 
 interface RulePreset {
   readonly season: number;
@@ -188,6 +192,16 @@ const season2026Presets: Readonly<Record<string, RulePreset>> = {
     ],
     standingsNote: "Los criterios de desempate siguen las bases oficiales. Las tarjetas solo se usan si todos los partidos válidos de los equipos empatados tienen eventos marcados como completos; si falta cobertura, la posición queda provisional. La numeración corresponde a Primera División 2025.",
     placementsNote: "Las reglas de desempate y los cupos asociados a esta copa no se calculan con esta configuración.",
+    pointsSystem: commonPointsSystem,
+  },
+  "uefa-champions-league-2026-27": {
+    season: 2026,
+    standings: "verified",
+    placements: "provisional",
+    sourceUrls: [UEFA_CHAMPIONS_ART_18_URL, UEFA_CHAMPIONS_ANNEX_B_URL],
+    tieBreakers: UEFA_CHAMPIONS_TIE_BREAKERS,
+    standingsNote: "Reglamento UEFA Champions League 2026/27, Art. 18.01: diferencia de goles, goles a favor, goles de visita, victorias, victorias de visita, puntos, diferencia de goles y goles a favor sumados por los rivales, y menos puntos disciplinarios (amarilla 1, roja 3, expulsión por dos amarillas 3). Las tarjetas sólo cuentan con los eventos completos de cada partido; amarilla y roja directa a la misma persona, o una roja sin motivo, dejan el empate pendiente si cambian el orden. El coeficiente de club (criterio 10) no se calcula: queda pendiente de la decisión oficial. Mientras se juega, la tabla es provisional y aplica estos mismos criterios; el orden alfabético nunca es un criterio.",
+    placementsNote: "Fase liga (Art. 19.01 y Anexo B): 1.º a 8.º a octavos, 9.º a 24.º al play-off y 25.º a 36.º eliminados. El cuadro de eliminatorias todavía no se calcula.",
     pointsSystem: commonPointsSystem,
   },
   "conmebol-libertadores-2026": {
