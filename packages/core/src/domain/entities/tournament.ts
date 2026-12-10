@@ -1,4 +1,5 @@
 import type { ContinentalPlan } from "./continental-plan";
+import type { LeaguePhase } from "./league-phase";
 import type { OfficialResolution } from "./official-resolution";
 import type { Team } from "./team";
 import type { TieBreaker } from "../value-objects/tie-breaker";
@@ -305,6 +306,8 @@ export interface Tournament {
   readonly competitionRules?: CompetitionRulesConfiguration;
   readonly competitionType?: CompetitionType;
   readonly knockoutStages?: readonly KnockoutStage[];
+  /** Fase liga de una copa por etapas (Champions League); opcional en v7. */
+  readonly leaguePhase?: LeaguePhase;
   readonly players?: readonly Player[];
   readonly playerRegistrations?: readonly PlayerRegistration[];
   readonly lineupRules?: {

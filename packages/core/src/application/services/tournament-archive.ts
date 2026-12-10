@@ -396,6 +396,7 @@ function tournamentSnapshot(tournament: Tournament): Tournament {
     ...(tournament.nationalCupPlanning !== undefined ? {nationalCupPlanning: JSON.parse(JSON.stringify(tournament.nationalCupPlanning)) as Tournament["nationalCupPlanning"]} : {}),
     ...(tournament.continentalPlans !== undefined ? { continentalPlans: JSON.parse(JSON.stringify(tournament.continentalPlans)) as Tournament["continentalPlans"] } : {}),
     ...(tournament.seasonPreparation !== undefined ? { seasonPreparation: JSON.parse(JSON.stringify(tournament.seasonPreparation)) as Tournament["seasonPreparation"] } : {}),
+    ...(tournament.leaguePhase !== undefined ? { leaguePhase: JSON.parse(JSON.stringify(tournament.leaguePhase)) as Tournament["leaguePhase"] } : {}),
     ...(tournament.officialResolutions !== undefined ? { officialResolutions: JSON.parse(JSON.stringify(tournament.officialResolutions)) as Tournament["officialResolutions"] } : {}),
     ...(tournament.competitionId !== undefined ? { competitionId: tournament.competitionId } : {}),
     name: tournament.name,

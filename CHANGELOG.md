@@ -7,6 +7,12 @@
 - Las temporadas que cruzan el año (2026/27) guardan el año de cierre en `seasonEndYear`, opcional y siempre igual al año de inicio + 1. Es un campo opcional de v7: los respaldos anteriores se siguen abriendo igual y uno con un año de cierre incoherente se rechaza sin importación parcial.
 - La interfaz muestra la temporada con una sola función de core (`formatSeasonLabel`): «2026/27» o «2026». Los textos de los torneos actuales no cambian.
 
+### v1.3 (UEFA Champions League), tarea 2
+
+- Las copas por etapas pueden declarar una fase liga (`leaguePhase`, campo opcional de v7): nombre de la fase, partidos por equipo, partidos de local y tramos de la tabla (en la Champions, 1.º a 8.º a octavos, 9.º a 24.º al play-off y del 25.º en adelante eliminados).
+- La validación de integridad revisa su calendario: como máximo 8 partidos y 4 de local por equipo, sin cruces repetidos y, con la importación completa, exactamente 144 partidos con 36 equipos.
+- Nueva proyección de core `leaguePhaseStandings`: la tabla de la fase liga con sólo sus fechas, el tramo de cada puesto y si todavía es provisional.
+
 ## [1.2.1] - 2026-12-08
 
 Versión de corrección sobre la v1.2.0. Un empate sin resolver ya no bloquea todo el cierre, la Série A importada en una fase tiene tabla final, Argentina recibe sus cupos 2027 aunque falten los promedios, la clasificación internacional del cierre sigue las fichas de cupos 2027 y las reglas guardadas desactualizadas se ponen al día desde «Actualizar con resultados oficiales». El formato de los respaldos sigue siendo JSON v7: lo nuevo es la resolución documentada de los descensos de la Liga Profesional, un campo opcional, así que los respaldos y bibliotecas anteriores se abren sin migrar nada.

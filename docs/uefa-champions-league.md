@@ -2,7 +2,7 @@
 
 Plan aprobado el 4 de diciembre de 2026 para agregar la Champions League 2026/27 a Cancha. Este documento guarda el plan y lo que se verificó, para retomarlo tarea por tarea. Al terminar cada tarea, marca su estado en la tabla de la sección 7 y corrige lo que cambie.
 
-Estado: tareas 0 y 1 hechas (cuadro del Anexo B y tarjetas en ESPN verificados; `seasonEndYear` y `formatSeasonLabel`). Siguiente: tarea 2.
+Estado: tareas 0 a 2 hechas (cuadro del Anexo B y tarjetas en ESPN verificados; `seasonEndYear` y `formatSeasonLabel`; `leaguePhase`, `validateLeaguePhaseSchedule` y `leaguePhaseStandings`). Siguiente: tarea 3.
 
 ## Datos verificados
 
@@ -81,6 +81,11 @@ Cada par de posiciones (1/2, 9/10, 23/24…) tiene un miembro en el lado **plate
 - Campo opcional y de uso general `Tournament.leaguePhase` (v7, `schemaVersion: 1`): nombre de la fase, partidos por equipo (8), partidos de local (4) y tramos de la tabla (1–8 a octavos, 9–24 al play-off, 25 en adelante eliminados). No se toca `placementRules`.
 - Validador `validateLeaguePhaseSchedule` en `tournament-integrity`: cada equipo ≤ 8 partidos y ≤ 4 de local, sin cruces repetidos y, con 36 equipos, exactamente 144 partidos cuando el calendario está completo. No se usa el generador de todos contra todos: el calendario es el del sorteo de UEFA y se importa.
 - Proyección en core `leaguePhaseStandings(t)`: tabla sólo con las fechas de la fase liga. Hoy `app.tsx` recorta las fases a mano (`standingsTournament`, `continentalGroupStandings`); esa lógica no debe crecer en la interfaz.
+- Hecho (tarea 2): entidad `domain/entities/league-phase.ts` (`LeaguePhase`: `schemaVersion: 1`, `phaseName`, `matchesPerTeam`, `homeMatchesPerTeam` y `bands` con `outcome` `next-round` / `playoff` / `eliminated`; el último tramo puede no tener `to`) y servicio `domain/services/league-phase.ts`:
+  - `validateLeaguePhaseSchedule(t)` (lo llama `validateTournamentIntegrity`): forma de los datos, sólo en competiciones por etapas, tramos contiguos desde el 1 que cubren a todos los equipos, cada equipo con ≤ `matchesPerTeam` partidos, ≤ `homeMatchesPerTeam` de local y ≤ el resto de visita, y ningún cruce repetido en la fase (aunque cambie la localía). La exigencia de 144 partidos (en general, equipos × partidos / 2, con cada equipo completo) se aplica cuando el torneo tiene `importCoverage: "complete"`: un calendario publicado a medias sigue siendo válido. Sólo cuenta las fechas cuyo `phaseName` coincide con el de la fase liga.
+  - `leaguePhaseStandings(t)`: todos los equipos, sólo con las fechas de la fase liga, con posición, tramo, empates sin resolver (`calculateStandingsWithResolution`), partidos jugados, programados y esperados, y `final` (calendario completo y jugado; si no, la tabla es provisional). Sin `leaguePhase`, `undefined`.
+  - Respaldo v7: `tournament-archive.ts` exporta el campo; la validación de integridad rechaza uno inválido sin importación parcial.
+  - Datos de prueba: `test-utils/uefa-league-phase-fixtures.ts` (`uefaLeaguePhaseTournament({ playedMatchdays, publishedMatchdays })`: 36 equipos ficticios, 8 fechas de 18 partidos, calendario circular, no el del sorteo real). Las pruebas están en `application/services/league-phase.test.ts`, porque las de `domain` no pueden importar `test-utils`.
 - Desempates (Art. 18): criterios nuevos `awayWins`, `opponentsPoints`, `opponentsGoalDifference`, `opponentsGoalsFor` y `disciplinaryPoints`; `awayGoals` ya existe. La Champions entra en la lista de `getEffectiveTieBreakers` (hoy descarta `awayGoals` y las tarjetas salvo en Copa de la Liga y Brasil). Preset en `competition-rules` con fuente del Art. 18 y desempates verificados.
 - `disciplinaryPoints` (criterio 9):
   - Necesita saber si una roja fue por doble amarilla: campo opcional `MatchEvent.redCardReason?: "second-yellow" | "direct"` (v7).
@@ -141,7 +146,7 @@ Cada tarea cierra con `npm run lint` y las pruebas indicadas («Pruebas por alca
 | --- | --- | --- | --- |
 | 0 | Leer el Anexo B y comprobar cómo publica ESPN la doble amarilla; dejarlo aquí | — | Hecha (4-12-2026) |
 | 1 | Core: `seasonEndYear`, `formatSeasonLabel`, ida y vuelta en el respaldo v7 | `tournament-archive`, `tournament-integrity`, `season-label`; suite completa | Hecha (9-12-2026) |
-| 2 | Core: `leaguePhase`, `validateLeaguePhaseSchedule`, `leaguePhaseStandings`; fixtures en `test-utils/uefa-league-phase-fixtures.ts` (36 equipos, 144 partidos) | `league-phase*`, `tournament-integrity`; suite completa | Pendiente |
+| 2 | Core: `leaguePhase`, `validateLeaguePhaseSchedule`, `leaguePhaseStandings`; fixtures en `test-utils/uefa-league-phase-fixtures.ts` (36 equipos, 144 partidos) | `league-phase*`, `tournament-integrity`; suite completa | Hecha (9-12-2026) |
 | 3 | Core: los cinco desempates nuevos, `MatchEvent.redCardReason`, preset en `competition-rules`, lista de `getEffectiveTieBreakers`. Un caso por criterio, tarjetas incompletas y amarilla + roja directa | `standings`, `competition-rules`, `tournament-archive`; suite completa | Pendiente |
 | 4 | Core: entidad `knockoutDraw` (12 decisiones), validación con el Art. 19 y el Anexo B, respaldo v7 | `knockout-draw`, `tournament-archive` | Pendiente |
 | 5 | Core: progresión play-off → octavos → cuartos → semifinales → final con el Anexo B, localía, prórroga, sin reescribir partidos importados; simulación de la temporada completa | `uefa-champions-progression`, `simulate-championship`, `match-simulator` | Pendiente |

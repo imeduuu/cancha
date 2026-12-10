@@ -12,6 +12,7 @@ import { isValidGoalScorer, isGoalScorerForFixture } from "./goal-scorers";
 import { validateMatchSchedule } from "./match-scheduling";
 import { isOperationallyFinished } from "./match-operational-status";
 import { validateContinentalGroupSchedule } from "./continental-group-schedule";
+import { validateLeaguePhaseSchedule } from "./league-phase";
 import { validateFixturePairings } from "./fixture-pairing-validation";
 import { isValidRelegationPlaces } from "./placement-classification";
 
@@ -265,6 +266,7 @@ export function validateTournamentIntegrity(tournament: Tournament): string[] {
   if (tournament.format === "staged") {
     issues.push(...validateContinentalGroupSchedule(tournament, tournament.matchdays));
   }
+  issues.push(...validateLeaguePhaseSchedule(tournament));
 
   // Liga Profesional (zones in 2026, one table from 2027): each regular phase is a single round.
   const regularArgentinaPhases = isLigaProfesional(tournament)
